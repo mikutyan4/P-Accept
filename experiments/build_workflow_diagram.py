@@ -58,6 +58,38 @@ def _mini_paper(
     return "\n".join(lines)
 
 
+def _horizontal_brace(
+    x0: float,
+    x1: float,
+    y_base: float,
+    *,
+    h: float = 7.5,
+    rx: float = 10.0,
+    direction: str = "up",
+    stroke: str = "#334155",
+    sw: float = 1.3,
+) -> str:
+    """Render a smooth academic horizontal curly brace (overbrace or underbrace)."""
+    xm = (x0 + x1) / 2.0
+    sgn = -1.0 if direction == "up" else 1.0
+    y_spine = y_base + sgn * h
+    y_tip = y_base + sgn * 2.0 * h
+    k = 0.55
+    d = (
+        f"M {x0:.1f} {y_base:.1f} "
+        f"C {x0:.1f} {y_base + sgn * k * h:.1f}, {x0 + (1 - k) * rx:.1f} {y_spine:.1f}, {x0 + rx:.1f} {y_spine:.1f} "
+        f"L {xm - rx:.1f} {y_spine:.1f} "
+        f"C {xm - (1 - k) * rx:.1f} {y_spine:.1f}, {xm:.1f} {y_tip - sgn * k * h:.1f}, {xm:.1f} {y_tip:.1f} "
+        f"C {xm:.1f} {y_tip - sgn * k * h:.1f}, {xm + (1 - k) * rx:.1f} {y_spine:.1f}, {xm + rx:.1f} {y_spine:.1f} "
+        f"L {x1 - rx:.1f} {y_spine:.1f} "
+        f"C {x1 - (1 - k) * rx:.1f} {y_spine:.1f}, {x1:.1f} {y_base + sgn * k * h:.1f}, {x1:.1f} {y_base:.1f}"
+    )
+    return (
+        f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{sw}" '
+        f'stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+
+
 def _logistic_path(
     x0: float,
     y0: float,
@@ -296,7 +328,18 @@ def make_svg(lang: str) -> str:
     )
     tiers_bar_svg = "\n".join(tier_svg)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="408" viewBox="0 0 1200 408">
+    # Top zone curly overbraces & Stage 2 underbrace
+    top_brace_online = _horizontal_brace(
+        24, 254, 46, h=7.5, rx=10.0, direction="up", stroke="#2563eb", sw=1.35
+    )
+    top_brace_offline = _horizontal_brace(
+        294, 1176, 46, h=7.5, rx=11.0, direction="up", stroke="#334155", sw=1.35
+    )
+    pool_underbrace = _horizontal_brace(
+        314, 542, 285, h=5.0, rx=8.0, direction="down", stroke="#94a3b8", sw=1.1
+    )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="414" viewBox="0 0 1200 414">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
@@ -327,19 +370,18 @@ def make_svg(lang: str) -> str:
   </defs>
 
   <!-- Pure academic white canvas -->
-  <rect width="1200" height="408" fill="#ffffff"/>
+  <rect width="1200" height="414" fill="#ffffff"/>
 
-  <!-- Subtle top zone brackets (technical paper style) -->
-  <path d="M 24 38 L 24 30 L 254 30 L 254 38" fill="none" stroke="#2563eb" stroke-width="1.2"/>
-  <rect x="64" y="21" width="150" height="17" fill="#ffffff"/>
-  <text x="139" y="33" text-anchor="middle" class="zone" fill="#1d4ed8">{z_online}</text>
+  <!-- Top zone curly overbraces (technical paper style) -->
+  <text x="139" y="23" text-anchor="middle" class="zone" fill="#1d4ed8">{z_online}</text>
+  {top_brace_online}
 
-  <path d="M 294 38 L 294 30 L 1176 30 L 1176 38" fill="none" stroke="#334155" stroke-width="1.2"/>
-  <rect x="526" y="21" width="418" height="17" fill="#ffffff"/>
-  <text x="735" y="33" text-anchor="middle" class="zone" fill="#0f172a">{z_offline}</text>
+  <text x="735" y="23" text-anchor="middle" class="zone" fill="#0f172a">{z_offline}</text>
+  {top_brace_offline}
 
+  <g transform="translate(0, 6)">
   <!-- Vertical Offline Air-Gap Divider (label placed cleanly above horizontal flow arrow) -->
-  <line x1="274" y1="42" x2="274" y2="352" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5,4"/>
+  <line x1="274" y1="44" x2="274" y2="352" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5,4"/>
   <rect x="266" y="64" width="16" height="114" fill="#ffffff"/>
   <text x="274" y="121" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.09em" fill="#64748b" transform="rotate(-90 274 121)">{airgap_lbl}</text>
 
@@ -394,7 +436,7 @@ def make_svg(lang: str) -> str:
   {anon_pool_svg}
 
   <!-- Brace under shuffled pool -->
-  <path d="M 314 287 L 314 294 L 542 294 L 542 287" fill="none" stroke="#94a3b8" stroke-width="1"/>
+  {pool_underbrace}
   <text x="428" y="313" text-anchor="middle" class="small-note">{s2_hidden}</text>
 
   <!-- ==================== STAGE 3 ==================== -->
@@ -449,6 +491,7 @@ def make_svg(lang: str) -> str:
   <!-- Bottom academic caption rule -->
   <line x1="24" y1="364" x2="1176" y2="364" stroke="#cbd5e1" stroke-width="1"/>
   <text x="600" y="387" text-anchor="middle" class="foot">{foot}</text>
+  </g>
 </svg>"""
 
 
@@ -476,7 +519,7 @@ def main() -> None:
                     "--disable-gpu",
                     "--no-sandbox",
                     "--force-device-scale-factor=2",
-                    "--window-size=1200,408",
+                    "--window-size=1200,414",
                     f"--screenshot={png_path}",
                     hp.as_uri(),
                 ],
