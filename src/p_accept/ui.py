@@ -263,9 +263,12 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                 _update_job(
                     job_id,
                     progress=42 + m_idx * 25,
-                    stage=f"Stage B: Blind multi-permutation ranking ({m_spec}, M={n_perm})",
+                    stage=f"Stage B: KV-cached independent aspect ranking ({m_spec}, M={n_perm})",
                 )
-                _append_log(job_id, f"Running Stage B blind comparative ranking (K={len(refs)}, M={n_perm})...")
+                _append_log(
+                    job_id,
+                    f"Running Stage B read-then-fork independent aspect ranking (K={len(refs)}, M={n_perm})...",
+                )
                 rk = run_comparative_ranking(
                     dossiers_by_id[cand_raw.paper_id],
                     [dossiers_by_id[r.paper_id] for r in refs],
@@ -275,6 +278,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     checkpoint=ckpt,
                     prompt_version="v3_full_veto",
                     workers=workers,
+                    independent_dims=True,
                 )
                 per_model_results.append((m_spec, dossiers_by_id[cand_raw.paper_id], rk))
 

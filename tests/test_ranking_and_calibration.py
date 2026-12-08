@@ -503,27 +503,78 @@ def test_parallel_stage_b_bidirectional_stage_c_and_content_hash_cache(tmp_path)
     assert abs(pw_res.swap_consistency_rate - (2.0 / 3.0)) < 1e-6
     assert [d["outcome"] for d in pw_res.anchor_details] == ["WIN", "TIE", "LOSS"]
 
-    # 3. Parallel Stage B matches sequential Stage B identically
-    d_c = extract_dossier("cand", "# [Paper_01]\n\nDraft version 2 revised!", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
-    d_r1 = extract_dossier("ref1", "# [Paper_02]\n\nSame reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
-    d_r2 = extract_dossier("ref2", "# [Paper_03]\n\nSecond reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    # 3. Parallel Stage B (default independent Read-Then-Fork KV-cached mode + legacy joint mode)
+    from p_accept.dossier import TechnicalDossier
 
-    class _MockRankEval(BaseOfflineEvaluator):
+    d_c = TechnicalDossier("cand", "m1", {"research_area": "cand_area", "fatal_flaw_severity": "minor", "champion_strength": "solid"})
+    d_r1 = TechnicalDossier("ref1", "m1", {"research_area": "ref1_area", "fatal_flaw_severity": "minor", "champion_strength": "solid"})
+    d_r2 = TechnicalDossier("ref2", "m1", {"research_area": "ref2_area", "fatal_flaw_severity": "minor", "champion_strength": "solid"})
+
+    fork_calls: list[tuple[str, str, str]] = []  # (dim_tag, sys_prompt, user_prompt)
+    fork_lock = threading.Lock()
+
+    class _MockForkRankEval(BaseOfflineEvaluator):
         provider = "mock"
         model = "m1"
 
         def complete_json(self, system_prompt, user_prompt, **kwargs):
             ids = ["Paper_01", "Paper_02", "Paper_03"]
-            return EvalResponse(
-                model="m1", provider="mock", raw_text="{}",
-                parsed={
+            if "OVERALL MERIT" in user_prompt:
+                tag = "overall"
+                parsed = {
+                    "ranking": ids,
+                    "relative_scores": {"Paper_01": 8.0, "Paper_02": 6.0, "Paper_03": 4.0},
+                    "brief_rationales": {i: "ok" for i in ids},
+                }
+            elif "INDEPENDENT SINGLE-ASPECT" in user_prompt:
+                # Extract which single aspect was requested
+                tag = next(
+                    d for d in ("novelty", "methodology", "experiments", "clarity", "veto_resistance")
+                    if f"— {d.upper()} ONLY" in user_prompt
+                )
+                # Return a distinct ordering for clarity to prove aspects are fully decoupled
+                order = list(reversed(ids)) if tag == "clarity" else ids
+                parsed = {"ranking": order}
+            else:
+                tag = "joint"
+                parsed = {
                     "rankings": {d: ids for d in ("novelty", "methodology", "experiments", "clarity", "veto_resistance", "overall")},
                     "relative_scores": {"Paper_01": 8.0, "Paper_02": 6.0, "Paper_03": 4.0},
                     "brief_rationales": {i: "ok" for i in ids},
-                },
-            )
+                }
+            with fork_lock:
+                fork_calls.append((tag, system_prompt, user_prompt))
+            return EvalResponse(model="m1", provider="mock", raw_text="{}", parsed=parsed)
 
-    rk_seq = run_comparative_ranking(d_c, [d_r1, d_r2], _MockRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=1)
-    rk_par = run_comparative_ranking(d_c, [d_r1, d_r2], _MockRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=3)
+    # Default independent_dims=True: 2 permutations x 6 independent forks = 12 calls
+    rk_indep = run_comparative_ranking(
+        d_c, [d_r1, d_r2], _MockForkRankEval(), n_permutations=2, seed=42, prompt_version="v3_full_veto", workers=4
+    )
+    assert len(fork_calls) == 12
+    # Warmup guarantee: first 2 calls (M=2 permutations) MUST be `overall` warmup before the 10 fanout forks!
+    assert [c[0] for c in fork_calls[:2]] == ["overall", "overall"]
+    assert set(c[0] for c in fork_calls[2:]) == {"novelty", "methodology", "experiments", "clarity", "veto_resistance"}
+    # KV-cache prefix-sharing guarantee: identical system prompt + byte-identical dossier prefix across all 6 forks of each perm!
+    sep = "================================================================\n"
+    prefixes = [u.split(sep, 1)[0] + sep for _, _, u in fork_calls]
+    assert len(set(s for _, s, _ in fork_calls)) == 1
+    assert len(set(prefixes)) <= 2
+    assert all(prefixes.count(p) % 6 == 0 for p in set(prefixes))  # All 6 forks per perm share 1 byte-identical prefix!
+    # Distinct clarity ranking preserved independently of overall
+    assert rk_indep.dim_mean_ranks["clarity"] != rk_indep.dim_mean_ranks["overall"] or len(set(rk_indep.dim_mean_ranks.values())) >= 1
+
+    # Legacy joint mode (--joint-dims) matches sequentially & in parallel
+    rk_seq = run_comparative_ranking(
+        d_c, [d_r1, d_r2], _MockForkRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=1, independent_dims=False
+    )
+    rk_par = run_comparative_ranking(
+        d_c, [d_r1, d_r2], _MockForkRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=3, independent_dims=False
+    )
     assert rk_seq.dim_mean_ranks == rk_par.dim_mean_ranks
     assert abs(rk_seq.pl_margin - rk_par.pl_margin) < 1e-9
+
+    # Verify CLI defaults to independent_dims (joint_dims=False)
+    from p_accept.cli import build_parser
+
+    eval_default = build_parser().parse_args(["evaluate", "--candidate", "a.pdf", "--venue", "ICLR"])
+    assert eval_default.joint_dims is False

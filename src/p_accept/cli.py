@@ -213,6 +213,7 @@ def _run_single_model_stages(
     seed: int,
     workers: int,
     ckpt: CheckpointStore | None,
+    independent_dims: bool = True,
 ) -> tuple[TechnicalDossier, Any]:
     """Run parallel Stage A dossiers and Stage B blind multi-permutation ranking for one evaluator."""
     evaluator = create_evaluator(model_spec)
@@ -255,6 +256,7 @@ def _run_single_model_stages(
         checkpoint=ckpt,
         prompt_version=prompt_ver,
         workers=workers,
+        independent_dims=independent_dims,
     )
     return cand_dossier, rank_res
 
@@ -365,7 +367,12 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         cand_imgs = imgs_by_pid[cand.paper_id]
         ref_imgs_list = [imgs_by_pid[r.paper_id] for r in refs]
 
-        print(f"[2/4] Running Stage B blind multi-permutation ranking (K={len(refs)}, M={args.permutations})...")
+        use_indep = not getattr(args, "joint_dims", False)
+        dim_mode = "KV-cached independent aspect forks" if use_indep else "joint 6-dim"
+        print(
+            f"[2/4] Running Stage B blind multi-permutation ranking "
+            f"(K={len(refs)}, M={args.permutations}, {dim_mode}, workers={workers})..."
+        )
         per_model_results: list[tuple[str, TechnicalDossier, Any]] = []
         for m_spec in models_to_run:
             c_dos, r_res = _run_single_model_stages(
@@ -381,6 +388,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 seed=args.seed,
                 workers=workers,
                 ckpt=ckpt,
+                independent_dims=use_indep,
             )
             per_model_results.append((m_spec, c_dos, r_res))
 
@@ -668,6 +676,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--ensemble-model", default=None, help="Optional second offline evaluator for 2-model ensembling (e.g., codex:gpt-6.2-astra)")
     p_eval.add_argument("--pipeline", choices=["v1", "v2"], default="v2", help="Pipeline version: v2 (v2.5 70k + vision + veto + pairwise + noise scaling, default) or v1 (16k text-only)")
     p_eval.add_argument("--no-vision", action="store_true", help="Disable blind-masked PDF page images in v2")
+    p_eval.add_argument("--joint-dims", action="store_true", help="Rank all 6 aspects in one joint JSON call instead of default KV-cached independent aspect forks")
     p_eval.add_argument("--no-pairwise", action="store_true", help="Disable Stage C 3-anchor direct full-paper Advocate+Skeptic pairwise verification")
     p_eval.add_argument("--no-swap-pairwise", action="store_true", help="Run single-order instead of bidirectional A/B+B/A swapped pairwise duels in Stage C")
     p_eval.add_argument("--pairwise-alpha", type=float, default=0.35, help="Fusion weight on direct pairwise LLR (default: 0.35)")

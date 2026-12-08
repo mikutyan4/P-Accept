@@ -34,6 +34,83 @@ DIMENSIONS_V2: tuple[str, ...] = (
     "overall",
 )
 
+# Prefix-shared "Read -> Fork -> Ask" independent single-aspect prompts:
+# Placing the immutable system prompt + full cohort dossiers FIRST ensures byte-identical
+# KV-cache prefixes across all 6 independent aspect forks (avoiding 6x re-prefill on OpenAI,
+# Codex, DeepSeek, Gemini, Claude, and Ollama) while strictly preventing cross-aspect
+# balancing or autoregressive halo effects.
+DIM_RUBRICS: dict[str, str] = {
+    "novelty": (
+        "`novelty`: Conceptual breakthrough and non-trivial technical delta vs. prior art. "
+        "Penalize incremental repackaging sharply regardless of writing polish."
+    ),
+    "methodology": (
+        "`methodology`: Mathematical, algorithmic, or architectural depth, soundness, feasibility, and technical rigor. "
+        "Penalize hidden overheads, broken assumptions, or hand-wavy designs."
+    ),
+    "experiments": (
+        "`experiments`: Full end-to-end empirical validation, SOTA baselines, ablations, workload realism/scale, "
+        "and whether figure/table evidence convincingly proves headline claims."
+    ),
+    "clarity": (
+        "`clarity`: Exposition quality, organization, precision, and reproducibility. "
+        "Judge strictly on presentation quality independently of novelty or impact."
+    ),
+    "veto_resistance": (
+        "`veto_resistance`: Rank from #1 = cleanest / fewest fatal flaws (no PC veto reason) "
+        "to last = most severe fatal novelty, soundness, or empirical veto flaws."
+    ),
+    "overall": (
+        "`overall`: Holistic PC acceptance & scientific impact priority — weighting genuine breakthrough novelty, "
+        "rigorous empirical proof, and absence of fatal veto flaws over surface polish."
+    ),
+}
+
+RANKING_FORK_SYSTEM_PROMPT = """You are an uncompromising, deeply technical Program Committee Chair comparing a cohort of anonymized full-paper forensic audits head-to-head on ONE single requested evaluation aspect.
+
+CRITICAL RULES:
+- Judge ONLY from the provided anonymized technical dossiers. Do NOT guess authors, institutions, or venues.
+- All manuscripts in this cohort are anonymous peers; treat every paper identically.
+- Judge STRICTLY on the single aspect requested at the end of the prompt. Do NOT compensate or balance against other aspects.
+- ANTI-CLARITY-TAX RULE: Do NOT confuse neat presentation with true novelty, soundness, or overall impact.
+- STRICT VETO RULE: Top-tier conferences reject on a single fatal flaw (incremental novelty, missing key SOTA baselines, unproven core claims, or broken assumptions).
+- Produce a STRICT COMPLETE RANKING of ALL paper IDs from strongest (first) to weakest (last) with NO ties and NO omitted IDs.
+- Output ONLY a single valid JSON object matching the requested schema."""
+
+RANKING_FORK_PREFIX_TEMPLATE = """COHORT FULL-PAPER FORENSIC AUDITS ({n_papers} ANONYMIZED PAPERS):
+Valid paper IDs (use ALL {n_papers} IDs exactly once): {id_list_str}
+
+{dossiers_block}
+
+================================================================
+"""
+
+RANKING_FORK_OVERALL_SUFFIX = """INDEPENDENT SINGLE-ASPECT EVALUATION — OVERALL MERIT & RELATIVE SCORES:
+Evaluate ALL {n_papers} papers STRICTLY on `overall` merit:
+- {rubric}
+- FULL SPREAD RULE for `relative_scores` (1.0–10.0): anchor the cohort MEDIAN near 6.0, assign 2.0–4.5 to clear-reject / incremental / fatally flawed papers, 5.5–7.5 to solid accepts, and 8.5–9.8 to genuine standout / Best-Paper-caliber work.
+
+Return ONLY a valid JSON object with these exact keys:
+{{
+  "ranking": ["best_id", "...", "worst_id"],
+  "relative_scores": {{
+    "Paper_01": 7.8,
+    "...": 3.5
+  }},
+  "brief_rationales": {{
+    "Paper_01": "1 blunt sentence explaining why it sits in the top, middle, or bottom tier of this cohort."
+  }}
+}}"""
+
+RANKING_FORK_DIM_SUFFIX = """INDEPENDENT SINGLE-ASPECT EVALUATION — {dim_upper} ONLY:
+Rank ALL {n_papers} papers STRICTLY and INDEPENDENTLY from BEST to WORST on `{dim}` ONLY (do NOT balance with other criteria):
+- {rubric}
+
+Return ONLY a valid JSON object containing ALL {n_papers} IDs exactly once:
+{{
+  "ranking": ["best_id", "...", "worst_id"]
+}}"""
+
 RANKING_V3_SYSTEM_PROMPT = """You are an uncompromising, deeply technical Program Committee Chair comparing a cohort of anonymized full-paper forensic audits head-to-head.
 
 CRITICAL RULES:
@@ -308,8 +385,16 @@ def run_comparative_ranking(
     checkpoint: CheckpointStore | None = None,
     prompt_version: str = "v2_forensic",
     workers: int = 1,
+    independent_dims: bool = True,
 ) -> ComparativeRankResult:
-    """Run M shuffled blind permutations of (candidate + K references) in parallel and aggregate."""
+    """Run M shuffled blind permutations of (candidate + K references) in parallel and aggregate.
+
+    When `independent_dims=True` (default), uses prefix-shared "Read -> Fork -> Ask" independent
+    aspect ranking: each permutation shares an immutable byte-identical prefix (system prompt +
+    full cohort dossiers), warms the server-side KV cache with the `overall` fork first, then
+    fans out the remaining aspect forks in parallel—preventing both cross-aspect balancing and
+    repetitive LLM prefill.
+    """
     cohort: list[TechnicalDossier] = [candidate] + list(references)
     n_items = len(cohort)  # index 0 is ALWAYS candidate internally; shuffled externally
     k_refs = len(references)
@@ -341,6 +426,11 @@ def run_comparative_ranking(
 
         dossiers_block = "\n\n".join(blocks)
         block_sha = hashlib.sha256(dossiers_block.encode("utf-8")).hexdigest()[:16]
+        shared_prefix = RANKING_FORK_PREFIX_TEMPLATE.format(
+            n_papers=n_items,
+            id_list_str=", ".join(anon_ids),
+            dossiers_block=dossiers_block,
+        )
         cache_key = CheckpointStore.make_key(
             "rank_perm_v2",
             prompt_version,
@@ -356,54 +446,158 @@ def run_comparative_ranking(
                 "idx_to_anon": idx_to_anon,
                 "anon_ids": anon_ids,
                 "dossiers_block": dossiers_block,
+                "shared_prefix": shared_prefix,
+                "block_sha": block_sha,
                 "cache_key": cache_key,
             }
         )
 
-    def _run_one_perm(spec: dict[str, Any]) -> tuple[dict[str, Any], int, int, float]:
-        ck = spec["cache_key"]
-        cached = checkpoint.get(ck) if checkpoint is not None else None
-        if cached is not None and isinstance(cached.get("parsed"), dict):
-            return (
-                cached["parsed"],
-                int(cached.get("prompt_tokens", 0)),
-                int(cached.get("completion_tokens", 0)),
-                float(cached.get("latency_s", 0.0)),
+    if independent_dims:
+        # Prefix-shared "Read -> Fork -> Ask":
+        # Phase 1 (KV-cache warmup): run `overall` fork for each permutation (populates shared prefix KV cache)
+        # Phase 2 (parallel fan-out): run all remaining independent single-aspect forks against warm KV cache
+        def _run_dim_fork(task: tuple[dict[str, Any], str]) -> tuple[dict[str, Any], int, int, float]:
+            spec, dim = task
+            ck = CheckpointStore.make_key(
+                "rank_dim_fork_v1",
+                prompt_version,
+                dim,
+                evaluator.provider,
+                evaluator.model,
+                spec["block_sha"],
+                spec["perm_idx"],
             )
-        user_prompt = usr_template.format(
-            n_papers=n_items,
-            id_list_str=", ".join(spec["anon_ids"]),
-            dossiers_block=spec["dossiers_block"],
-        )
-        resp = evaluator.complete_json(
-            sys_prompt,
-            user_prompt,
-            temperature=0.0,
-            max_tokens=2400 if prompt_version == "v3_full_veto" else 2048,
-        )
-        parsed_res = resp.parsed or {}
-        if checkpoint is not None:
-            checkpoint.put(
-                ck,
-                {
-                    "candidate_key": candidate.paper_key,
-                    "perm_idx": spec["perm_idx"],
-                    "candidate_anon_id": spec["idx_to_anon"][0],
-                    "model": f"{evaluator.provider}:{evaluator.model}",
-                    "parsed": parsed_res,
-                    "prompt_tokens": resp.prompt_tokens,
-                    "completion_tokens": resp.completion_tokens,
-                    "latency_s": resp.latency_s,
-                },
+            cached = checkpoint.get(ck) if checkpoint is not None else None
+            if cached is not None and isinstance(cached.get("parsed"), dict):
+                return (
+                    cached["parsed"],
+                    int(cached.get("prompt_tokens", 0)),
+                    int(cached.get("completion_tokens", 0)),
+                    float(cached.get("latency_s", 0.0)),
+                )
+            if dim == "overall":
+                suffix = RANKING_FORK_OVERALL_SUFFIX.format(
+                    n_papers=n_items,
+                    rubric=DIM_RUBRICS["overall"],
+                )
+                max_tok = 1600
+            else:
+                suffix = RANKING_FORK_DIM_SUFFIX.format(
+                    n_papers=n_items,
+                    dim=dim,
+                    dim_upper=dim.upper(),
+                    rubric=DIM_RUBRICS.get(dim, dim),
+                )
+                max_tok = 400
+            user_prompt = spec["shared_prefix"] + suffix
+            resp = evaluator.complete_json(
+                RANKING_FORK_SYSTEM_PROMPT,
+                user_prompt,
+                temperature=0.0,
+                max_tokens=max_tok,
             )
-        return parsed_res, resp.prompt_tokens, resp.completion_tokens, resp.latency_s
+            parsed_res = resp.parsed or {}
+            if checkpoint is not None:
+                checkpoint.put(
+                    ck,
+                    {
+                        "candidate_key": candidate.paper_key,
+                        "perm_idx": spec["perm_idx"],
+                        "dim": dim,
+                        "candidate_anon_id": spec["idx_to_anon"][0],
+                        "model": f"{evaluator.provider}:{evaluator.model}",
+                        "parsed": parsed_res,
+                        "prompt_tokens": resp.prompt_tokens,
+                        "completion_tokens": resp.completion_tokens,
+                        "latency_s": resp.latency_s,
+                    },
+                )
+            return parsed_res, resp.prompt_tokens, resp.completion_tokens, resp.latency_s
 
-    max_w = min(max(1, int(workers)), max(1, n_permutations))
-    if max_w > 1 and n_permutations > 1:
-        with ThreadPoolExecutor(max_workers=max_w) as ex:
-            perm_outputs = list(ex.map(_run_one_perm, perm_specs))
+        warmup_tasks = [(s, "overall") for s in perm_specs]
+        other_dims = [d for d in active_dims if d != "overall"]
+        fanout_tasks = [(s, d) for s in perm_specs for d in other_dims]
+
+        max_w = max(1, int(workers))
+        if max_w > 1 and len(warmup_tasks) > 1:
+            with ThreadPoolExecutor(max_workers=min(max_w, len(warmup_tasks))) as ex:
+                warmup_out = list(ex.map(_run_dim_fork, warmup_tasks))
+        else:
+            warmup_out = [_run_dim_fork(t) for t in warmup_tasks]
+
+        if max_w > 1 and len(fanout_tasks) > 1:
+            with ThreadPoolExecutor(max_workers=min(max_w, len(fanout_tasks))) as ex:
+                fanout_out = list(ex.map(_run_dim_fork, fanout_tasks))
+        else:
+            fanout_out = [_run_dim_fork(t) for t in fanout_tasks]
+
+        # Reassemble per-permutation unified parsed dicts matching joint schema
+        fanout_map: dict[tuple[int, str], tuple[dict[str, Any], int, int, float]] = {}
+        for (sp, d), out_tuple in zip(fanout_tasks, fanout_out):
+            fanout_map[(sp["perm_idx"], d)] = out_tuple
+
+        perm_outputs: list[tuple[dict[str, Any], int, int, float]] = []
+        for sp, (ov_parsed, pt, ct, lat) in zip(perm_specs, warmup_out):
+            ov_list = ov_parsed.get("ranking") or (ov_parsed.get("rankings") or {}).get("overall")
+            rankings_dict: dict[str, Any] = {"overall": ov_list}
+            tot_pt, tot_ct, tot_lat = pt, ct, lat
+            for d in other_dims:
+                dp, dpt, dct, dlat = fanout_map[(sp["perm_idx"], d)]
+                rankings_dict[d] = dp.get("ranking") or (dp.get("rankings") or {}).get(d)
+                tot_pt += dpt
+                tot_ct += dct
+                tot_lat += dlat
+            merged = {
+                "rankings": rankings_dict,
+                "relative_scores": ov_parsed.get("relative_scores") or {},
+                "brief_rationales": ov_parsed.get("brief_rationales") or {},
+            }
+            perm_outputs.append((merged, tot_pt, tot_ct, tot_lat))
     else:
-        perm_outputs = [_run_one_perm(s) for s in perm_specs]
+        def _run_one_perm(spec: dict[str, Any]) -> tuple[dict[str, Any], int, int, float]:
+            ck = spec["cache_key"]
+            cached = checkpoint.get(ck) if checkpoint is not None else None
+            if cached is not None and isinstance(cached.get("parsed"), dict):
+                return (
+                    cached["parsed"],
+                    int(cached.get("prompt_tokens", 0)),
+                    int(cached.get("completion_tokens", 0)),
+                    float(cached.get("latency_s", 0.0)),
+                )
+            user_prompt = usr_template.format(
+                n_papers=n_items,
+                id_list_str=", ".join(spec["anon_ids"]),
+                dossiers_block=spec["dossiers_block"],
+            )
+            resp = evaluator.complete_json(
+                sys_prompt,
+                user_prompt,
+                temperature=0.0,
+                max_tokens=2400 if prompt_version == "v3_full_veto" else 2048,
+            )
+            parsed_res = resp.parsed or {}
+            if checkpoint is not None:
+                checkpoint.put(
+                    ck,
+                    {
+                        "candidate_key": candidate.paper_key,
+                        "perm_idx": spec["perm_idx"],
+                        "candidate_anon_id": spec["idx_to_anon"][0],
+                        "model": f"{evaluator.provider}:{evaluator.model}",
+                        "parsed": parsed_res,
+                        "prompt_tokens": resp.prompt_tokens,
+                        "completion_tokens": resp.completion_tokens,
+                        "latency_s": resp.latency_s,
+                    },
+                )
+            return parsed_res, resp.prompt_tokens, resp.completion_tokens, resp.latency_s
+
+        max_w = min(max(1, int(workers)), max(1, n_permutations))
+        if max_w > 1 and n_permutations > 1:
+            with ThreadPoolExecutor(max_workers=max_w) as ex:
+                perm_outputs = list(ex.map(_run_one_perm, perm_specs))
+        else:
+            perm_outputs = [_run_one_perm(s) for s in perm_specs]
 
     # Store per-dimension rankings in internal item indices [0..n_items-1]
     dim_rankings_idx: dict[str, list[list[int]]] = {d: [] for d in active_dims}
