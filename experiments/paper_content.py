@@ -876,23 +876,23 @@ __CSS__
 <p>Tables&nbsp;11 and&nbsp;12 record the exact fitted weights shipped in <code>configs/calibration_weights.json</code> and <code>configs/calibration_weights_v25_pairwise_sol.json</code> alongside the target venue priors and Arbuzov et al. (2026) committee-noise parameters in <code>configs/venues.yaml</code>.</p>
 
 <div class="tbl-wrap">
-  <div class="tbl-cap"><b>Table 11:</b> Exact monotone L2-regularized logistic parameters with <i>w</i><sub><i>j</i></sub>&nbsp;&ge;&nbsp;0. Top: 9-feature listwise calibrator fitted at <i>N</i>&nbsp;=&nbsp;400, <i>C</i>&nbsp;=&nbsp;0.02, <i>b</i>&nbsp;=&nbsp;&minus;0.4192, &pi;<sub>tr</sub>&nbsp;=&nbsp;0.4075, <i>v</i><sub>tr</sub>&nbsp;=&nbsp;2.73, <i>m</i><sub>tr</sub>&nbsp;=&nbsp;3.8, and &sigma;<sub>AI</sub><sup>2</sup>&nbsp;=&nbsp;0.80. Bottom: 2-feature tier-debiased Stage&nbsp;C pairwise calibrator fitted at <i>N</i>&nbsp;=&nbsp;120, <i>C</i>&nbsp;=&nbsp;0.50, <i>b</i>&nbsp;=&nbsp;&minus;0.3953, &pi;<sub>tr</sub>&nbsp;=&nbsp;0.4075, fused at &alpha;<sub>pw</sub>&nbsp;=&nbsp;0.35.</div>
+  <div class="tbl-cap"><b>Table 11:</b> Exact shipped monotone L2-regularized logistic parameters (<i>w</i><sub><i>j</i></sub>&nbsp;&ge;&nbsp;0) re-calibrated directly on the released pipeline (same-field peers, KV-cached Read-Then-Fork independent 6-aspect Stage&nbsp;B, and parallel bidirectional A/B+B/A Stage&nbsp;C on GPT-6.2-Sol). Top: 9-feature listwise calibrator (<i>N</i>&nbsp;=&nbsp;200, <i>C</i>&nbsp;=&nbsp;0.10, <i>b</i>&nbsp;=&nbsp;&minus;0.4506, &pi;<sub>tr</sub>&nbsp;=&nbsp;0.4100; 5-fold OOF ECE&nbsp;=&nbsp;<b>0.043</b>, Top-10% 80.0% vs. Bot-10% 10.0%). Bottom: 2-feature bidirectional pairwise calibrator (<i>N</i>&nbsp;=&nbsp;120, <i>C</i>&nbsp;=&nbsp;0.50, <i>b</i>&nbsp;=&nbsp;&minus;0.4320, 90.6% A/B+B/A swap consistency; fused &alpha;<sub>pw</sub>&nbsp;=&nbsp;0.35 OOF <b>AUROC 0.805</b>, ECE 0.063, Brier 0.1762).</div>
   <table>
     <thead>
       <tr><th style="width:24%;">Calibrator Feature</th><th class="c">Mean &mu;<sub><i>j</i></sub></th><th class="c">Std &sigma;<sub><i>j</i></sub></th><th class="c">Weight <i>w</i><sub><i>j</i></sub></th><th style="width:45%;">Role in Calibration</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>r_novelty</code></td><td class="c">0.3792</td><td class="c">0.3066</td><td class="c"><b>0.1980</b></td><td>Conceptual breakthrough &amp; novelty delta rank pct.</td></tr>
-      <tr><td><code>rel_score_z</code></td><td class="c">&minus;0.5319</td><td class="c">0.9949</td><td class="c"><b>0.1675</b></td><td>Cohort-standardized 1&ndash;10 relative score z-score</td></tr>
-      <tr><td><code>r_overall</code></td><td class="c">0.3427</td><td class="c">0.2911</td><td class="c"><b>0.1674</b></td><td>Holistic PC acceptance priority rank percentile</td></tr>
-      <tr><td><code>pl_margin</code></td><td class="c">&minus;0.9249</td><td class="c">1.9471</td><td class="c"><b>0.1244</b></td><td>Plackett-Luce latent log-strength margin &Delta;<sub>PL</sub></td></tr>
-      <tr><td><code>r_veto_resistance</code></td><td class="c">0.3392</td><td class="c">0.2916</td><td class="c"><b>0.1196</b></td><td>Absence of fatal novelty/empirical PC veto flaws</td></tr>
-      <tr><td><code>r_methodology</code></td><td class="c">0.3560</td><td class="c">0.2962</td><td class="c">0.1089</td><td>Mathematical, algorithmic, or architectural rigor</td></tr>
-      <tr><td><code>champion_delta</code></td><td class="c">&minus;0.0646</td><td class="c">0.1399</td><td class="c">0.0775</td><td>Stage A PC champion strength minus peer mean</td></tr>
-      <tr><td><code>r_experiments</code></td><td class="c">0.3935</td><td class="c">0.2923</td><td class="c">0.0593</td><td>End-to-end empirical validation &amp; visual proof</td></tr>
-      <tr><td><code>r_min_core</code></td><td class="c">0.1943</td><td class="c">0.2239</td><td class="c">0.0000</td><td>Weakest core pillar min(nov, meth, exp); shrunk by L2</td></tr>
-      <tr class="mid-rule"><td class="nw"><code>pw_margin_mean</code> &middot; Stg. C</td><td class="c">&minus;0.5412</td><td class="c">1.3999</td><td class="c"><b>0.5011</b></td><td>Mean signed dominance margin [&minus;3, +3] vs. #2/#5/#8</td></tr>
-      <tr><td><code>pw_win_rate</code> &middot; Stg. C</td><td class="c">0.3858</td><td class="c">0.3685</td><td class="c">0.0000</td><td>Binary pairwise win fraction; absorbed by margin</td></tr>
+      <tr><td><code>r_novelty</code></td><td class="c">0.3610</td><td class="c">0.2809</td><td class="c"><b>0.4465</b></td><td>Independent novelty &amp; technical delta fork</td></tr>
+      <tr><td><code>r_methodology</code></td><td class="c">0.4945</td><td class="c">0.2869</td><td class="c"><b>0.2078</b></td><td>Independent methodology &amp; soundness fork</td></tr>
+      <tr><td><code>r_overall</code></td><td class="c">0.4215</td><td class="c">0.2828</td><td class="c"><b>0.1985</b></td><td>Overall PC acceptance priority warmup fork</td></tr>
+      <tr><td><code>pl_margin</code></td><td class="c">&minus;0.3374</td><td class="c">1.5944</td><td class="c"><b>0.1537</b></td><td>Plackett-Luce latent log-strength margin &Delta;<sub>PL</sub></td></tr>
+      <tr><td><code>r_experiments</code></td><td class="c">0.4540</td><td class="c">0.2908</td><td class="c"><b>0.1462</b></td><td>Independent empirical validation &amp; visual fork</td></tr>
+      <tr><td><code>rel_score_z</code></td><td class="c">&minus;0.2646</td><td class="c">1.0089</td><td class="c"><b>0.1362</b></td><td>Cohort-standardized 1&ndash;10 relative score z-score</td></tr>
+      <tr><td><code>r_min_core</code></td><td class="c">0.2115</td><td class="c">0.2216</td><td class="c">0.0701</td><td>Weakest core pillar min(nov, meth, exp)</td></tr>
+      <tr><td><code>champion_delta</code></td><td class="c">&minus;0.0963</td><td class="c">0.1423</td><td class="c">0.0566</td><td>Stage A PC champion strength minus peer mean</td></tr>
+      <tr><td><code>r_veto_resistance</code></td><td class="c">0.4450</td><td class="c">0.2839</td><td class="c">0.0280</td><td>Independent fatal-flaw veto-resistance fork</td></tr>
+      <tr class="mid-rule"><td class="nw"><code>pw_margin_mean</code> &middot; Stg. C</td><td class="c">&minus;0.3264</td><td class="c">1.1626</td><td class="c"><b>0.4540</b></td><td>Bidirectional A/B+B/A dominance margin [&minus;3, +3]</td></tr>
+      <tr><td><code>pw_win_rate</code> &middot; Stg. C</td><td class="c">0.4278</td><td class="c">0.2820</td><td class="c"><b>0.2733</b></td><td>Swap-debiased pairwise win rate (ties = 0.5)</td></tr>
     </tbody>
   </table>
 </div>
