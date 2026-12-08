@@ -24,6 +24,7 @@ import yaml
 
 from p_accept.blind import RawPaper, blind_paper, blind_pdf_file, render_blind_page_montages
 from p_accept.calibration import (
+    DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
     PriorAdjustedCalibrator,
     classify_positioning,
     predict_fused_with_ci,
@@ -160,7 +161,10 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
             if len(refs) < 3:
                 raise ValueError(f"Need at least 3 valid reference PDFs, found {len(refs)}.")
 
-            # 3. Strict blinding & automated leakage audit
+            # 3. Strict shuffled double-blind sanitization & automated leakage audit
+            # (NEVER expose "Candidate" / "Ref_01" / "m_cand" / "m_ref_01" in headers or montage paths!)
+            import secrets as _secrets
+
             if cand_path.suffix.lower() == ".pdf":
                 cand_raw = blind_pdf_file(cand_path, paper_id=f"CAND_{cand_path.stem}", label="candidate")
             else:
@@ -171,28 +175,34 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     source_path=str(cand_path),
                     label="candidate",
                 )
-            cand_blind = blind_paper(cand_raw, "Candidate", max_body_chars=70000, include_title=False, strict=True)
-            ref_blinds = [
-                blind_paper(r, f"Ref_{i:02d}", max_body_chars=70000, include_title=False, strict=True)
-                for i, r in enumerate(refs, start=1)
-            ]
-            ref_blind_map = {r.paper_id: rb.blind_text for r, rb in zip(refs, ref_blinds)}
+            if use_vision and cand_path.suffix.lower() != ".pdf":
+                use_vision = False
+
+            all_raw_items: list[tuple[bool, RawPaper, Path | None]] = [(True, cand_raw, cand_path)]
+            for r in refs:
+                all_raw_items.append((False, r, Path(r.source_path) if r.source_path else None))
+            _secrets.SystemRandom().shuffle(all_raw_items)
+
+            blind_by_pid: dict[str, str] = {}
+            slot_by_pid: dict[str, int] = {}
+            for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
+                bp = blind_paper(raw_p, f"Paper_{slot_idx:02d}", max_body_chars=70000, include_title=False, strict=True)
+                blind_by_pid[raw_p.paper_id] = bp.blind_text
+                slot_by_pid[raw_p.paper_id] = slot_idx
+
+            cand_blind_text = blind_by_pid[cand_raw.paper_id]
+            ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
             _append_log(job_id, f"All {1 + len(refs)} papers passed automated zero-leakage blinding audit.")
 
-            # Render blind-masked montages if enabled
-            cand_imgs = (
-                render_blind_page_montages(cand_path, tmp_dir / "m_cand", max_montages=3)
-                if (use_vision and cand_path.suffix.lower() == ".pdf")
-                else None
-            )
-            ref_imgs_list: list[list[str] | None] = []
-            for idx, r in enumerate(refs, start=1):
-                rp = Path(r.source_path) if r.source_path else None
-                ref_imgs_list.append(
-                    render_blind_page_montages(rp, tmp_dir / f"m_ref_{idx:02d}", max_montages=3)
-                    if (use_vision and rp is not None and rp.suffix.lower() == ".pdf" and rp.exists())
-                    else None
-                )
+            # Render blind-masked montages in opaque shuffled doc_01..doc_N directories
+            imgs_by_pid: dict[str, list[str] | None] = {}
+            for _, raw_p, src_p in all_raw_items:
+                slot_idx = slot_by_pid[raw_p.paper_id]
+                if use_vision and src_p is not None and src_p.suffix.lower() == ".pdf" and src_p.exists():
+                    m_paths = render_blind_page_montages(src_p, tmp_dir / f"doc_{slot_idx:02d}", max_montages=3)
+                    imgs_by_pid[raw_p.paper_id] = [str(mp) for mp in m_paths]
+                else:
+                    imgs_by_pid[raw_p.paper_id] = None
 
             # 4. Stage A + Stage B (single model or 2-model ensemble)
             models = [model_spec] + ([ens_model] if ens_model else [])
@@ -207,9 +217,10 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                 )
                 _append_log(job_id, f"Running Stage A forensic dossiers on {1 + len(refs)} papers with {m_spec}...")
                 evaluator = create_evaluator(m_spec)
-                jobs_a: list[tuple[str, str, list[str] | None]] = [(cand_raw.paper_id, cand_blind.blind_text, cand_imgs)]
-                for r, rb, r_imgs in zip(refs, ref_blinds, ref_imgs_list):
-                    jobs_a.append((r.paper_id, rb.blind_text, r_imgs))
+                jobs_a: list[tuple[str, str, list[str] | None]] = [
+                    (raw_p.paper_id, blind_by_pid[raw_p.paper_id], imgs_by_pid[raw_p.paper_id])
+                    for _, raw_p, _ in all_raw_items
+                ]
 
                 dossiers_by_id: dict[str, TechnicalDossier] = {}
                 with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -260,7 +271,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                 _append_log(job_id, f"Running 3-anchor head-to-head Advocate+Skeptic verification against {[a[0] for a in anchors]}...")
                 pairwise_res = run_direct_pairwise_verification(
                     cand_raw.paper_id,
-                    cand_blind.blind_text,
+                    cand_blind_text,
                     anchors,
                     create_evaluator(model_spec),
                     seed=42,
@@ -283,6 +294,12 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                 feat_dict = {k: float(np.mean([fd[k] for fd in fdicts])) for k in fdicts[0]}
                 perm_std = float(np.mean([r.perm_std_overall for _, _, r in per_model_results]))
 
+            raw_ref_yr = payload.get("ref_year")
+            recency_off = (
+                0.0
+                if (year is not None and raw_ref_yr not in (None, "", "null") and int(raw_ref_yr) >= int(year))
+                else DEFAULT_FORWARD_YEAR_RECENCY_OFFSET
+            )
             if pairwise_res is not None and DEFAULT_PW_WEIGHTS.exists():
                 cal_pw = PriorAdjustedCalibrator.load(DEFAULT_PW_WEIGHTS)
                 cal_pred = predict_fused_with_ci(
@@ -294,6 +311,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     alpha_pw=0.35,
                     venue_noise_ratio=noise_v,
                     venue_n_reviewers=n_rev,
+                    recency_logit_offset=recency_off,
                     k_refs=len(refs),
                     perm_std_overall=perm_std,
                 )
@@ -303,6 +321,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     venue_accept_rate=pi_v,
                     venue_noise_ratio=noise_v,
                     venue_n_reviewers=n_rev,
+                    recency_logit_offset=recency_off,
                     k_refs=len(refs),
                     perm_std_overall=perm_std,
                 )

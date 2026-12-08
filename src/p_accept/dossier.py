@@ -178,7 +178,7 @@ def extract_dossier(
     if image_paths:
         for ip in image_paths:
             parts_l = [pt.lower() for pt in Path(ip).parts[-2:]]
-            if any(pt in ("cand", "candidate") or pt.startswith("ref_") for pt in parts_l):
+            if any("cand" in pt or "ref_" in pt for pt in parts_l):
                 raise ValueError(f"Blinding violation: role-revealing image path reached Stage A: {ip}")
 
     use_vision = bool(image_paths)
