@@ -80,7 +80,7 @@ def test_arbuzov_venue_noise_gamma_and_lookup() -> None:
     assert 0.30 <= pi23 <= 0.34 and v23 == 2.73 and m23 == 3.8
     assert 0.30 <= pi25 <= 0.33 and v25 > v23
     assert v27 > v25 and m27 < m25
-    assert 0.19 <= pi_isca <= 0.23 and v_isca < v23 and m_isca > m23
+    assert 0.18 <= pi_isca <= 0.23 and v_isca < v23 and m_isca > m23
 
     cal = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_V2_JSON)
     assert abs(cal.venue_noise_gamma(v23, m23) - 1.0) < 1e-6

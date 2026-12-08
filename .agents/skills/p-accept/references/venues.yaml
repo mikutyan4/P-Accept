@@ -43,7 +43,7 @@ venues:
     by_year:
       2024: {accept_rate: 0.194, note: "98 accepted / ~505 submissions"}
       2025: {accept_rate: 0.215, note: "135 accepted / ~628 submissions"}
-      2026: {accept_rate: 0.210, note: "172 accepted; estimated from recent ISCA rates"}
+      2026: {accept_rate: 0.189, note: "Official ISCA 2026 PC chair report (161/850 regular-track submissions)"}
   ASPLOS:
     full_name: "Architectural Support for Programming Languages and Operating Systems"
     domain: "computer_architecture"
@@ -59,12 +59,12 @@ venues:
     full_name: "IEEE/ACM International Symposium on Microarchitecture"
     domain: "computer_architecture"
     open_review: false
-    default_accept_rate: 0.220
+    default_accept_rate: 0.210
     noise_ratio_v: 2.00
     n_reviewers: 5.0
     by_year:
       2024: {accept_rate: 0.228, note: "112 accepted / ~491 submissions"}
-      2025: {accept_rate: 0.220, note: "123 accepted; estimated from recent MICRO rates"}
+      2025: {accept_rate: 0.208, note: "Official MICRO-58 PC chair report (124/597 submissions)"}
   HPCA:
     full_name: "IEEE International Symposium on High-Performance Computer Architecture"
     domain: "computer_architecture"
