@@ -33,10 +33,12 @@ from p_accept.calibration import (
 from p_accept.dossier import TechnicalDossier, extract_dossier
 from p_accept.evaluators import CheckpointStore, create_evaluator
 from p_accept.fetchers import (
+    extract_candidate_topic_query,
     fetch_arxiv_references,
     fetch_openalex_references,
     fetch_venue_references,
     load_local_pdf_dir,
+    suggest_same_field_papers,
 )
 from p_accept.ranking import (
     DIMENSIONS,
@@ -271,35 +273,75 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
 
     cand_path = Path(args.candidate)
     cand = _load_candidate(cand_path)
+    cand_query_text = f"{cand.title}\n{cand.abstract or cand.raw_text[:2500]}".strip()
+    ref_selection = getattr(args, "ref_selection", "topic_matched")
+    prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
 
+    auto_fetched = False
     if args.refs_dir:
         refs_dir = Path(args.refs_dir)
     else:
-        prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
+        auto_fetched = True
         safe_v = "".join(ch if ch.isalnum() else "_" for ch in args.venue.strip()) or "venue"
         refs_dir = Path(f"./refs_{safe_v}_{prior_yr}")
+        eff_topic = (getattr(args, "ref_topic", "") or "").strip()
+        if not eff_topic and ref_selection == "topic_matched":
+            eff_topic = extract_candidate_topic_query(cand, max_terms=5)
         existing = list(refs_dir.glob("*.pdf")) if refs_dir.exists() else []
         if len(existing) < args.k:
             print(
-                f"[0/4] Auto-fetching {args.k} prior-year accepted {args.venue} ({prior_yr}) papers "
-                f"via OpenAlex/arXiv into {refs_dir} (before entering strict offline mode)..."
+                f"[0/4] Auto-fetching {args.k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
+                f"(subfield: {eff_topic or 'venue-wide'}) via OpenAlex/arXiv into {refs_dir}..."
             )
             fetch_venue_references(
                 venue=args.venue,
                 year=prior_yr,
                 out_dir=refs_dir,
                 count=args.k,
-                topic=getattr(args, "ref_topic", "") or "",
+                topic=eff_topic,
+                candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
                 seed=args.seed,
             )
 
-    refs = load_local_pdf_dir(refs_dir, venue=args.venue, limit=args.k)
-    if len(refs) < 3:
+    refs = load_local_pdf_dir(
+        refs_dir,
+        venue=args.venue,
+        limit=args.k,
+        candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
+        strategy=ref_selection,
+        seed=args.seed,
+    )
+    min_needed = min(args.k, 5) if auto_fetched else 3
+    if len(refs) < min_needed:
+        eff_topic = (getattr(args, "ref_topic", "") or "").strip() or extract_candidate_topic_query(cand, max_terms=5)
+        suggestions = suggest_same_field_papers(
+            args.venue,
+            prior_yr,
+            topic=eff_topic,
+            candidate_text=cand_query_text,
+            limit=args.k,
+        )
         print(
-            f"Need at least 3 reference PDFs in {refs_dir}, found {len(refs)}. "
-            f"For paywalled/closed-proceedings venues, place prior-year accepted PDFs in a folder and pass --refs-dir.",
+            f"\n[ACTION REQUIRED] Only found {len(refs)}/{args.k} open-access same-field papers for "
+            f"{args.venue} {prior_yr} (subfield: '{eff_topic}').\n"
+            f"To avoid an apples-to-pears comparison against unrelated subfields, P-Accept will NOT "
+            f"silently fill the reference pool with off-topic papers.\n"
+            f"Please download ~{args.k} accepted {args.venue} {prior_yr} PDFs in your subfield into:\n"
+            f"  {refs_dir}\n"
+            f"and re-run with: --refs-dir {refs_dir}",
             file=sys.stderr,
         )
+        if suggestions:
+            refs_dir.mkdir(parents=True, exist_ok=True)
+            sug_md = [f"# Suggested {args.venue} {prior_yr} Same-Field Papers to Download\n"]
+            print(f"\nClosest same-field {args.venue} {prior_yr} accepted papers found on OpenAlex:", file=sys.stderr)
+            for idx_s, s in enumerate(suggestions, start=1):
+                line = f"  {idx_s}. {s['title']} — {s['url']}"
+                print(line, file=sys.stderr)
+                sug_md.append(f"{idx_s}. **{s['title']}** — {s['url']}")
+            sug_file = refs_dir / "SUGGESTED_PAPERS_TO_DOWNLOAD.md"
+            sug_file.write_text("\n".join(sug_md) + "\n", encoding="utf-8")
+            print(f"\nSaved download list to: {sug_file}", file=sys.stderr)
         return 1
 
     # Strict blind sanitization & audit using cryptographically shuffled neutral Paper_01..Paper_N IDs
@@ -666,7 +708,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--candidate", required=True, help="Path to candidate PDF or Markdown")
     p_eval.add_argument("--refs-dir", default=None, help="Directory of prior-year accepted PDFs (if omitted, auto-fetches via OpenAlex/arXiv!)")
     p_eval.add_argument("--ref-year", type=int, default=None, help="Prior year for auto-fetched references (default: year - 1)")
-    p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword when auto-fetching references")
+    p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
+    p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
     p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, NeurIPS, ICML, CVPR, ISCA, or any custom venue)")
     p_eval.add_argument("--year", type=int, default=None, help="Optional target venue year")
     p_eval.add_argument("--accept-rate", type=float, default=None, help="Override historical acceptance rate pi_v in (0,1)")

@@ -32,7 +32,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 
 ![How P-Accept Works](figures/workflow_overview.png)
 
-- **Automatic Reference Gathering:** Just pass your target venue and year—P-Accept automatically fetches ~10 open-access accepted papers from the previous year via **OpenAlex** (covering ICLR, NeurIPS, ICML, CVPR, ACL, ISCA, CHI, CCS, and most academic venues) with an **arXiv fallback** *before* locking into strict offline mode. For paywalled venues with few open-access PDFs, simply point `--refs-dir` (or drag & drop in the Web GUI) to a local folder of ~10 prior-year accepted papers.
+- **Automatic Same-Field Reference Gathering:** Just pass your target venue and year—P-Accept automatically extracts your draft's subfield keywords, fetches ~10 **same-field** open-access accepted papers from the previous year via **OpenAlex** + **arXiv** (filtering out unrelated tracks and workshops to avoid apples-to-pears comparisons), and *then* locks into strict offline mode. If fewer than enough open-access same-field PDFs exist online (e.g., paywalled IEEE/ACM venues), P-Accept **prints the closest matching prior-year paper titles & DOI links and asks you to download them** into `--refs-dir` rather than silently substituting off-topic papers.
 - **Supports Any Venue:** Works out of the box for 12 built-in conferences (`configs/venues.yaml`) and **any custom conference or journal** by supplying its historical acceptance rate (`--accept-rate 0.25`, or choosing *"Custom Venue..."* in the Web UI).
 
 ---

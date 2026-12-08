@@ -37,7 +37,12 @@ from p_accept.calibration import (
 )
 from p_accept.dossier import TechnicalDossier, extract_dossier
 from p_accept.evaluators import CheckpointStore, create_evaluator
-from p_accept.fetchers import fetch_venue_references, load_local_pdf_dir
+from p_accept.fetchers import (
+    extract_candidate_topic_query,
+    fetch_venue_references,
+    load_local_pdf_dir,
+    suggest_same_field_papers,
+)
 from p_accept.ranking import (
     DIMENSIONS,
     DIMENSIONS_V2,
@@ -141,36 +146,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
 
             _append_log(job_id, f"Loaded candidate: {cand_path.name}")
 
-            # 2. Load reference cohort
-            refs: list[RawPaper] = []
-            if ref_mode == "upload":
-                ref_dir = tmp_dir / "uploaded_refs"
-                ref_dir.mkdir(parents=True, exist_ok=True)
-                files = payload.get("ref_files") or []
-                for idx, rf in enumerate(files[:k_refs], start=1):
-                    rname = Path(str(rf.get("name", f"ref_{idx}.pdf"))).name
-                    (ref_dir / rname).write_bytes(base64.b64decode(str(rf["b64"])))
-                refs = load_local_pdf_dir(ref_dir, venue=venue, limit=k_refs)
-            elif ref_mode in ("auto", "arxiv"):
-                ref_year = int(payload.get("ref_year") or (year - 1 if year else 2025))
-                topic = str(payload.get("arxiv_topic") or "").strip()
-                ref_dir = tmp_dir / "auto_refs"
-                _append_log(job_id, f"Auto-fetching up to {k_refs} prior-year accepted PDFs ({venue} {ref_year}) via OpenAlex/arXiv...")
-                fetch_venue_references(venue=venue, year=ref_year, out_dir=ref_dir, count=k_refs, topic=topic)
-                refs = load_local_pdf_dir(ref_dir, venue=venue, limit=k_refs)
-            else:
-                refs_path = Path(str(payload.get("refs_dir") or "")).expanduser().resolve()
-                if not refs_path.exists():
-                    raise FileNotFoundError(f"Reference folder not found: {refs_path}")
-                refs = load_local_pdf_dir(refs_path, venue=venue, limit=k_refs)
-
-            if len(refs) < 3:
-                raise ValueError(f"Need at least 3 valid reference PDFs, found {len(refs)}.")
-
-            # 3. Strict shuffled double-blind sanitization & automated leakage audit
-            # (NEVER expose "Candidate" / "Ref_01" / "m_cand" / "m_ref_01" in headers or montage paths!)
-            import secrets as _secrets
-
+            # 2. Load candidate early so auto-fetch & local selection stay strictly in the same subfield
             if cand_path.suffix.lower() == ".pdf":
                 cand_raw = blind_pdf_file(cand_path, paper_id=f"CAND_{cand_path.stem}", label="candidate")
             else:
@@ -181,6 +157,73 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     source_path=str(cand_path),
                     label="candidate",
                 )
+            cand_query_text = f"{cand_raw.title}\n{cand_raw.abstract or cand_raw.raw_text[:2500]}".strip()
+
+            # 2b. Load same-field reference cohort
+            refs: list[RawPaper] = []
+            auto_fetched = False
+            ref_year = int(payload.get("ref_year") or (year - 1 if year else 2025))
+            topic = str(payload.get("arxiv_topic") or "").strip()
+            if ref_mode == "upload":
+                ref_dir = tmp_dir / "uploaded_refs"
+                ref_dir.mkdir(parents=True, exist_ok=True)
+                files = payload.get("ref_files") or []
+                for idx, rf in enumerate(files, start=1):
+                    rname = Path(str(rf.get("name", f"ref_{idx}.pdf"))).name
+                    (ref_dir / rname).write_bytes(base64.b64decode(str(rf["b64"])))
+                refs = load_local_pdf_dir(
+                    ref_dir, venue=venue, limit=k_refs, candidate_text=cand_query_text, strategy="topic_matched"
+                )
+            elif ref_mode in ("auto", "arxiv"):
+                auto_fetched = True
+                if not topic:
+                    topic = extract_candidate_topic_query(cand_raw, max_terms=5)
+                ref_dir = tmp_dir / "auto_refs"
+                _append_log(
+                    job_id,
+                    f"Auto-fetching up to {k_refs} same-field prior-year accepted PDFs "
+                    f"({venue} {ref_year}, subfield: '{topic}') via OpenAlex/arXiv...",
+                )
+                fetch_venue_references(
+                    venue=venue,
+                    year=ref_year,
+                    out_dir=ref_dir,
+                    count=k_refs,
+                    topic=topic,
+                    candidate_text=cand_query_text,
+                )
+                refs = load_local_pdf_dir(
+                    ref_dir, venue=venue, limit=k_refs, candidate_text=cand_query_text, strategy="topic_matched"
+                )
+            else:
+                refs_path = Path(str(payload.get("refs_dir") or "")).expanduser().resolve()
+                if not refs_path.exists():
+                    raise FileNotFoundError(f"Reference folder not found: {refs_path}")
+                refs = load_local_pdf_dir(
+                    refs_path, venue=venue, limit=k_refs, candidate_text=cand_query_text, strategy="topic_matched"
+                )
+
+            min_needed = min(k_refs, 5) if auto_fetched else 3
+            if len(refs) < min_needed:
+                eff_topic = topic or extract_candidate_topic_query(cand_raw, max_terms=5)
+                suggestions = suggest_same_field_papers(
+                    venue, ref_year, topic=eff_topic, candidate_text=cand_query_text, limit=k_refs
+                )
+                hint = ""
+                if suggestions:
+                    top_s = "; ".join(f"{s['title']} ({s['url']})" for s in suggestions[:5])
+                    hint = f" Suggested closest same-field papers to download: {top_s}"
+                raise ValueError(
+                    f"Only found {len(refs)}/{k_refs} open-access same-field PDFs for {venue} {ref_year} "
+                    f"(subfield: '{eff_topic}'). To avoid an apples-to-pears comparison with unrelated subfields, "
+                    f"please download ~{k_refs} accepted {venue} {ref_year} papers in your subfield and upload them "
+                    f"or point to a local folder.{hint}"
+                )
+
+            # 3. Strict shuffled double-blind sanitization & automated leakage audit
+            # (NEVER expose "Candidate" / "Ref_01" / "m_cand" / "m_ref_01" in headers or montage paths!)
+            import secrets as _secrets
+
             if use_vision and cand_path.suffix.lower() != ".pdf":
                 use_vision = False
 

@@ -578,3 +578,47 @@ def test_parallel_stage_b_bidirectional_stage_c_and_content_hash_cache(tmp_path)
 
     eval_default = build_parser().parse_args(["evaluate", "--candidate", "a.pdf", "--venue", "ICLR"])
     assert eval_default.joint_dims is False
+    assert eval_default.ref_selection == "topic_matched"
+
+
+def test_same_field_keyword_extraction_and_local_topic_selection(tmp_path) -> None:
+    import pymupdf
+    from p_accept.blind import RawPaper
+    from p_accept.fetchers.datasets import extract_candidate_topic_query, load_local_pdf_dir
+
+    cand = RawPaper(
+        "cand",
+        "Sparse KV-Cache Quantization for Processing-in-Memory LLM Accelerators",
+        "Abstract\nWe propose a novel framework using sparse KV-cache quantization and DRAM bank-level PIM.",
+        abstract="We propose a novel framework using sparse KV-cache quantization and DRAM bank-level PIM.",
+    )
+    q = extract_candidate_topic_query(cand, max_terms=5).lower()
+    assert "quantization" in q or "kv-cache" in q
+    assert "propose" not in q and "novel" not in q and "framework" not in q
+
+    # Create 4 tiny PDFs in a folder: 2 about PIM/KV-cache quantization, 2 about quantum routing/photonics
+    ref_dir = tmp_path / "local_pool"
+    ref_dir.mkdir()
+    docs_spec = [
+        ("aa_quantum_error_correction.pdf", "Surface Code Quantum Error Correction with Cryogenic Decoders"),
+        ("ab_analog_photonics_layout.pdf", "Optical Waveguide Routing for Silicon Photonics Analog Circuits"),
+        ("zz_pim_kvcache_llm.pdf", "Bank-Level Processing-in-Memory for Sparse KV-Cache LLM Inference"),
+        ("zy_quantized_dram_accelerator.pdf", "Sub-4-Bit Quantization and DRAM PIM Accelerator for Transformers"),
+    ]
+    for fname, body in docs_spec:
+        doc = pymupdf.open()
+        pg = doc.new_page()
+        pg.insert_text((72, 72), f"{body}\n\nAbstract\n{body} " * 8)
+        doc.save(ref_dir / fname)
+        doc.close()
+
+    # With strategy='topic_matched', must pick the 2 PIM/KV-cache PDFs (NOT the alphabetical aa_/ab_ quantum ones!)
+    selected = load_local_pdf_dir(
+        ref_dir,
+        venue="ISCA",
+        limit=2,
+        candidate_text=f"{cand.title}\n{cand.abstract}",
+        strategy="topic_matched",
+    )
+    ids = {r.paper_id for r in selected}
+    assert ids == {"zz_pim_kvcache_llm", "zy_quantized_dram_accelerator"}
