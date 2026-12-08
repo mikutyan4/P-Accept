@@ -10,7 +10,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/Technical%20Report-13--Page%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/Technical%20Report-14--Page%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Web GUI](https://img.shields.io/badge/UI-P--Accept%20Studio-2563eb.svg)](#1-local-web-gui-zero-extra-dependencies)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini-15803d.svg)](#2-use-inside-codex-claude-code-gemini--cursor)
 
@@ -20,7 +20,7 @@
 
 ![P-Accept At-a-Glance Benchmark Results](figures/hero_summary.png)
 
-> *Full methodology, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[13-Page ICLR Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
+> *Full methodology, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[14-Page ICLR Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
 
 ---
 
@@ -33,7 +33,9 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 ![How P-Accept Works](figures/workflow_overview.png)
 
 - **Automatic Same-Field Reference Gathering:** Just pass your target venue and year—P-Accept automatically extracts your draft's subfield keywords, fetches ~10 **same-field** open-access accepted papers from the previous year via **OpenAlex** + **arXiv** (filtering out unrelated tracks and workshops to avoid apples-to-pears comparisons), and *then* locks into strict offline mode. If fewer than enough open-access same-field PDFs exist online (e.g., paywalled IEEE/ACM venues), P-Accept **prints the closest matching prior-year paper titles & DOI links and asks you to download them** into `--refs-dir` rather than silently substituting off-topic papers.
-- **Supports Any Venue:** Works out of the box for 12 built-in conferences (`configs/venues.yaml`) and **any custom conference or journal** by supplying its historical acceptance rate (`--accept-rate 0.25`, or choosing *"Custom Venue..."* in the Web UI).
+- **Zero-Leak Blinding & Cohort Equalization:** Cryptographically shuffles candidate and peers into identical opaque slots (`Paper_01..Paper_N`, `doc_01..doc_N/page_m*.jpg`) and automatically equalizes text length & visual page-montage counts to match the target venue's format (so a 13-page draft never gets 2× more text than 6-page DAC/ASP-DAC peers).
+- **Independent Aspects, Bidirectional Duels & Fast Caching:** Ranks all 6 aspects (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`, `overall`) via **KV-cached Read-Then-Fork independent calls** (preventing LLM cross-aspect "balancing" without 6× prefill cost), runs parallel **bidirectional `A/B + B/A` swapped Advocate vs. Skeptic duels** (exact zero position bias), and caches unchanged peer dossiers by SHA-256 content hash (`~/.cache/p-accept/eval_cache.jsonl`) for ~60–90s re-runs after draft edits.
+- **Supports Any Venue:** Works out of the box for **18 built-in conferences** (`configs/venues.yaml`: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `ASP-DAC`, `DATE`, `ICCAD`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`) and **any custom conference or journal** (`--accept-rate 0.25`, or *"Custom Venue..."* in the Web UI), with forward-year recency-drift correction and forensic veto-consistency guards.
 
 ---
 
@@ -115,7 +117,7 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 
 | Resource | Description |
 | :--- | :--- |
-| **[Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)** | Full 13-page ICLR-format paper: methodology, theory, ablations & 3-model results |
+| **[Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)** | Full 14-page ICLR-format paper: methodology, theory, ablations & 3-model results |
 | [`RESULTS.md`](RESULTS.md) | Complete numerical benchmark tables & 95% confidence intervals |
 | [`main_idea.md`](main_idea.md) | Motivation & vision toward calibrated AI-for-Science verification |
 | [`DATA_SOURCES.md`](DATA_SOURCES.md) | Public OpenReview & proceedings dataset reconstruction guide |

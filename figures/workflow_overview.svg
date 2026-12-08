@@ -51,10 +51,10 @@
   <rect x="910" y="48" width="266" height="298" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
 
   <!-- Stage Headers with crisp thin underline -->
-  <text x="38" y="72" class="stitle">1. Gather Reference Peers</text>
+  <text x="38" y="72" class="stitle">1. Same-Field Peers</text>
   <line x1="38" y1="80" x2="240" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
-  <text x="308" y="72" class="stitle">2. Strict Blinding & Shuffle</text>
+  <text x="308" y="72" class="stitle">2. Blind, Equalize & Shuffle</text>
   <line x1="308" y1="80" x2="548" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
   <text x="604" y="72" class="stitle">3. Offline Comparative Review</text>
@@ -114,12 +114,12 @@
 <polyline points="51.0,250.0 58.0,246.0 65.0,248.0 77.0,243.0" fill="none" stroke="#334155" stroke-width="1.1" opacity="0.55"/>
 <line x1="48.0" y1="258.0" x2="80.0" y2="258.0" stroke="#cbd5e1" stroke-width="1.6"/>
 <line x1="48.0" y1="262.5" x2="72.0" y2="262.5" stroke="#cbd5e1" stroke-width="1.6"/>
-  <text x="102" y="232" class="lbl-b">~10 Accepted Peers</text>
-  <text x="102" y="249" class="lbl-sub">Target venue, year − 1</text>
+  <text x="102" y="232" class="lbl-b">~10 Same-Field Peers</text>
+  <text x="102" y="249" class="lbl-sub">Year − 1 · TF-IDF matched</text>
 
   <line x1="38" y1="286" x2="240" y2="286" stroke="#f1f5f9" stroke-width="1.2"/>
-  <text x="139" y="308" text-anchor="middle" class="small-note" fill="#1d4ed8" font-weight="600">Auto-fetched via OpenAlex / arXiv</text>
-  <text x="139" y="326" text-anchor="middle" class="small-note">(or any local PDF folder · any venue)</text>
+  <text x="139" y="308" text-anchor="middle" class="small-note" fill="#1d4ed8" font-weight="600">OpenAlex / arXiv (same subfield)</text>
+  <text x="139" y="326" text-anchor="middle" class="small-note">(or DOI list to download locally)</text>
 
   <!-- ==================== STAGE 2 ==================== -->
   
@@ -143,7 +143,7 @@
       <line x1="390" y1="114.5" x2="402" y2="114.5" stroke="#64748b" stroke-width="1"/>
       <text x="406" y="118" class="ann-red">Authors & affiliations</text>
       <line x1="390" y1="148" x2="402" y2="148" stroke="#2563eb" stroke-width="1"/>
-      <text x="406" y="151.5" class="ann-blue">Full text + figures kept</text>
+      <text x="406" y="151.5" class="ann-blue">Equalized text + figures</text>
       <line x1="390" y1="178.5" x2="402" y2="178.5" stroke="#64748b" stroke-width="1"/>
       <text x="406" y="182" class="ann-red">Awards, URLs & footers</text>
     
@@ -151,7 +151,7 @@
   <!-- Downward arrow from redaction to shuffled pool -->
   <line x1="428" y1="195" x2="428" y2="215" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
 
-  <text x="428" y="233" text-anchor="middle" class="subhdr">Shuffled Anonymous Pool (N = K + 1)</text>
+  <text x="428" y="233" text-anchor="middle" class="subhdr">Opaque Shuffled Pool (N = K + 1)</text>
   <rect x="312" y="242" width="31" height="38" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/><line x1="317" y1="251" x2="338" y2="251" stroke="#cbd5e1" stroke-width="1.5"/><line x1="317" y1="256" x2="334" y2="256" stroke="#cbd5e1" stroke-width="1.5"/><text x="327.5" y="273" text-anchor="middle" class="slot-txt">P1</text>
 <rect x="350" y="242" width="31" height="38" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/><line x1="355" y1="251" x2="376" y2="251" stroke="#cbd5e1" stroke-width="1.5"/><line x1="355" y1="256" x2="372" y2="256" stroke="#cbd5e1" stroke-width="1.5"/><text x="365.5" y="273" text-anchor="middle" class="slot-txt">P2</text>
 <rect x="388" y="242" width="31" height="38" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/><line x1="393" y1="251" x2="414" y2="251" stroke="#cbd5e1" stroke-width="1.5"/><line x1="393" y1="256" x2="410" y2="256" stroke="#cbd5e1" stroke-width="1.5"/><text x="403.5" y="273" text-anchor="middle" class="slot-txt">P3</text>
@@ -161,10 +161,10 @@
 
   <!-- Brace under shuffled pool -->
   <path d="M 314.0 285.0 C 314.0 287.8, 317.6 290.0, 322.0 290.0 L 420.0 290.0 C 424.4 290.0, 428.0 292.2, 428.0 295.0 C 428.0 292.2, 431.6 290.0, 436.0 290.0 L 534.0 290.0 C 538.4 290.0, 542.0 287.8, 542.0 285.0" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="428" y="313" text-anchor="middle" class="small-note">All papers identical — reviewer cannot spot your draft</text>
+  <text x="428" y="313" text-anchor="middle" class="small-note">Uniform budget & IDs — zero identity leaks</text>
 
   <!-- ==================== STAGE 3 ==================== -->
-  <text x="606" y="102" class="subhdr">A. Multi-Shuffle Listwise Ranking (M = 3)</text>
+  <text x="606" y="102" class="subhdr">A. KV-Cached Read→Fork Aspects (M = 3)</text>
   <text x="612" y="129" class="mono-lbl">π₁</text>
 <rect x="636" y="116" width="31" height="18" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.15"/><text x="651.5" y="128.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">P4</text>
 <text x="673.5" y="128.5" text-anchor="middle" font-size="10" fill="#94a3b8">&gt;</text>
@@ -195,11 +195,11 @@
 <rect x="768" y="166" width="31" height="18" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.15"/><text x="783.5" y="178.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">P2</text>
 <text x="805.5" y="178.5" text-anchor="middle" font-size="10" fill="#94a3b8">&gt;</text>
 <rect x="812" y="166" width="31" height="18" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.15"/><text x="827.5" y="178.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">P9</text>
-  <text x="606" y="204" class="small-note">Full text + masked figures → Plackett-Luce standing</text>
+  <text x="606" y="204" class="small-note">6 isolated aspect forks (zero LLM balancing)</text>
 
   <line x1="604" y1="216" x2="868" y2="216" stroke="#e2e8f0" stroke-width="1"/>
 
-  <text x="606" y="234" class="subhdr">B. Direct Anchor Duels (Advocate vs. Skeptic)</text>
+  <text x="606" y="234" class="subhdr">B. Bidirectional A/B + B/A Anchor Duels</text>
   <!-- Candidate block on left of duels -->
   <rect x="614" y="254" width="66" height="44" rx="2.5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text x="647" y="274" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">Draft</text>
@@ -207,7 +207,7 @@
   <line x1="686" y1="265" x2="770" y2="249.5" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr-sm)" marker-start="url(#arr-sm-rev)"/><rect x="774" y="240" width="78" height="19" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.15"/><text x="813" y="253" text-anchor="middle" font-size="10.4" font-weight="600" fill="#334155">#2 Top</text>
 <line x1="686" y1="276" x2="770" y2="276.5" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr-sm)" marker-start="url(#arr-sm-rev)"/><rect x="774" y="267" width="78" height="19" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.15"/><text x="813" y="280" text-anchor="middle" font-size="10.4" font-weight="600" fill="#334155">#5 Mid</text>
 <line x1="686" y1="287" x2="770" y2="303.5" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr-sm)" marker-start="url(#arr-sm-rev)"/><rect x="774" y="294" width="78" height="19" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.15"/><text x="813" y="307" text-anchor="middle" font-size="10.4" font-weight="600" fill="#334155">#8 Low</text>
-  <text x="606" y="332" class="small-note">Cancels LLM harshness bias (−91% cross-model gap)</text>
+  <text x="606" y="332" class="small-note">Swapped Advocate/Skeptic duels (0 position bias)</text>
 
   <!-- ==================== STAGE 4 ==================== -->
   <!-- Mini coordinate axes for logistic calibration curve -->
@@ -229,7 +229,7 @@
   <line x1="966" y1="114" x2="982" y2="114" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,2"/>
   <text x="986" y="117" font-size="9.5" fill="#64748b">ICLR base</text>
   <line x1="966" y1="128" x2="982" y2="128" stroke="#15803d" stroke-width="2"/>
-  <text x="986" y="131" font-size="9.5" font-weight="600" fill="#15803d">Shifted by πᵥ</text>
+  <text x="986" y="131" font-size="9.5" font-weight="600" fill="#15803d">πᵥ + recency</text>
 
   <!-- 90% CI vertical whisker & point estimate (callout cleanly in lower-right whitespace) -->
   <line x1="1091.5" y1="121.4" x2="1091.5" y2="149.9" stroke="#15803d" stroke-width="1.6"/>
@@ -246,10 +246,10 @@
 <rect x="1064.4" y="278" width="42.8" height="21" rx="2" fill="#dbeafe" stroke="#2563eb" stroke-width="0.9"/><text x="1085.8" y="292" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2563eb">Accept</text>
 <rect x="1109.2" y="278" width="42.8" height="21" rx="2" fill="#15803d" stroke="#15803d" stroke-width="1.4"/><text x="1130.6" y="292" text-anchor="middle" font-size="9.6" font-weight="700" fill="#ffffff">Strong</text>
 <polygon points="1130.6,275 1125.6,268 1135.6,268" fill="#15803d"/>
-  <text x="1043" y="324" text-anchor="middle" class="small-note">Output: 5-tier positioning, P(Accept) & top fixes</text>
+  <text x="1043" y="324" text-anchor="middle" class="small-note">Veto-guarded 5-tier verdict, P(Accept) & fixes</text>
 
   <!-- Bottom academic caption rule -->
   <line x1="24" y1="364" x2="1176" y2="364" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="600" y="387" text-anchor="middle" class="foot">Zero-shot transfer across venues: peer-relative standing is domain-agnostic; only the target venue's historical acceptance rate (πᵥ) is needed — no rejected papers required.</text>
+  <text x="600" y="387" text-anchor="middle" class="foot">Zero-shot venue transfer: same-field relative standing + cohort length equalization cancels LLM bias; only the target venue's acceptance rate (πᵥ) is needed — works for any conference or journal.</text>
   </g>
 </svg>

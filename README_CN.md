@@ -10,7 +10,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/技术报告-13页%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/技术报告-14页%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Web GUI](https://img.shields.io/badge/可视化界面-P--Accept%20Studio-2563eb.svg)](#1-本地可视化界面零额外依赖)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini-15803d.svg)](#2-一键接入-codex--claude-code--gemini--cursor)
 
@@ -20,7 +20,7 @@
 
 ![P-Accept 核心实测效果一览](figures/hero_summary_zh.png)
 
-> *完整算法设计、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[13 页 ICLR 格式技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
+> *完整算法设计、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[14 页 ICLR 格式技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
 
 ---
 
@@ -33,7 +33,9 @@
 ![P-Accept 全自动盲审工作流](figures/workflow_overview_zh.png)
 
 - **全自动同领域参考论文匹配：** 只需指定目标会议与年份，P-Accept 会自动从你的草稿中提取细分领域关键词，通过 **OpenAlex + arXiv** 自动拉取前一年**同细分领域**约 10 篇开放获取的主会录用论文（过滤掉无关子方向与 Workshop，杜绝“拿苹果比梨”），随后锁定进入严格离线盲审。如果目标会议为付费闭源论文集、线上找不到足够多的同领域开放 PDF，P-Accept **绝不会拿无关领域论文凑数**，而是会直接列出最相近的往年录用论文标题与 DOI 链接，提示你下载到本地目录并通过 `--refs-dir`（或 Web 界面上传）传入。
-- **任意会议通用：** 内置 12 个主流顶会配置（`configs/venues.yaml`），并支持通过 `--accept-rate`（或在 Web 界面选择 **Custom Venue...**）一键评估任意自定义会议或期刊。
+- **零泄漏盲审与自动篇幅对齐：** 将草稿与参考论文随机洗牌为完全一致的匿名槽位（`Paper_01..Paper_N`、`doc_01..doc_N/page_m*.jpg`），并自动按目标会议的参考论文篇幅对齐文本与脱敏图页上限（避免 13 页长稿在 6 页制 DAC/ASP-DAC 会议上获得篇幅红利）。
+- **KV 缓存独立分维评审、双向换位对抗与持久化缓存：** 默认采用 **单次读入→KV 缓存分叉（Read-Then-Fork）** 独立评估 6 个维度（杜绝模型跨维度“端水平衡”且复用前缀缓存），阶段 C 并行执行 **双向 `A/B + B/A` 换位正反辩护裁决**（彻底消除顺序偏置），并通过内容哈希持久化缓存参考论文档案（`~/.cache/p-accept/eval_cache.jsonl`），修改草稿后复测仅需 ~60–90 秒。
+- **任意会议通用：** 内置 **18 个主流顶会配置**（`configs/venues.yaml`：`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`、`ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`DAC`、`ASP-DAC`、`DATE`、`ICCAD`、`OSDI`、`SOSP`、`SIGMOD`、`CHI`、`CCS`），并支持通过 `--accept-rate`（或在 Web 界面选择 **Custom Venue...**）一键评估任意自定义会议或期刊，内置跨年新近度漂移修正与致命伤档位拦截。
 
 ---
 
@@ -115,7 +117,7 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 
 | 文档 | 说明 |
 | :--- | :--- |
-| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整 13 页 ICLR 格式论文：方法推导、盲审架构、消融与三模型实验 |
+| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整 14 页 ICLR 格式论文：方法推导、盲审架构、消融与三模型实验 |
 | [`RESULTS.md`](RESULTS.md) | 全部实验数据表格与 95% 置信区间 |
 | [`main_idea.md`](main_idea.md) | 项目核心动机与面向 AI 自主科研验证的愿景 |
 | [`DATA_SOURCES.md`](DATA_SOURCES.md) | 公开 OpenReview 与会议论文集重建指南 |

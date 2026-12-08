@@ -499,7 +499,7 @@ __CSS__
 
 <p>where <i>W</i><sub><i>i</i></sub> counts non-last finishes and <i>p</i><sub><i>m</i>,<i>i</i></sub> is item <i>i</i>&rsquo;s rank in permutation &pi;<sub><i>m</i></sub>. Enforcing the anti-clarity-tax rule, the 9-feature vector <b>x</b><sub>lw</sub> excludes <code>r_clarity</code> from probability weights and includes weakest core pillar <i>r</i><sub>min-core</sub>&nbsp;=&nbsp;min(<i>r</i><sub>nov</sub>, <i>r</i><sub>meth</sub>, <i>r</i><sub>exp</sub>), cohort z-score <code>rel_score_z</code>, and Stage&nbsp;A champion surplus &Delta;<sub>champ</sub>&nbsp;=&nbsp;<i>c</i><sub>0</sub>&nbsp;&minus;&nbsp;<i>c</i>&#x0304;<sub>refs</sub>.</p>
 
-<p><b>Stage C: Three-Anchor Direct Full-Paper Advocate+Skeptic Pairwise Adjudication.</b> To recover fine-grained equations and ablations compressed by dossiers, v2.5 pits the candidate directly against three stratified accepted peers from Stage&nbsp;B&mdash;ranks <b>#2, #5, and #8</b>&mdash;using uniform 25,000-char head+tail excerpts consisting of 11k Abstract/Intro/Method plus 14k Evaluation/Conclusion text under randomized SHA-256 A/B placement. The evaluator must write explicit Advocate champion-defense and Skeptic sharpest-veto-flaw arguments for both papers before emitting a winner and signed dominance margin in {&minus;3, &minus;2, &minus;1, +1, +2, +3}, yielding <b>x</b><sub>pw</sub>&nbsp;=&nbsp;[<code>pw_win_rate</code>, <code>pw_margin_mean</code>].</p>
+<p><b>Stage C: Three-Anchor Direct Full-Paper Advocate+Skeptic Pairwise Adjudication.</b> To recover fine-grained equations and ablations compressed by dossiers, v2.5 pits the candidate directly against three stratified accepted peers from Stage&nbsp;B&mdash;ranks <b>#2, #5, and #8</b>&mdash;using uniform 25,000-char head+tail excerpts consisting of 11k Abstract/Intro/Method plus 14k Evaluation/Conclusion text. In our released open-source runtime, Stage&nbsp;B further separates the six aspects into prefix-shared KV-cached independent forks (warming the shared dossier prefix on <code>overall</code> then fanning out the five aspect forks in parallel to prevent cross-aspect LLM balancing without repetitive prefill), while Stage&nbsp;C executes both A/B and B/A swapped orientations in parallel (canceling order bias to exact zero and marking order-flips as ties). The evaluator writes explicit Advocate champion-defense and Skeptic sharpest-veto-flaw arguments for both papers before emitting a winner and signed dominance margin in {&minus;3, &minus;2, &minus;1, +1, +2, +3}, yielding <b>x</b><sub>pw</sub>&nbsp;=&nbsp;[<code>pw_win_rate</code>, <code>pw_margin_mean</code>].</p>
 
 <h2><span class="secnum">4.3</span>Bayesian Prior-Odds Calibration and Venue Committee-Noise Scaling</h2>
 
@@ -603,10 +603,10 @@ __CSS__
   <div class="eq-num">(6)</div>
 </div>
 
-<p>Noisier mega-scale ML committees compress extremes toward &pi;<sub><i>v</i></sub>, with &gamma;&nbsp;=&nbsp;0.959 for ICLR 2025 and &gamma;&nbsp;=&nbsp;0.838 for ICLR 2027, whereas tighter architecture PCs with <i>v</i>&nbsp;&approx;&nbsp;2.0 and <i>m</i>&nbsp;&approx;&nbsp;5.0 yield &gamma;&nbsp;=&nbsp;1.125 and widen separation. Finally, we pair <i>P</i><sub>cal</sub> with a venue-normalized five-tier <b>Positioning Spectrum</b> defined by invariant log-odds lift thresholds LLR&nbsp;&isin;&nbsp;{&minus;&infin;, &minus;0.55, &minus;0.05, +0.45, +1.00}, listed in Table&nbsp;2.</p>
+<p>Noisier mega-scale ML committees compress extremes toward &pi;<sub><i>v</i></sub>, with &gamma;&nbsp;=&nbsp;0.959 for ICLR 2025 and &gamma;&nbsp;=&nbsp;0.838 for ICLR 2027, whereas tighter architecture PCs with <i>v</i>&nbsp;&approx;&nbsp;2.0 and <i>m</i>&nbsp;&approx;&nbsp;5.0 yield &gamma;&nbsp;=&nbsp;1.125 and widen separation. When comparing forward-year drafts against prior-year peers (Year&nbsp;<i>T</i> vs.&nbsp;<i>T</i>&minus;1), the released CLI/UI applies a mild recency-drift logit offset (&minus;0.25) and equalizes text and page-montage budgets to the target venue&rsquo;s peer length. Finally, we pair <i>P</i><sub>cal</sub> with a venue-normalized, veto-guarded five-tier <b>Positioning Spectrum</b> defined by invariant log-odds lift thresholds LLR&nbsp;&isin;&nbsp;{&minus;&infin;, &minus;0.55, &minus;0.05, +0.65, +1.40} (capping <code>fatal</code> flaws at Borderline Accept and <code>major</code>+<code>weak</code>-champion drafts at Accept), listed in Table&nbsp;2.</p>
 
 <div class="tbl-wrap">
-  <div class="tbl-cap"><b>Table 2:</b> Venue-specific probability cutoffs for the five-tier P-Accept Positioning Spectrum from invariant log-odds lift thresholds &minus;0.55, &minus;0.05, +0.45, and +1.00 and venue priors &pi;<sub><i>v</i></sub>.</div>
+  <div class="tbl-cap"><b>Table 2:</b> Venue-specific probability cutoffs for the five-tier P-Accept Positioning Spectrum from invariant log-odds lift thresholds &minus;0.55, &minus;0.05, +0.65, and +1.40 and venue priors &pi;<sub><i>v</i></sub>.</div>
   <table>
     <thead>
       <tr>
@@ -621,11 +621,12 @@ __CSS__
       </tr>
     </thead>
     <tbody>
-      <tr><td>ICLR 2025 default</td><td class="c">31.7%</td><td class="c">0.959</td><td class="c">&lt;&nbsp;21.1%</td><td class="c">21.1&ndash;30.6%</td><td class="c">30.6&ndash;42.1%</td><td class="c">42.1&ndash;55.8%</td><td class="c">&ge;&nbsp;55.8%</td></tr>
-      <tr><td>ICML / NeurIPS</td><td class="c">26.9 / 25.8%</td><td class="c">0.970</td><td class="c">&lt;&nbsp;17.5 / 16.7%</td><td class="c">17.5&ndash;25.9%</td><td class="c">25.9&ndash;36.6%</td><td class="c">36.6&ndash;50.0%</td><td class="c">&ge;&nbsp;50.0 / 48.6%</td></tr>
-      <tr><td>MICRO / ASPLOS / HPCA</td><td class="c">22.0 / 21.0%</td><td class="c">1.125</td><td class="c">&lt;&nbsp;14.0 / 13.3%</td><td class="c">13.3&ndash;20.2%</td><td class="c">20.2&ndash;29.4%</td><td class="c">29.4&ndash;41.9%</td><td class="c">&ge;&nbsp;43.4 / 41.9%</td></tr>
-      <tr><td>ISCA default</td><td class="c">20.0%</td><td class="c">1.125</td><td class="c">&lt;&nbsp;12.6%</td><td class="c">12.6&ndash;19.2%</td><td class="c">19.2&ndash;28.2%</td><td class="c">28.2&ndash;40.5%</td><td class="c">&ge;&nbsp;40.5%</td></tr>
-      <tr><td>OSDI / SOSP</td><td class="c">17.5 / 17.0%</td><td class="c">1.000</td><td class="c">&lt;&nbsp;10.9 / 10.6%</td><td class="c">10.9&ndash;16.8%</td><td class="c">16.8&ndash;25.0%</td><td class="c">25.0&ndash;36.6%</td><td class="c">&ge;&nbsp;36.6 / 35.8%</td></tr>
+      <tr><td>ICLR 2025 default</td><td class="c">31.7%</td><td class="c">0.959</td><td class="c">&lt;&nbsp;21.1%</td><td class="c">21.1&ndash;30.6%</td><td class="c">30.6&ndash;47.1%</td><td class="c">47.1&ndash;65.3%</td><td class="c">&ge;&nbsp;65.3%</td></tr>
+      <tr><td>ICML / NeurIPS</td><td class="c">26.9 / 25.8%</td><td class="c">0.970</td><td class="c">&lt;&nbsp;17.5 / 16.7%</td><td class="c">17.5&ndash;25.9%</td><td class="c">25.9&ndash;41.3%</td><td class="c">41.3&ndash;59.9%</td><td class="c">&ge;&nbsp;59.9 / 58.5%</td></tr>
+      <tr><td>DAC (6-page EDA)</td><td class="c">23.0%</td><td class="c">1.046</td><td class="c">&lt;&nbsp;14.7%</td><td class="c">14.7&ndash;22.1%</td><td class="c">22.1&ndash;36.4%</td><td class="c">36.4&ndash;54.8%</td><td class="c">&ge;&nbsp;54.8%</td></tr>
+      <tr><td>MICRO / ASPLOS / HPCA</td><td class="c">21.0%</td><td class="c">1.125</td><td class="c">&lt;&nbsp;13.3%</td><td class="c">13.3&ndash;20.2%</td><td class="c">20.2&ndash;33.7%</td><td class="c">33.7&ndash;51.9%</td><td class="c">&ge;&nbsp;51.9%</td></tr>
+      <tr><td>ISCA default</td><td class="c">20.0%</td><td class="c">1.125</td><td class="c">&lt;&nbsp;12.6%</td><td class="c">12.6&ndash;19.2%</td><td class="c">19.2&ndash;32.4%</td><td class="c">32.4&ndash;50.3%</td><td class="c">&ge;&nbsp;50.3%</td></tr>
+      <tr><td>OSDI / SOSP</td><td class="c">17.5 / 17.0%</td><td class="c">1.000</td><td class="c">&lt;&nbsp;10.9 / 10.6%</td><td class="c">10.9&ndash;16.8%</td><td class="c">16.8&ndash;28.9%</td><td class="c">28.9&ndash;46.2%</td><td class="c">&ge;&nbsp;46.2 / 45.4%</td></tr>
     </tbody>
   </table>
 </div>
@@ -870,7 +871,7 @@ __CSS__
 <!-- ===================================================================== -->
 <!-- APPENDIX A                                                            -->
 <!-- ===================================================================== -->
-<h1><span class="secnum">A</span>Fitted Calibration Parameters, Venue Priors, and Software Artifacts</h1>
+<h1 style="page-break-before: always;"><span class="secnum">A</span>Fitted Calibration Parameters, Venue Priors, and Software Artifacts</h1>
 
 <p>Tables&nbsp;11 and&nbsp;12 record the exact fitted weights shipped in <code>configs/calibration_weights.json</code> and <code>configs/calibration_weights_v25_pairwise_sol.json</code> alongside the target venue priors and Arbuzov et al. (2026) committee-noise parameters in <code>configs/venues.yaml</code>.</p>
 
@@ -907,15 +908,16 @@ __CSS__
       <tr><td>ICLR 2024 / 2025</td><td class="c">ML</td><td class="c">Yes</td><td class="c">31.0 / 31.7%</td><td class="c nw">2.95 / 3.15</td><td class="c nw">3.80 / 3.70</td><td class="c nw">0.981 / 0.959</td></tr>
       <tr><td>ICLR 2026 / 2027</td><td class="c">ML</td><td class="c">Yes</td><td class="c">27.4 / 28.0%</td><td class="c nw">3.35 / 4.21</td><td class="c nw">3.50 / 3.09</td><td class="c nw">0.930 / 0.838</td></tr>
       <tr><td>NeurIPS 2024 / ICML 2025</td><td class="c">ML</td><td class="c">Yes</td><td class="c">25.8 / 26.9%</td><td class="c nw">2.85</td><td class="c nw">3.50</td><td class="c nw">0.970</td></tr>
-      <tr class="mid-rule"><td>ISCA 2024 / 2025 / 2026</td><td class="c">Arch.</td><td class="c">No</td><td class="c">19.4 / 21.5 / 21.0%</td><td class="c nw">2.00</td><td class="c nw">5.00</td><td class="c nw">1.125</td></tr>
+      <tr class="mid-rule"><td>ISCA 2024 / 2025 / 2026</td><td class="c">Arch.</td><td class="c">No</td><td class="c">19.4 / 21.5 / 18.9%</td><td class="c nw">2.00</td><td class="c nw">5.00</td><td class="c nw">1.125</td></tr>
       <tr><td>ASPLOS 2024 / 2025 / 2026</td><td class="c">Arch.</td><td class="c">No</td><td class="c">21.5 / 21.0 / 20.5%</td><td class="c nw">2.00</td><td class="c nw">5.00</td><td class="c nw">1.125</td></tr>
-      <tr><td>MICRO 24/25 &amp; HPCA 25/26</td><td class="c">Arch.</td><td class="c">No</td><td class="c">22.8/22.0 &amp; 21.0/20.5%</td><td class="c nw">2.00</td><td class="c nw">5.00</td><td class="c nw">1.125</td></tr>
-      <tr><td>CVPR/ACL/SIGMOD/OSDI/SOSP</td><td class="c">Other</td><td class="c">No</td><td class="c">22.5 / 21.5 / 20.0 / 17.5 / 17.0%</td><td class="c nw">&mdash;</td><td class="c nw">&mdash;</td><td class="c nw">1.000</td></tr>
+      <tr><td>MICRO 24/25 &amp; HPCA 25/26</td><td class="c">Arch.</td><td class="c">No</td><td class="c">22.8/20.8 &amp; 21.0/20.5%</td><td class="c nw">2.00</td><td class="c nw">5.00</td><td class="c nw">1.125</td></tr>
+      <tr><td class="nw">DAC / ASP-DAC / DATE / ICCAD</td><td class="c">EDA</td><td class="c">No</td><td class="c nw">23.0/29.0/25.0/23.5%</td><td class="c nw">2.30&ndash;2.45</td><td class="c nw">4.00</td><td class="c nw">1.046</td></tr>
+      <tr><td class="nw">CHI / CCS / CVPR / ACL / Sys.</td><td class="c">Other</td><td class="c">No</td><td class="c nw">25.5/19.0/22.5/21.5/17%</td><td class="c nw">2.20&ndash;2.60</td><td class="c nw">4.0&ndash;4.5</td><td class="c nw">1.00&ndash;1.09</td></tr>
     </tbody>
   </table>
 </div>
 
-<p><b>Open-Source Package &amp; Agent Skill.</b> P-Accept ships under the MIT license as <code>p-accept</code> with four entry points:</p>
+<p><b>Open-Source Package &amp; Agent Skill.</b> P-Accept ships under the MIT license as <code>p-accept</code> with same-field OpenAlex/arXiv peer fetching (prompting with matched DOI lists when paywalled), automatic cohort length/montage equalization, KV-cached Read-Then-Fork independent aspect ranking, parallel bidirectional A/B+B/A pairwise duels, and content-hashed caching across four entry points:</p>
 <ul>
   <li><code>p-accept ui</code>: local web workbench for PDF upload, OpenAlex/arXiv peer fetching, blinding inspection, and export.</li>
   <li><code>p-accept wizard</code>: guided interactive terminal workflow for single-paper evaluation.</li>

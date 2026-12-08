@@ -85,16 +85,16 @@ p-accept evaluate \
   --out ./p_accept_report.md
 ```
 
-*(For maximum accuracy on high-stakes submissions, add `--ensemble-model codex:gpt-6.2-astra` for 2-model ensembling. To skip vision or pairwise for faster/cheaper drafts, pass `--no-vision` and/or `--no-pairwise`, or `--pipeline v1` for 16k text-only legacy mode.)*
+*(For maximum accuracy on high-stakes submissions, add `--ensemble-model codex:gpt-6.2-astra` for 2-model ensembling. Useful optional flags: `--ref-selection random` for venue-wide peers, `--joint-dims` for legacy single-call 6-dim ranking, `--no-swap-pairwise` for single-order Stage C, `--recency-offset 0.0` for same-year pools, `--no-cache` to bypass `~/.cache/p-accept/eval_cache.jsonl`, or `--no-vision` / `--no-pairwise` for quick draft checks.)*
 
 **What v2.5 enforces automatically:**
-- **Zero-Leakage Full-Paper & Visual Blinding (`blind.py`):** Extracts up to 70,000 characters of body text (abstract through conclusion), strips titles, authors, running headers/footers, ACM/IEEE copyright boxes, arXiv stamps, emails, URLs, award badges, acknowledgments, and references, renders up to 3 blind-masked 2×2 interior page montages (skipping Page 0, masking margins & terminal sections), and runs an **automated leakage audit**.
-- **Strict Offline Isolation:** Zero tools, web search disabled, `:online` rejected.
-- **Three-Stage Comparative Architecture:**
-  - *Stage A (Parallel Forensic Audit):* Full-paper + visual audit capturing `fatal_flaw_severity` and `champion_strength` with explicit anti-clarity-tax guidance.
-  - *Stage B (Multi-Permutation Listwise Ranking):* $M=3$ shuffled anonymous cohorts (`Paper_01`..`Paper_11`) across 6 dimensions (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`, `overall`) + Plackett-Luce MLE.
-  - *Stage C (Direct Head-to-Head Pairwise Verification):* Full-paper head+tail (25k char) Advocate + Skeptic matchups against 3 stratified accepted anchors (`#2 / #5 / #8`), fused via $\alpha_{\text{pw}} = 0.35$.
-  - *Stage D (Prior-Odds + Arbuzov Venue Noise Calibration):* Adjusts log-likelihood ratios by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ from `references/venues.yaml` and propagates finite-$K$, permutation, and epistemic bootstrap uncertainty into a 90% CI.
+- **Zero-Leakage Shuffled Blinding & Cohort Length Equalization (`blind.py`):** Cryptographically shuffles candidate + references into identical opaque `Paper_01..Paper_N` IDs and `doc_01..doc_N/page_m*.jpg` montage paths, automatically caps text & visual page-montage budgets to the target venue's reference format (so a 13-page draft never overwhelms 6-page DAC/ASP-DAC peers), enforces PDF/Markdown modality symmetry, and runs an **automated leakage audit** plus Stage A runtime guards.
+- **Strict Offline Isolation & Content-Hashed Cache:** Zero tools, web search disabled, `:online` rejected; unchanged peer dossiers are cached by SHA-256 content hash (`~/.cache/p-accept/eval_cache.jsonl`) while revised drafts auto-invalidate.
+- **Four-Stage Comparative Architecture:**
+  - *Stage A (Parallel Forensic Audit):* Full-paper + blind-masked 2×2 interior visual audit capturing `fatal_flaw_severity` and `champion_strength` with explicit anti-clarity-tax guidance.
+  - *Stage B (KV-Cached Read-Then-Fork Independent Aspect Ranking):* $M=3$ shuffled cohorts; each permutation warms the server-side KV cache with the shared dossier prefix (`overall` fork) then fans out 5 isolated aspect forks (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`) in parallel—preventing cross-aspect LLM balancing without 6× prefill cost—aggregated via Plackett-Luce MLE.
+  - *Stage C (Parallel Bidirectional `A/B + B/A` Pairwise Verification):* Direct full-paper head+tail (25k char) Advocate + Skeptic matchups against 3 stratified accepted anchors (`#2 / #5 / #8`) run in **both** orientations concurrently (exact zero position bias; order-flips scored as `0.5` ties), fused via $\alpha_{\text{pw}} = 0.35$.
+  - *Stage D (Prior-Odds + Arbuzov Noise + Recency & Veto Guard):* Adjusts LLRs by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ across 18 built-in venues (`references/venues.yaml`) or any custom `--accept-rate`, applies forward-year recency-drift correction (`-0.25` vs. prior-year peers), propagates finite-$K$/permutation/bootstrap uncertainty into a 90% CI, and maps to tightened veto-guarded Positioning tiers (`Accept ≥ +0.65`, `Strong Accept ≥ +1.40` LLR).
 
 ---
 
