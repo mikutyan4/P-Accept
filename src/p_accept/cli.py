@@ -254,6 +254,7 @@ def _run_single_model_stages(
         seed=seed,
         checkpoint=ckpt,
         prompt_version=prompt_ver,
+        workers=workers,
     )
     return cand_dossier, rank_res
 
@@ -335,7 +336,12 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     ref_blind_texts = [blind_by_pid[r.paper_id] for r in refs]
     ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
 
-    ckpt = CheckpointStore(args.checkpoint) if args.checkpoint else None
+    if getattr(args, "no_cache", False):
+        ckpt = None
+    elif args.checkpoint:
+        ckpt = CheckpointStore(args.checkpoint)
+    else:
+        ckpt = CheckpointStore(Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl")
     models_to_run = [args.model]
     if getattr(args, "ensemble_model", None):
         models_to_run.append(args.ensemble_model)
@@ -384,7 +390,12 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     pairwise_res: DirectPairwiseResult | None = None
     if use_pairwise:
         anchors = _select_pairwise_anchors(primary_rank.ref_ordered_keys, ref_blind_map, n_anchors=3)
-        print(f"[3/4] Running Stage C direct full-paper Advocate+Skeptic pairwise verification ({len(anchors)} anchors)...")
+        use_bidir = not getattr(args, "no_swap_pairwise", False)
+        duel_mode = "bidirectional A/B+B/A" if use_bidir else "single-order"
+        print(
+            f"[3/4] Running Stage C parallel direct Advocate+Skeptic pairwise verification "
+            f"({len(anchors)} anchors, {duel_mode}, workers={workers})..."
+        )
         primary_eval = create_evaluator(args.model)
         pairwise_res = run_direct_pairwise_verification(
             cand.paper_id,
@@ -393,6 +404,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             primary_eval,
             seed=args.seed,
             checkpoint=ckpt,
+            bidirectional=use_bidir,
+            workers=workers,
         )
     else:
         print("[3/4] Skipping Stage C direct pairwise verification (--no-pairwise or v1 pipeline).")
@@ -656,15 +669,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--pipeline", choices=["v1", "v2"], default="v2", help="Pipeline version: v2 (v2.5 70k + vision + veto + pairwise + noise scaling, default) or v1 (16k text-only)")
     p_eval.add_argument("--no-vision", action="store_true", help="Disable blind-masked PDF page images in v2")
     p_eval.add_argument("--no-pairwise", action="store_true", help="Disable Stage C 3-anchor direct full-paper Advocate+Skeptic pairwise verification")
+    p_eval.add_argument("--no-swap-pairwise", action="store_true", help="Run single-order instead of bidirectional A/B+B/A swapped pairwise duels in Stage C")
     p_eval.add_argument("--pairwise-alpha", type=float, default=0.35, help="Fusion weight on direct pairwise LLR (default: 0.35)")
     p_eval.add_argument("--pairwise-weights", default=None, help="Path to standalone pairwise calibrator JSON")
     p_eval.add_argument("--no-noise-scaling", action="store_true", help="Disable Arbuzov et al. (2026) venue committee-noise slope scaling")
     p_eval.add_argument("--recency-offset", type=float, default=None, help="Logit recency-drift correction vs prior-year peers (default: -0.25; 0.0 for same-year pools)")
     p_eval.add_argument("--weights", default=None, help="Path to listwise calibration_weights.json")
     p_eval.add_argument("--max-chars", type=int, default=None, help="Max body chars (default: 70000 for v2, 16000 for v1)")
-    p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A dossier extraction (default: 6)")
+    p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A/B/C calls (default: 6)")
     p_eval.add_argument("--seed", type=int, default=42)
-    p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL checkpoint file")
+    p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL cache file (default: ~/.cache/p-accept/eval_cache.jsonl)")
+    p_eval.add_argument("--no-cache", action="store_true", help="Disable persistent content-hashed dossier/ranking cache")
     p_eval.add_argument("--out", default=None, help="Optional output Markdown report path")
     p_eval.set_defaults(func=cmd_evaluate)
 

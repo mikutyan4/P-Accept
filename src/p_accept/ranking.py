@@ -6,6 +6,7 @@ for controlled comparisons and Experiment 1 / Experiment 3 ablations.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import random
 from dataclasses import asdict, dataclass, field
@@ -306,8 +307,9 @@ def run_comparative_ranking(
     seed: int = 42,
     checkpoint: CheckpointStore | None = None,
     prompt_version: str = "v2_forensic",
+    workers: int = 1,
 ) -> ComparativeRankResult:
-    """Run M shuffled blind permutations of (candidate + K references) and aggregate."""
+    """Run M shuffled blind permutations of (candidate + K references) in parallel and aggregate."""
     cohort: list[TechnicalDossier] = [candidate] + list(references)
     n_items = len(cohort)  # index 0 is ALWAYS candidate internally; shuffled externally
     k_refs = len(references)
@@ -316,6 +318,92 @@ def run_comparative_ranking(
     active_dims = DIMENSIONS_V2 if prompt_version == "v3_full_veto" else DIMENSIONS
     sys_prompt = RANKING_V3_SYSTEM_PROMPT if prompt_version == "v3_full_veto" else RANKING_SYSTEM_PROMPT
     usr_template = RANKING_V3_USER_TEMPLATE if prompt_version == "v3_full_veto" else RANKING_USER_TEMPLATE
+
+    # Pre-build deterministic permutation specifications so parallel execution is 100% order-invariant
+    perm_specs: list[dict[str, Any]] = []
+    for perm_idx in range(n_permutations):
+        seed_material = f"{seed}:{candidate.paper_key}:{','.join(ref_keys)}:{perm_idx}"
+        perm_seed = int(hashlib.sha256(seed_material.encode("utf-8")).hexdigest()[:16], 16)
+        rng = random.Random(perm_seed)
+        order = list(range(n_items))
+        rng.shuffle(order)
+
+        anon_to_idx: dict[str, int] = {}
+        idx_to_anon: dict[int, str] = {}
+        anon_ids: list[str] = []
+        blocks: list[str] = []
+        for pos, item_idx in enumerate(order, start=1):
+            aid = f"Paper_{pos:02d}"
+            anon_to_idx[aid] = item_idx
+            idx_to_anon[item_idx] = aid
+            anon_ids.append(aid)
+            blocks.append(cohort[item_idx].render_for_comparison(aid))
+
+        dossiers_block = "\n\n".join(blocks)
+        block_sha = hashlib.sha256(dossiers_block.encode("utf-8")).hexdigest()[:16]
+        cache_key = CheckpointStore.make_key(
+            "rank_perm_v2",
+            prompt_version,
+            evaluator.provider,
+            evaluator.model,
+            block_sha,
+            perm_idx,
+        )
+        perm_specs.append(
+            {
+                "perm_idx": perm_idx,
+                "anon_to_idx": anon_to_idx,
+                "idx_to_anon": idx_to_anon,
+                "anon_ids": anon_ids,
+                "dossiers_block": dossiers_block,
+                "cache_key": cache_key,
+            }
+        )
+
+    def _run_one_perm(spec: dict[str, Any]) -> tuple[dict[str, Any], int, int, float]:
+        ck = spec["cache_key"]
+        cached = checkpoint.get(ck) if checkpoint is not None else None
+        if cached is not None and isinstance(cached.get("parsed"), dict):
+            return (
+                cached["parsed"],
+                int(cached.get("prompt_tokens", 0)),
+                int(cached.get("completion_tokens", 0)),
+                float(cached.get("latency_s", 0.0)),
+            )
+        user_prompt = usr_template.format(
+            n_papers=n_items,
+            id_list_str=", ".join(spec["anon_ids"]),
+            dossiers_block=spec["dossiers_block"],
+        )
+        resp = evaluator.complete_json(
+            sys_prompt,
+            user_prompt,
+            temperature=0.0,
+            max_tokens=2400 if prompt_version == "v3_full_veto" else 2048,
+        )
+        parsed_res = resp.parsed or {}
+        if checkpoint is not None:
+            checkpoint.put(
+                ck,
+                {
+                    "candidate_key": candidate.paper_key,
+                    "perm_idx": spec["perm_idx"],
+                    "candidate_anon_id": spec["idx_to_anon"][0],
+                    "model": f"{evaluator.provider}:{evaluator.model}",
+                    "parsed": parsed_res,
+                    "prompt_tokens": resp.prompt_tokens,
+                    "completion_tokens": resp.completion_tokens,
+                    "latency_s": resp.latency_s,
+                },
+            )
+        return parsed_res, resp.prompt_tokens, resp.completion_tokens, resp.latency_s
+
+    max_w = min(max(1, int(workers)), max(1, n_permutations))
+    if max_w > 1 and n_permutations > 1:
+        with ThreadPoolExecutor(max_workers=max_w) as ex:
+            perm_outputs = list(ex.map(_run_one_perm, perm_specs))
+    else:
+        perm_outputs = [_run_one_perm(s) for s in perm_specs]
 
     # Store per-dimension rankings in internal item indices [0..n_items-1]
     dim_rankings_idx: dict[str, list[list[int]]] = {d: [] for d in active_dims}
@@ -328,72 +416,13 @@ def run_comparative_ranking(
     total_ct = 0
     total_lat = 0.0
 
-    for perm_idx in range(n_permutations):
-        # Deterministic unbiased permutation keyed by (seed, candidate_key, ref_keys, perm_idx)
-        seed_material = f"{seed}:{candidate.paper_key}:{','.join(ref_keys)}:{perm_idx}"
-        perm_seed = int(hashlib.sha256(seed_material.encode("utf-8")).hexdigest()[:16], 16)
-        rng = random.Random(perm_seed)
-        order = list(range(n_items))
-        rng.shuffle(order)
-
-        # Fresh anonymous IDs Paper_01 .. Paper_N in THIS permutation's order
-        anon_to_idx: dict[str, int] = {}
-        idx_to_anon: dict[int, str] = {}
-        anon_ids: list[str] = []
-        blocks: list[str] = []
-        for pos, item_idx in enumerate(order, start=1):
-            aid = f"Paper_{pos:02d}"
-            anon_to_idx[aid] = item_idx
-            idx_to_anon[item_idx] = aid
-            anon_ids.append(aid)
-            blocks.append(cohort[item_idx].render_for_comparison(aid))
-
-        cache_key = CheckpointStore.make_key(
-            "rank_perm",
-            prompt_version,
-            evaluator.provider,
-            evaluator.model,
-            candidate.paper_key,
-            ref_keys,
-            perm_idx,
-            seed,
-        )
-        cached = checkpoint.get(cache_key) if checkpoint is not None else None
-        if cached is not None and isinstance(cached.get("parsed"), dict):
-            parsed = cached["parsed"]
-            total_pt += int(cached.get("prompt_tokens", 0))
-            total_ct += int(cached.get("completion_tokens", 0))
-            total_lat += float(cached.get("latency_s", 0.0))
-        else:
-            user_prompt = usr_template.format(
-                n_papers=n_items,
-                id_list_str=", ".join(anon_ids),
-                dossiers_block="\n\n".join(blocks),
-            )
-            resp = evaluator.complete_json(
-                sys_prompt,
-                user_prompt,
-                temperature=0.0,
-                max_tokens=2400 if prompt_version == "v3_full_veto" else 2048,
-            )
-            parsed = resp.parsed or {}
-            total_pt += resp.prompt_tokens
-            total_ct += resp.completion_tokens
-            total_lat += resp.latency_s
-            if checkpoint is not None:
-                checkpoint.put(
-                    cache_key,
-                    {
-                        "candidate_key": candidate.paper_key,
-                        "perm_idx": perm_idx,
-                        "candidate_anon_id": idx_to_anon[0],
-                        "model": f"{evaluator.provider}:{evaluator.model}",
-                        "parsed": parsed,
-                        "prompt_tokens": resp.prompt_tokens,
-                        "completion_tokens": resp.completion_tokens,
-                        "latency_s": resp.latency_s,
-                    },
-                )
+    for spec, (parsed, pt, ct, lat) in zip(perm_specs, perm_outputs):
+        anon_to_idx = spec["anon_to_idx"]
+        idx_to_anon = spec["idx_to_anon"]
+        anon_ids = spec["anon_ids"]
+        total_pt += pt
+        total_ct += ct
+        total_lat += lat
 
         rankings_obj = parsed.get("rankings") or {}
         for dim in active_dims:
@@ -622,10 +651,12 @@ class DirectPairwiseResult:
     candidate_key: str
     model: str
     n_anchors: int
-    pw_win_rate: float  # in [0, 1]
+    pw_win_rate: float  # in [0, 1] (ties from order-flips count as 0.5)
     pw_margin_mean: float  # in [-3, +3], positive = candidate beats accepted anchors
     anchor_keys: list[str] = field(default_factory=list)
     anchor_details: list[dict[str, Any]] = field(default_factory=list)
+    bidirectional: bool = True
+    swap_consistency_rate: float = 1.0
     total_latency_s: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
@@ -641,51 +672,86 @@ def run_direct_pairwise_verification(
     seed: int = 42,
     checkpoint: CheckpointStore | None = None,
     prompt_version: str = "v4_pw_adv_skep",
+    bidirectional: bool = True,
+    workers: int = 1,
 ) -> DirectPairwiseResult:
-    """Run direct head-to-head full-paper Advocate+Skeptic matchups against anchor accepted peers."""
+    """Run parallel, position-debiased head-to-head Advocate+Skeptic duels against anchor peers.
+
+    When `bidirectional=True` (default), evaluates BOTH `(Cand=A, Ref=B)` and `(Ref=A, Cand=B)`
+    in parallel for every anchor so A/B position bias cancels to exact 0.0, averaging the two
+    signed margins and marking order-inconsistent flips as neutral ties (0.5 win credit).
+    """
     cand_ex = _head_tail_excerpt(candidate_blind_text)
-    wins = 0.0
-    margins: list[float] = []
-    details: list[dict[str, Any]] = []
-    total_lat = 0.0
+    cand_sha = hashlib.sha256(cand_ex.encode("utf-8")).hexdigest()[:16]
 
+    # Build individual orientation jobs (2 per anchor if bidirectional, else 1 coin-flipped orientation)
+    call_jobs: list[dict[str, Any]] = []
     for idx, (ref_key, ref_text) in enumerate(anchor_refs):
-        # Deterministic unbiased coin flip for A vs B placement
-        flip_seed = int(hashlib.sha256(f"pw:{seed}:{candidate_key}:{ref_key}:{idx}".encode("utf-8")).hexdigest()[:16], 16)
-        cand_is_a = (flip_seed % 2) == 0
-
-        cache_key = CheckpointStore.make_key(
-            "direct_pw", prompt_version, evaluator.provider, evaluator.model, candidate_key, ref_key, cand_is_a
-        )
-        cached = checkpoint.get(cache_key) if checkpoint is not None else None
-        if cached is not None and isinstance(cached.get("parsed"), dict):
-            parsed = cached["parsed"]
-            lat = float(cached.get("latency_s", 0.0))
+        ref_ex = _head_tail_excerpt(ref_text)
+        ref_sha = hashlib.sha256(ref_ex.encode("utf-8")).hexdigest()[:16]
+        if bidirectional:
+            orientations = [True, False]
         else:
-            ref_ex = _head_tail_excerpt(ref_text)
-            text_a, text_b = (cand_ex, ref_ex) if cand_is_a else (ref_ex, cand_ex)
-            resp = evaluator.complete_json(
-                PAIRWISE_SYSTEM_PROMPT,
-                PAIRWISE_USER_TEMPLATE.format(text_a=text_a, text_b=text_b),
-                temperature=0.0,
-                max_tokens=1000,
+            flip_seed = int(
+                hashlib.sha256(f"pw:{seed}:{candidate_key}:{ref_key}:{idx}".encode("utf-8")).hexdigest()[:16], 16
             )
-            parsed = resp.parsed or {}
-            lat = resp.latency_s
-            if checkpoint is not None:
-                checkpoint.put(
-                    cache_key,
-                    {
-                        "candidate_key": candidate_key,
-                        "ref_key": ref_key,
-                        "cand_is_a": cand_is_a,
-                        "model": f"{evaluator.provider}:{evaluator.model}",
-                        "parsed": parsed,
-                        "latency_s": lat,
-                    },
-                )
+            orientations = [(flip_seed % 2) == 0]
+        for cand_is_a in orientations:
+            ck = CheckpointStore.make_key(
+                "direct_pw_v2",
+                prompt_version,
+                evaluator.provider,
+                evaluator.model,
+                cand_sha,
+                ref_sha,
+                cand_is_a,
+            )
+            call_jobs.append(
+                {
+                    "anchor_idx": idx,
+                    "ref_key": ref_key,
+                    "ref_ex": ref_ex,
+                    "cand_is_a": cand_is_a,
+                    "cache_key": ck,
+                }
+            )
 
-        total_lat += lat
+    def _run_one_duel(job: dict[str, Any]) -> tuple[dict[str, Any], float]:
+        ck = job["cache_key"]
+        cached = checkpoint.get(ck) if checkpoint is not None else None
+        if cached is not None and isinstance(cached.get("parsed"), dict):
+            return cached["parsed"], float(cached.get("latency_s", 0.0))
+        text_a, text_b = (cand_ex, job["ref_ex"]) if job["cand_is_a"] else (job["ref_ex"], cand_ex)
+        resp = evaluator.complete_json(
+            PAIRWISE_SYSTEM_PROMPT,
+            PAIRWISE_USER_TEMPLATE.format(text_a=text_a, text_b=text_b),
+            temperature=0.0,
+            max_tokens=1000,
+        )
+        parsed = resp.parsed or {}
+        lat = resp.latency_s
+        if checkpoint is not None:
+            checkpoint.put(
+                ck,
+                {
+                    "candidate_key": candidate_key,
+                    "ref_key": job["ref_key"],
+                    "cand_is_a": job["cand_is_a"],
+                    "model": f"{evaluator.provider}:{evaluator.model}",
+                    "parsed": parsed,
+                    "latency_s": lat,
+                },
+            )
+        return parsed, lat
+
+    max_w = min(max(1, int(workers)), max(1, len(call_jobs)))
+    if max_w > 1 and len(call_jobs) > 1:
+        with ThreadPoolExecutor(max_workers=max_w) as ex:
+            duel_outputs = list(ex.map(_run_one_duel, call_jobs))
+    else:
+        duel_outputs = [_run_one_duel(j) for j in call_jobs]
+
+    def _parse_signed(parsed: dict[str, Any], cand_is_a: bool) -> tuple[bool, float]:
         winner_raw = str(parsed.get("winner", "")).strip().upper()
         try:
             m_ab = float(parsed.get("margin_A_minus_B", 0.0))
@@ -694,33 +760,91 @@ def run_direct_pairwise_verification(
         m_ab = float(np.clip(m_ab, -3.0, 3.0))
         if m_ab == 0.0 and winner_raw in ("A", "B"):
             m_ab = 1.0 if winner_raw == "A" else -1.0
-
-        cand_margin = m_ab if cand_is_a else -m_ab
-        cand_won = (winner_raw == "A") if cand_is_a else (winner_raw == "B")
+        c_margin = m_ab if cand_is_a else -m_ab
+        c_won = (winner_raw == "A") if cand_is_a else (winner_raw == "B")
         if winner_raw not in ("A", "B"):
-            cand_won = cand_margin > 0.0
-        wins += 1.0 if cand_won else 0.0
-        margins.append(cand_margin)
-        details.append(
-            {
-                "ref_key": ref_key,
-                "cand_is_a": cand_is_a,
-                "cand_won": cand_won,
-                "cand_margin": cand_margin,
-                "advocate_cand": parsed.get("advocate_A" if cand_is_a else "advocate_B", ""),
-                "skeptic_cand": parsed.get("skeptic_A" if cand_is_a else "skeptic_B", ""),
-                "verdict_reason": parsed.get("verdict_reason", ""),
-            }
-        )
+            c_won = c_margin > 0.0
+        return c_won, c_margin
+
+    # Group duel outputs back by anchor index
+    grouped: dict[int, list[tuple[dict[str, Any], dict[str, Any], float]]] = {}
+    total_lat = 0.0
+    for job, (parsed, lat) in zip(call_jobs, duel_outputs):
+        grouped.setdefault(job["anchor_idx"], []).append((job, parsed, lat))
+        total_lat += lat
+
+    win_credits = 0.0
+    consistent_cnt = 0
+    margins: list[float] = []
+    details: list[dict[str, Any]] = []
+
+    for idx, (ref_key, _) in enumerate(anchor_refs):
+        runs = grouped.get(idx, [])
+        if bidirectional and len(runs) == 2:
+            # First is cand_is_a=True, second is cand_is_a=False
+            _, p_ab, _ = runs[0]
+            _, p_ba, _ = runs[1]
+            won_ab, m_ab = _parse_signed(p_ab, True)
+            won_ba, m_ba = _parse_signed(p_ba, False)
+            cand_margin = 0.5 * (m_ab + m_ba)
+            consistent = (won_ab == won_ba)
+            if consistent:
+                consistent_cnt += 1
+                outcome = "WIN" if won_ab else "LOSS"
+                cand_won: bool | str = won_ab
+                win_credits += 1.0 if won_ab else 0.0
+            else:
+                outcome = "TIE"
+                cand_won = False
+                win_credits += 0.5
+            margins.append(cand_margin)
+            details.append(
+                {
+                    "ref_key": ref_key,
+                    "bidirectional": True,
+                    "cand_won": bool(won_ab and won_ba),
+                    "outcome": outcome,
+                    "position_consistent": consistent,
+                    "cand_margin": round(cand_margin, 3),
+                    "margin_cand_first": m_ab,
+                    "margin_ref_first": m_ba,
+                    "advocate_cand": p_ab.get("advocate_A", ""),
+                    "skeptic_cand": p_ab.get("skeptic_A", ""),
+                    "verdict_reason": p_ab.get("verdict_reason", "") or p_ba.get("verdict_reason", ""),
+                }
+            )
+        elif runs:
+            job0, p0, _ = runs[0]
+            c_is_a = bool(job0["cand_is_a"])
+            c_won, c_margin = _parse_signed(p0, c_is_a)
+            consistent_cnt += 1
+            win_credits += 1.0 if c_won else 0.0
+            margins.append(c_margin)
+            details.append(
+                {
+                    "ref_key": ref_key,
+                    "bidirectional": False,
+                    "cand_is_a": c_is_a,
+                    "cand_won": c_won,
+                    "outcome": "WIN" if c_won else "LOSS",
+                    "position_consistent": True,
+                    "cand_margin": c_margin,
+                    "advocate_cand": p0.get("advocate_A" if c_is_a else "advocate_B", ""),
+                    "skeptic_cand": p0.get("skeptic_A" if c_is_a else "skeptic_B", ""),
+                    "verdict_reason": p0.get("verdict_reason", ""),
+                }
+            )
 
     n_a = max(len(anchor_refs), 1)
     return DirectPairwiseResult(
         candidate_key=candidate_key,
         model=f"{evaluator.provider}:{evaluator.model}",
         n_anchors=len(anchor_refs),
-        pw_win_rate=float(wins / n_a),
+        pw_win_rate=float(win_credits / n_a),
         pw_margin_mean=float(np.mean(margins)) if margins else 0.0,
         anchor_keys=[rk for rk, _ in anchor_refs],
         anchor_details=details,
+        bidirectional=bidirectional,
+        swap_consistency_rate=float(consistent_cnt / n_a),
         total_latency_s=round(total_lat, 3),
     )

@@ -127,8 +127,15 @@ def format_report_markdown(
     )
 
     if pairwise_res is not None and pairwise_res.anchor_details:
-        wins = sum(1 for d in pairwise_res.anchor_details if d.get("cand_won"))
+        wins = sum(1 for d in pairwise_res.anchor_details if d.get("outcome") == "WIN" or (d.get("outcome") is None and d.get("cand_won")))
+        ties = sum(1 for d in pairwise_res.anchor_details if d.get("outcome") == "TIE")
         total_m = len(pairwise_res.anchor_details)
+        swap_note = (
+            f" · A/B+B/A swap-consistent `{pairwise_res.swap_consistency_rate*100:.0f}%`"
+            if getattr(pairwise_res, "bidirectional", False)
+            else ""
+        )
+        rec_str = f"{wins}W-{ties}T-{total_m - wins - ties}L" if ties else f"{wins} / {total_m} wins"
         lines.extend(
             [
                 "",
@@ -136,15 +143,21 @@ def format_report_markdown(
                 "",
                 "## Direct Head-to-Head Pairwise Verification (Advocate + Skeptic)",
                 "",
-                f"- **Record vs. Stratified Accepted Anchors (`#2 / #5 / #8`):** **{wins} / {total_m} wins** "
-                f"(`{pairwise_res.pw_win_rate*100:.0f}%`, mean dominance margin `{pairwise_res.pw_margin_mean:+.2f}` on $[-3, +3]$)",
+                f"- **Record vs. Stratified Accepted Anchors (`#2 / #5 / #8`):** **{rec_str}** "
+                f"(`{pairwise_res.pw_win_rate*100:.0f}%`, mean dominance margin `{pairwise_res.pw_margin_mean:+.2f}` on $[-3, +3]$){swap_note}",
                 "",
                 "| Anchor Peer | Outcome | Margin | Verdict Summary |",
                 "| :--- | :---: | :---: | :--- |",
             ]
         )
         for d in pairwise_res.anchor_details:
-            outcome = "WIN" if d["cand_won"] else "LOSS"
+            out_raw = d.get("outcome")
+            if out_raw == "TIE":
+                outcome = "TIE (order-flip)"
+            elif out_raw == "WIN" or (out_raw is None and d.get("cand_won")):
+                outcome = "WIN"
+            else:
+                outcome = "LOSS"
             reason = str(d.get("verdict_reason", "")).replace("\n", " ").replace("|", "/")
             lines.append(f"| `{d['ref_key']}` | **{outcome}** | `{d['cand_margin']:+.1f}` | {reason} |")
 

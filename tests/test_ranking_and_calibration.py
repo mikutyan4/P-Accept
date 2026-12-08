@@ -414,3 +414,116 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
         ["fetch-refs", "--venue", "CHI", "--year", "2025", "--out-dir", str(out_dir)]
     )
     assert fetch_args.source == "auto"
+
+
+def test_parallel_stage_b_bidirectional_stage_c_and_content_hash_cache(tmp_path) -> None:
+    import threading
+    from p_accept.dossier import extract_dossier
+    from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse
+    from p_accept.ranking import run_comparative_ranking, run_direct_pairwise_verification
+
+    ckpt = CheckpointStore(tmp_path / "cache.jsonl")
+
+    # 1. Content-hashed Stage A cache: same ref text hits cache, revised draft text invalidates cache
+    dossier_calls = 0
+
+    class _MockDossierEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            nonlocal dossier_calls
+            dossier_calls += 1
+            return EvalResponse(
+                model="m1",
+                provider="mock",
+                raw_text="{}",
+                parsed={"research_area": "ai", "fatal_flaw_severity": "minor", "champion_strength": "solid"},
+            )
+
+    ev_d = _MockDossierEval()
+    extract_dossier("ref1", "# [Paper_01]\n\nSame reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    extract_dossier("ref1", "# [Paper_02]\n\nSame reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    assert dossier_calls == 1  # Instant cache hit even under a different shuffled Paper_XX header!
+
+    extract_dossier("draft", "# [Paper_03]\n\nDraft version 1.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    extract_dossier("draft", "# [Paper_03]\n\nDraft version 2 revised!", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    assert dossier_calls == 3  # Revised draft automatically triggered fresh Stage A call!
+
+    # 2. Bidirectional A/B + B/A Stage C cancels position bias cleanly in parallel
+    lock = threading.Lock()
+    pw_calls = 0
+
+    class _MockPairwiseEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            nonlocal pw_calls
+            with lock:
+                pw_calls += 1
+            # Identify which anchor is present in the prompt
+            if "ANCHOR_WEAK" in user_prompt:
+                # Candidate always wins decisively (+2)
+                cand_first = user_prompt.index("CAND_TEXT") < user_prompt.index("ANCHOR_WEAK")
+                return EvalResponse(
+                    model="m1", provider="mock", raw_text="{}",
+                    parsed={"winner": "A" if cand_first else "B", "margin_A_minus_B": 2 if cand_first else -2, "verdict_reason": "Cand wins"},
+                )
+            if "ANCHOR_POSBIAS" in user_prompt:
+                # Position-biased judge ALWAYS picks Paper_A by +2 -> must cancel to exact 0.0 TIE!
+                return EvalResponse(
+                    model="m1", provider="mock", raw_text="{}",
+                    parsed={"winner": "A", "margin_A_minus_B": 2, "verdict_reason": "Position bias"},
+                )
+            # ANCHOR_STRONG: Ref always wins (-2 for candidate)
+            cand_first = user_prompt.index("CAND_TEXT") < user_prompt.index("ANCHOR_STRONG")
+            return EvalResponse(
+                model="m1", provider="mock", raw_text="{}",
+                parsed={"winner": "B" if cand_first else "A", "margin_A_minus_B": -2 if cand_first else 2, "verdict_reason": "Ref wins"},
+            )
+
+    pw_res = run_direct_pairwise_verification(
+        "cand",
+        "# [Paper_01]\n\nCAND_TEXT body",
+        [
+            ("ref_weak", "# [Paper_02]\n\nANCHOR_WEAK body"),
+            ("ref_bias", "# [Paper_03]\n\nANCHOR_POSBIAS body"),
+            ("ref_strong", "# [Paper_04]\n\nANCHOR_STRONG body"),
+        ],
+        _MockPairwiseEval(),
+        checkpoint=ckpt,
+        bidirectional=True,
+        workers=4,
+    )
+    assert pw_calls == 6  # 3 anchors x 2 orientations (A/B + B/A)
+    assert pw_res.bidirectional is True
+    assert abs(pw_res.pw_win_rate - 0.5) < 1e-6  # (1.0 + 0.5 + 0.0) / 3
+    assert abs(pw_res.pw_margin_mean - 0.0) < 1e-6  # (+2.0 + 0.0 - 2.0) / 3
+    assert abs(pw_res.swap_consistency_rate - (2.0 / 3.0)) < 1e-6
+    assert [d["outcome"] for d in pw_res.anchor_details] == ["WIN", "TIE", "LOSS"]
+
+    # 3. Parallel Stage B matches sequential Stage B identically
+    d_c = extract_dossier("cand", "# [Paper_01]\n\nDraft version 2 revised!", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    d_r1 = extract_dossier("ref1", "# [Paper_02]\n\nSame reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+    d_r2 = extract_dossier("ref2", "# [Paper_03]\n\nSecond reference body.", ev_d, checkpoint=ckpt, prompt_version="v3_full_veto")
+
+    class _MockRankEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            ids = ["Paper_01", "Paper_02", "Paper_03"]
+            return EvalResponse(
+                model="m1", provider="mock", raw_text="{}",
+                parsed={
+                    "rankings": {d: ids for d in ("novelty", "methodology", "experiments", "clarity", "veto_resistance", "overall")},
+                    "relative_scores": {"Paper_01": 8.0, "Paper_02": 6.0, "Paper_03": 4.0},
+                    "brief_rationales": {i: "ok" for i in ids},
+                },
+            )
+
+    rk_seq = run_comparative_ranking(d_c, [d_r1, d_r2], _MockRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=1)
+    rk_par = run_comparative_ranking(d_c, [d_r1, d_r2], _MockRankEval(), n_permutations=3, seed=42, prompt_version="v3_full_veto", workers=3)
+    assert rk_seq.dim_mean_ranks == rk_par.dim_mean_ranks
+    assert abs(rk_seq.pl_margin - rk_par.pl_margin) < 1e-9

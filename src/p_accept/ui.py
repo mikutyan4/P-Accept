@@ -223,7 +223,7 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
 
             # 4. Stage A + Stage B (single model or 2-model ensemble)
             models = [model_spec] + ([ens_model] if ens_model else [])
-            ckpt = CheckpointStore(REPO_ROOT / "results" / "raw_evals" / "ui_eval_cache.jsonl")
+            ckpt = CheckpointStore(Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl")
             per_model_results: list[tuple[str, TechnicalDossier, Any]] = []
 
             for m_idx, m_spec in enumerate(models):
@@ -274,18 +274,19 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     seed=42,
                     checkpoint=ckpt,
                     prompt_version="v3_full_veto",
+                    workers=workers,
                 )
                 per_model_results.append((m_spec, dossiers_by_id[cand_raw.paper_id], rk))
 
             primary_dossier = per_model_results[0][1]
             primary_rank = per_model_results[0][2]
 
-            # 5. Stage C Direct Pairwise Verification
+            # 5. Stage C Direct Pairwise Verification (parallel bidirectional A/B + B/A swaps)
             pairwise_res = None
             if use_pairwise:
-                _update_job(job_id, progress=75, stage="Stage C: Direct full-paper Advocate+Skeptic pairwise verification")
+                _update_job(job_id, progress=75, stage="Stage C: Parallel A/B+B/A Advocate+Skeptic pairwise verification")
                 anchors = _select_pairwise_anchors(primary_rank.ref_ordered_keys, ref_blind_map, n_anchors=3)
-                _append_log(job_id, f"Running 3-anchor head-to-head Advocate+Skeptic verification against {[a[0] for a in anchors]}...")
+                _append_log(job_id, f"Running 3-anchor bidirectional A/B+B/A duels against {[a[0] for a in anchors]}...")
                 pairwise_res = run_direct_pairwise_verification(
                     cand_raw.paper_id,
                     cand_blind_text,
@@ -293,6 +294,8 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     create_evaluator(model_spec),
                     seed=42,
                     checkpoint=ckpt,
+                    bidirectional=True,
+                    workers=workers,
                 )
 
             # 6. Calibration + Positioning

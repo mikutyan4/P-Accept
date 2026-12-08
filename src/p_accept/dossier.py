@@ -10,6 +10,7 @@ descriptive summaries while keeping Stage B head-to-head ranking maximally sharp
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -182,13 +183,17 @@ def extract_dossier(
                 raise ValueError(f"Blinding violation: role-revealing image path reached Stage A: {ip}")
 
     use_vision = bool(image_paths)
+    n_imgs = len(image_paths) if image_paths else 0
+    # Content-hash neutralized text + image count so revised drafts never hit stale dossiers,
+    # while unchanged reference PDFs reuse cached dossiers across runs for ~3-5x faster turnaround.
+    text_sha = hashlib.sha256(neutral_text.encode("utf-8")).hexdigest()[:16]
     cache_key = CheckpointStore.make_key(
-        "dossier",
+        "dossier_v2",
         prompt_version,
-        "vis" if use_vision else "txt",
+        f"vis{n_imgs}" if use_vision else "txt",
         evaluator.provider,
         evaluator.model,
-        paper_key,
+        text_sha,
     )
     if checkpoint is not None:
         cached = checkpoint.get(cache_key)
