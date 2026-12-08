@@ -30,12 +30,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 
 **P-Accept solves this by reframing review as a blind, peer-anchored comparison:** because your draft is ranked directly against ~10 real accepted papers from your target venue's previous year, model harshness cancels out and the relative standing naturally transfers across disciplines—even to closed-review venues with no public rejected papers, using only the venue's historical acceptance rate $\pi_v$.
 
-```mermaid
-flowchart LR
-    A["1. Auto-Fetch Peers (Online)\n~10 prior-year accepted PDFs\nvia OpenAlex / arXiv\n(or local PDF folder)"] --> B["2. Strict Blinding\nStrip authors, venue, awards,\nURLs & page margins;\nshuffle anonymously"]
-    B --> C["3. Offline Review\nFull text + masked figures;\nmulti-shuffle ranking &\nAdvocate vs. Skeptic duels"]
-    C --> D["4. Calibrated Verdict\n5-tier Positioning Spectrum,\nP(Accept) [90% CI] &\npriority revisions"]
-```
+![How P-Accept Works](figures/workflow_overview.png)
 
 - **Automatic Reference Gathering:** Just pass your target venue and year—P-Accept automatically fetches ~10 open-access accepted papers from the previous year via **OpenAlex** (covering ICLR, NeurIPS, ICML, CVPR, ACL, ISCA, CHI, CCS, and most academic venues) with an **arXiv fallback** *before* locking into strict offline mode. For paywalled venues with few open-access PDFs, simply point `--refs-dir` (or drag & drop in the Web GUI) to a local folder of ~10 prior-year accepted papers.
 - **Supports Any Venue:** Works out of the box for 12 built-in conferences (`configs/venues.yaml`) and **any custom conference or journal** by supplying its historical acceptance rate (`--accept-rate 0.25`, or choosing *"Custom Venue..."* in the Web UI).
