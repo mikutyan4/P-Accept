@@ -1,7 +1,8 @@
-"""Generate crisp, intuitive EN and ZH workflow architecture diagrams for the READMEs."""
+"""Generate clean, publication-grade academic vector workflow diagrams (EN & ZH) for the READMEs."""
 
 from __future__ import annotations
 
+import math
 import subprocess
 import tempfile
 from pathlib import Path
@@ -9,424 +10,465 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def make_html(lang: str) -> str:
-    if lang == "en":
-        title = "How P-Accept Works"
-        sub = "Instead of asking an LLM to guess a 1–10 score, P-Accept benchmarks your draft blind against ~10 real accepted peers."
-        zone_online = "ONLINE PREPARATION (AUTO)"
-        zone_offline = "STRICTLY OFFLINE · ZERO WEB ACCESS · ZERO IDENTITY LEAKS"
-
-        s1_num, s1_tag, s1_title = "STEP 1", "Auto-Fetch", "Gather Reference Peers"
-        s1_draft = "Your Draft"
-        s1_peers = "~10 Accepted Peers (Year − 1)"
-        s1_src1 = "OpenAlex / arXiv"
-        s1_src2 = "or Local Folder"
-        s1_foot = "Auto-fetches open-access PDFs for ICLR, NeurIPS, CVPR, ISCA, CHI, or <b>any venue</b>."
-
-        s2_num, s2_tag, s2_title = "STEP 2", "Blind & Seal", "Strip Identity & Shuffle"
-        s2_strip = ["Authors", "Venue / Year", "Awards", "URLs / Margins"]
-        s2_pool_lbl = "Anonymous Shuffled Pool"
-        s2_q = "Reviewer cannot tell which paper is yours"
-        s2_foot = "Automated leakage audit blocks any cue before the model ever sees the pool."
-
-        s3_num, s3_tag, s3_title = "STEP 3", "Offline Judge", "Comparative Blind Review"
-        s3_m1_t = "Full Text + Masked Figures"
-        s3_m1_s = "3× random-order listwise ranking"
-        s3_m2_t = "Advocate vs. Skeptic Duels"
-        s3_m2_s = "Head-to-head vs. #2, #5, #8 peers"
-        s3_foot = "Relative ranking cancels LLM harshness bias (−91% cross-model gap)."
-
-        s4_num, s4_tag, s4_title = "STEP 4", "Calibrate", "Venue-Anchored Verdict"
-        s4_prior = "Venue accept rate πᵥ + committee noise"
-        s4_p_lbl = "P(Accept)"
-        s4_tiers = ["Rej", "B-Rej", "B-Acc", "Acc", "Strong"]
-        s4_foot = "Outputs <b>5-tier Positioning</b>, <b>P(Accept) [90% CI]</b> &amp; priority revisions."
-
-        bottom_note = (
-            "<b>Why it transfers to any venue:</b> Peer-relative percentile is domain-agnostic; "
-            "only the target venue's historical acceptance rate (πᵥ) is needed—no rejected papers required."
+def _mini_paper(
+    x: float,
+    y: float,
+    w: float = 46,
+    h: float = 58,
+    *,
+    stroke: str = "#334155",
+    fill: str = "#ffffff",
+    accent: str = "#cbd5e1",
+    sw: float = 1.4,
+    with_fig: bool = True,
+) -> str:
+    """Render a clean vector silhouette of an academic paper page."""
+    lines = [
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="2.5" '
+        f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>',
+        # Title bar
+        f'<rect x="{x+6:.1f}" y="{y+7:.1f}" width="{w-12:.1f}" height="3.2" rx="1" fill="{accent}"/>',
+        f'<rect x="{x+10:.1f}" y="{y+12.5:.1f}" width="{w-20:.1f}" height="2.2" rx="1" fill="#cbd5e1"/>',
+        # Body text lines
+        f'<line x1="{x+6:.1f}" y1="{y+21:.1f}" x2="{x+w-6:.1f}" y2="{y+21:.1f}" stroke="#cbd5e1" stroke-width="1.6"/>',
+        f'<line x1="{x+6:.1f}" y1="{y+26:.1f}" x2="{x+w-9:.1f}" y2="{y+26:.1f}" stroke="#cbd5e1" stroke-width="1.6"/>',
+    ]
+    if with_fig:
+        # Tiny schematic figure box inside the page
+        lines.append(
+            f'<rect x="{x+6:.1f}" y="{y+31:.1f}" width="{w-12:.1f}" height="12" rx="1.5" '
+            f'fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.9"/>'
+        )
+        lines.append(
+            f'<polyline points="{x+9:.1f},{y+40:.1f} {x+16:.1f},{y+36:.1f} {x+23:.1f},{y+38:.1f} {x+w-9:.1f},{y+33:.1f}" '
+            f'fill="none" stroke="{stroke}" stroke-width="1.1" opacity="0.55"/>'
+        )
+        lines.append(
+            f'<line x1="{x+6:.1f}" y1="{y+48:.1f}" x2="{x+w-6:.1f}" y2="{y+48:.1f}" stroke="#cbd5e1" stroke-width="1.6"/>'
+        )
+        lines.append(
+            f'<line x1="{x+6:.1f}" y1="{y+52.5:.1f}" x2="{x+w-14:.1f}" y2="{y+52.5:.1f}" stroke="#cbd5e1" stroke-width="1.6"/>'
         )
     else:
-        title = "P-Accept 全自动盲审工作流"
-        sub = "不靠大模型孤立“拍脑袋打分”，而是将你的手稿与目标会议前一年约 10 篇真实录用论文匿名同台对比。"
-        zone_online = "联网准备阶段（全自动）"
-        zone_offline = "严格离线盲审区 · 零联网 · 零身份泄漏"
+        for dy in (31, 36, 41, 46, 51):
+            w_line = (w - 12) if dy != 51 else (w - 20)
+            lines.append(
+                f'<line x1="{x+6:.1f}" y1="{y+dy:.1f}" x2="{x+6+w_line:.1f}" y2="{y+dy:.1f}" stroke="#cbd5e1" stroke-width="1.5"/>'
+            )
+    return "\n".join(lines)
 
-        s1_num, s1_tag, s1_title = "STEP 1", "自动拉取", "构建往年同行参考池"
-        s1_draft = "你的待投草稿"
-        s1_peers = "前一年 ~10 篇真实录用论文"
-        s1_src1 = "OpenAlex / arXiv"
-        s1_src2 = "或本地文件夹"
-        s1_foot = "自动拉取 ICLR、NeurIPS、CVPR、ISCA、CHI 等<b>几乎任意会议</b>开放 PDF。"
 
-        s2_num, s2_tag, s2_title = "STEP 2", "严格脱敏", "剥离身份并随机洗牌"
-        s2_strip = ["作者/单位", "会议/年份", "奖项标签", "链接/页眉页脚"]
-        s2_pool_lbl = "完全匿名的混合评审池"
-        s2_q = "评审模型无法分辨哪一篇是你的论文"
-        s2_foot = "自动化泄漏审计拦截所有身份线索，彻底杜绝讨好或偏见。"
+def _logistic_path(
+    x0: float,
+    y0: float,
+    w: float,
+    h: float,
+    *,
+    shift: float = 0.0,
+    slope: float = 1.15,
+    n: int = 40,
+) -> str:
+    pts = []
+    for i in range(n + 1):
+        u = -3.4 + 6.8 * (i / n)
+        p = 1.0 / (1.0 + math.exp(-(slope * u + shift)))
+        px = x0 + (i / n) * w
+        py = y0 + h - p * h
+        pts.append(f"{px:.1f},{py:.1f}")
+    return " ".join(pts)
 
-        s3_num, s3_tag, s3_title = "STEP 3", "离线盲审", "多轮排序 + 对抗裁决"
-        s3_m1_t = "全文 + 脱敏图表审计"
-        s3_m1_s = "3 轮随机顺序列表盲排"
-        s3_m2_t = "正反辩护两两对抗"
-        s3_m2_s = "与第 #2 / #5 / #8 锚点同行正面交锋"
-        s3_foot = "相对比较自动抵消不同模型严苛尺度（跨模型偏差 −91%）。"
 
-        s4_num, s4_tag, s4_title = "STEP 4", "概率校准", "输出会议锚定结论"
-        s4_prior = "融合目标会议历史录用率 πᵥ 与评审噪声"
-        s4_p_lbl = "录用概率"
+def make_svg(lang: str) -> str:
+    if lang == "en":
+        z_online = "ONLINE (AUTO-FETCH)"
+        z_offline = "STRICTLY OFFLINE  ·  NO WEB ACCESS  ·  NO IDENTITY LEAKS"
+        airgap_lbl = "OFFLINE BOUNDARY"
+
+        t1 = "1. Gather Reference Peers"
+        s1_draft_a = "Your Draft"
+        s1_draft_b = "PDF or Markdown"
+        s1_pool_a = "~10 Accepted Peers"
+        s1_pool_b = "Target venue, year − 1"
+        s1_src_a = "Auto-fetched via OpenAlex / arXiv"
+        s1_src_b = "(or any local PDF folder · any venue)"
+
+        t2 = "2. Strict Blinding & Shuffle"
+        s2_c1 = "Venue / year header"
+        s2_c2 = "Authors & affiliations"
+        s2_c3 = "Full text + figures kept"
+        s2_c4 = "Awards, URLs & footers"
+        s2_pool = "Shuffled Anonymous Pool (N = K + 1)"
+        s2_hidden = "All papers identical — reviewer cannot spot your draft"
+
+        t3 = "3. Offline Comparative Review"
+        s3_a_title = "A. Multi-Shuffle Listwise Ranking (M = 3)"
+        s3_a_sub = "Full text + masked figures → Plackett-Luce standing"
+        s3_b_title = "B. Direct Anchor Duels (Advocate vs. Skeptic)"
+        s3_cand = "Draft"
+        s3_a2, s3_a5, s3_a8 = "#2 Top", "#5 Mid", "#8 Low"
+        s3_b_sub = "Cancels LLM harshness bias (−91% cross-model gap)"
+
+        t4 = "4. Venue-Anchored Calibration"
+        s4_yaxis = "P(Accept)"
+        s4_xaxis = "Peer-relative standing"
+        s4_curve_base = "ICLR base"
+        s4_curve_tgt = "Shifted by πᵥ"
+        s4_dot_lbl = "71.7% [58–83%]"
+        s4_tiers = ["Reject", "B-Rej", "B-Acc", "Accept", "Strong"]
+        s4_out = "Output: 5-tier positioning, P(Accept) & top fixes"
+
+        foot = (
+            "Zero-shot transfer across venues: peer-relative standing is domain-agnostic; "
+            "only the target venue's historical acceptance rate (πᵥ) is needed — no rejected papers required."
+        )
+    else:
+        z_online = "联网自动准备"
+        z_offline = "严格离线盲审区  ·  零联网  ·  零身份泄漏"
+        airgap_lbl = "离线隔离边界"
+
+        t1 = "1. 构建往年同行参考池"
+        s1_draft_a = "你的待投草稿"
+        s1_draft_b = "PDF 或 Markdown"
+        s1_pool_a = "~10 篇真实录用论文"
+        s1_pool_b = "目标会议前一年（Year − 1）"
+        s1_src_a = "OpenAlex / arXiv 自动拉取"
+        s1_src_b = "（亦支持本地 PDF 目录 · 通用任意会议）"
+
+        t2 = "2. 严格脱敏与随机洗牌"
+        s2_c1 = "剥离会议/年份页眉"
+        s2_c2 = "剥离作者与单位信息"
+        s2_c3 = "保留全文与脱敏图表"
+        s2_c4 = "剥离奖项、链接与页脚"
+        s2_pool = "匿名随机混排评审池 (N = K + 1)"
+        s2_hidden = "外观完全一致——评审模型无法辨认哪篇是你的草稿"
+
+        t3 = "3. 离线盲审对比评审"
+        s3_a_title = "A. 多轮随机置换排序 (M = 3)"
+        s3_a_sub = "全文 + 脱敏图表 → Plackett-Luce 相对排位"
+        s3_b_title = "B. 正反辩护两两对抗 (Advocate vs. Skeptic)"
+        s3_cand = "待评"
+        s3_a2, s3_a5, s3_a8 = "#2 头部", "#5 中位", "#8 尾部"
+        s3_b_sub = "抵消不同大模型严苛尺度（跨模型偏差 −91%）"
+
+        t4 = "4. 会议先验校准与输出"
+        s4_yaxis = "录用概率"
+        s4_xaxis = "相对同行站位"
+        s4_curve_base = "ICLR 基准"
+        s4_curve_tgt = "按 πᵥ 迁移"
+        s4_dot_lbl = "71.7% [58–83%]"
         s4_tiers = ["拒稿", "边缘拒", "边缘录", "录用", "强录"]
-        s4_foot = "输出 <b>5 档直观定位</b>、<b>P(Accept) [90% CI]</b> 与最优先修改建议。"
+        s4_out = "输出：5 档定位、P(Accept) 与优先修改建议"
 
-        bottom_note = (
-            "<b>为什么能零微调迁移至任意会议或期刊？</b> 相对同行百分位天然跨学科通用；"
-            "仅需目标会议的历史录用率 (πᵥ) 即可完成校准——无需收集闭源会议的拒稿论文。"
+        foot = (
+            "零样本跨会议迁移原理：相对同行百分位天然跨学科通用；"
+            "仅需目标会议的历史录用率 (πᵥ) 即可完成概率校准——无需收集闭源会议的拒稿论文。"
         )
 
-    strip_pills = "".join(
-        f'<span class="strip-pill"><i>✕</i>{item}</span>' for item in s2_strip
+    # --- Stage 1: Draft + Fanned Stack of Accepted Peers ---
+    s1_draft_icon = _mini_paper(42, 92, 46, 58, stroke="#1d4ed8", fill="#eff6ff", accent="#2563eb", sw=1.7)
+    s1_stack = "\n".join(
+        [
+            _mini_paper(54, 198, 44, 54, stroke="#94a3b8", fill="#f8fafc", accent="#cbd5e1", sw=1.1, with_fig=False),
+            _mini_paper(48, 204, 44, 54, stroke="#64748b", fill="#ffffff", accent="#94a3b8", sw=1.2, with_fig=False),
+            _mini_paper(42, 210, 44, 54, stroke="#334155", fill="#ffffff", accent="#64748b", sw=1.4, with_fig=True),
+        ]
     )
 
-    tier_colors = ["#dc2626", "#f59e0b", "#64748b", "#2563eb", "#16a34a"]
-    tier_html = ""
-    for idx, (tlbl, col) in enumerate(zip(s4_tiers, tier_colors)):
-        active = " active" if idx == 4 else ""
-        tier_html += f'<div class="tseg{active}" style="--c:{col}"><span>{tlbl}</span></div>'
+    # --- Stage 2: Redacted Paper + Identical Anonymous Shuffled Pool ---
+    rx, ry, rw, rh = 314, 92, 74, 96
+    redacted_paper = f"""
+      <rect x="{rx}" y="{ry}" width="{rw}" height="{rh}" rx="2.5" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+      <!-- Redacted top header -->
+      <rect x="{rx+8}" y="{ry+6}" width="{rw-16}" height="5" rx="1" fill="#1e293b"/>
+      <!-- Redacted author block -->
+      <rect x="{rx+11}" y="{ry+18}" width="{rw-22}" height="8.5" rx="1" fill="#1e293b"/>
+      <line x1="{rx+11}" y1="{ry+18}" x2="{rx+rw-11}" y2="{ry+26.5}" stroke="#ef4444" stroke-width="1.1"/>
+      <!-- Preserved body text & figure -->
+      <line x1="{rx+8}" y1="{ry+34}" x2="{rx+rw-8}" y2="{ry+34}" stroke="#94a3b8" stroke-width="1.7"/>
+      <line x1="{rx+8}" y1="{ry+40}" x2="{rx+rw-12}" y2="{ry+40}" stroke="#94a3b8" stroke-width="1.7"/>
+      <rect x="{rx+8}" y="{ry+46}" width="{rw-16}" height="21" rx="1.5" fill="#f8fafc" stroke="#64748b" stroke-width="1"/>
+      <polyline points="{rx+12},{ry+62} {rx+24},{ry+54} {rx+37},{ry+57} {rx+50},{ry+50} {rx+62},{ry+49}" fill="none" stroke="#2563eb" stroke-width="1.4"/>
+      <line x1="{rx+8}" y1="{ry+74}" x2="{rx+rw-10}" y2="{ry+74}" stroke="#94a3b8" stroke-width="1.7"/>
+      <!-- Redacted footer / URLs -->
+      <rect x="{rx+8}" y="{ry+83}" width="{rw-16}" height="7" rx="1" fill="#1e293b"/>
+      <!-- Clean leader ticks -->
+      <line x1="{rx+rw+2}" y1="{ry+8.5}" x2="{rx+rw+14}" y2="{ry+8.5}" stroke="#64748b" stroke-width="1"/>
+      <text x="{rx+rw+18}" y="{ry+12}" class="ann-red">{s2_c1}</text>
+      <line x1="{rx+rw+2}" y1="{ry+22.5}" x2="{rx+rw+14}" y2="{ry+22.5}" stroke="#64748b" stroke-width="1"/>
+      <text x="{rx+rw+18}" y="{ry+26}" class="ann-red">{s2_c2}</text>
+      <line x1="{rx+rw+2}" y1="{ry+56}" x2="{rx+rw+14}" y2="{ry+56}" stroke="#2563eb" stroke-width="1"/>
+      <text x="{rx+rw+18}" y="{ry+59.5}" class="ann-blue">{s2_c3}</text>
+      <line x1="{rx+rw+2}" y1="{ry+86.5}" x2="{rx+rw+14}" y2="{ry+86.5}" stroke="#64748b" stroke-width="1"/>
+      <text x="{rx+rw+18}" y="{ry+90}" class="ann-red">{s2_c4}</text>
+    """
 
-    arrow_svg = """<svg class="flow-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>"""
+    # Shuffled anonymous pool row (all identical outlines!)
+    anon_slots = []
+    slot_labels = ["P1", "P2", "P3", "P4", "···", "P11"]
+    for i, sl in enumerate(slot_labels):
+        sx = 312 + i * 38
+        sy = 242
+        if sl == "···":
+            anon_slots.append(
+                f'<text x="{sx+15}" y="{sy+23}" text-anchor="middle" class="dots">···</text>'
+            )
+        else:
+            anon_slots.append(
+                f'<rect x="{sx}" y="{sy}" width="31" height="38" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>'
+                f'<line x1="{sx+5}" y1="{sy+9}" x2="{sx+26}" y2="{sy+9}" stroke="#cbd5e1" stroke-width="1.5"/>'
+                f'<line x1="{sx+5}" y1="{sy+14}" x2="{sx+22}" y2="{sy+14}" stroke="#cbd5e1" stroke-width="1.5"/>'
+                f'<text x="{sx+15.5}" y="{sy+31}" text-anchor="middle" class="slot-txt">{sl}</text>'
+            )
+    anon_pool_svg = "\n".join(anon_slots)
 
-    return f"""<!doctype html>
-<html><head><meta charset="utf-8"><style>
-* {{ box-sizing: border-box; margin: 0; padding: 0; }}
-body {{
-  width: 1280px; height: 500px; overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans CJK SC", "Segoe UI", sans-serif;
-  background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
-  color: #0f172a; padding: 22px 26px 18px;
-  display: flex; flex-direction: column; justify-content: space-between;
-}}
+    # --- Stage 3: Multi-Shuffle Listwise + Direct Anchor Duels ---
+    perms = [
+        ("π₁", ["P4", "P7", "P2", "P9", "P1"]),
+        ("π₂", ["P7", "P4", "P9", "P2", "P1"]),
+        ("π₃", ["P4", "P7", "P1", "P2", "P9"]),
+    ]
+    perm_rows = []
+    for r_i, (plbl, items) in enumerate(perms):
+        py = 116 + r_i * 25
+        perm_rows.append(f'<text x="612" y="{py+13}" class="mono-lbl">{plbl}</text>')
+        for c_i, it in enumerate(items):
+            bx = 636 + c_i * 44
+            is_cand = it == "P7"
+            fill = "#eff6ff" if is_cand else "#f8fafc"
+            stroke = "#2563eb" if is_cand else "#94a3b8"
+            tcol = "#1d4ed8" if is_cand else "#334155"
+            fw = "700" if is_cand else "600"
+            perm_rows.append(
+                f'<rect x="{bx}" y="{py}" width="31" height="18" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.15"/>'
+                f'<text x="{bx+15.5}" y="{py+12.5}" text-anchor="middle" font-size="10.2" font-weight="{fw}" fill="{tcol}">{it}</text>'
+            )
+            if c_i < len(items) - 1:
+                perm_rows.append(
+                    f'<text x="{bx+37.5}" y="{py+12.5}" text-anchor="middle" font-size="10" fill="#94a3b8">&gt;</text>'
+                )
+    perm_svg = "\n".join(perm_rows)
 
-.header {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }}
-.header h1 {{ font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; }}
-.header p {{ font-size: 13px; color: #475569; font-weight: 500; }}
+    # Direct anchor duels (Advocate vs. Skeptic)
+    anchors = [(s3_a2, 240, 265), (s3_a5, 267, 276), (s3_a8, 294, 287)]
+    duel_lines = []
+    for albl, ay, sy0 in anchors:
+        duel_lines.append(
+            f'<line x1="686" y1="{sy0}" x2="770" y2="{ay+9.5}" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr-sm)" marker-start="url(#arr-sm-rev)"/>'
+            f'<rect x="774" y="{ay}" width="78" height="19" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.15"/>'
+            f'<text x="813" y="{ay+13}" text-anchor="middle" font-size="10.4" font-weight="600" fill="#334155">{albl}</text>'
+        )
+    duels_svg = "\n".join(duel_lines)
 
-/* Zone bars showing Online vs Strictly Offline boundary */
-.zones {{
-  display: grid;
-  grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr;
-  align-items: center;
-  margin-top: 10px; margin-bottom: 8px;
-}}
-.zone-pill {{
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em;
-  padding: 5px 12px; border-radius: 999px;
-}}
-.zone-online {{
-  grid-column: 1 / 2;
-  background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe;
-}}
-.zone-offline {{
-  grid-column: 3 / 8;
-  background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;
-}}
+    # --- Stage 4: True Mini Calibration Curve + 5-Tier Academic Scale ---
+    cx0, cy0, cw, ch = 958, 102, 186, 114
+    pts_base = _logistic_path(cx0, cy0, cw, ch, shift=-0.25, slope=1.15)
+    pts_tgt = _logistic_path(cx0, cy0, cw, ch, shift=-0.85, slope=1.20)
+    # Example point on shifted curve at u = +1.48 -> p ≈ 0.717
+    u_ex = 1.48
+    t_ex = (u_ex + 3.4) / 6.8
+    px_ex = cx0 + t_ex * cw
+    p_ex = 1.0 / (1.0 + math.exp(-(1.20 * u_ex - 0.85)))
+    py_ex = cy0 + ch - p_ex * ch
+    py_hi = cy0 + ch - 0.83 * ch
+    py_lo = cy0 + ch - 0.58 * ch
 
-/* Main 4-stage pipeline row */
-.pipeline {{
-  display: grid;
-  grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr;
-  align-items: stretch;
-  height: 332px;
-}}
+    # 5-tier horizontal spectrum ruler
+    rx0, ry0, rw_bar = 930, 278, 224
+    seg_w = rw_bar / 5.0
+    seg_fills = ["#fee2e2", "#fef3c7", "#f1f5f9", "#dbeafe", "#dcfce7"]
+    seg_strokes = ["#dc2626", "#d97706", "#64748b", "#2563eb", "#15803d"]
+    tier_svg = []
+    for i, tlbl in enumerate(s4_tiers):
+        tx = rx0 + i * seg_w
+        is_sel = i == 4
+        fcol = "#15803d" if is_sel else seg_fills[i]
+        tcol = "#ffffff" if is_sel else seg_strokes[i]
+        tier_svg.append(
+            f'<rect x="{tx:.1f}" y="{ry0}" width="{seg_w - 2:.1f}" height="21" rx="2" '
+            f'fill="{fcol}" stroke="{seg_strokes[i]}" stroke-width="{1.4 if is_sel else 0.9}"/>'
+            f'<text x="{tx + (seg_w - 2)/2:.1f}" y="{ry0 + 14}" text-anchor="middle" '
+            f'font-size="9.6" font-weight="700" fill="{tcol}">{tlbl}</text>'
+        )
+    # Pointer triangle above Strong Accept
+    ptr_x = rx0 + 4.5 * seg_w - 1
+    tier_svg.append(
+        f'<polygon points="{ptr_x:.1f},{ry0-3} {ptr_x-5:.1f},{ry0-10} {ptr_x+5:.1f},{ry0-10}" fill="#15803d"/>'
+    )
+    tiers_bar_svg = "\n".join(tier_svg)
 
-.arrow-col {{
-  display: flex; align-items: center; justify-content: center;
-}}
-.arrow-col.boundary {{
-  position: relative;
-}}
-.arrow-col.boundary::before {{
-  content: "";
-  position: absolute; top: -6px; bottom: -6px; left: 50%;
-  border-left: 2px dashed #94a3b8;
-  opacity: 0.65;
-}}
-.arrow-col.boundary .flow-arrow {{
-  background: #eef2f7; border-radius: 50%; padding: 2px; z-index: 2;
-}}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="408" viewBox="0 0 1200 408">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-sm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-sm-rev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 9 2 L 2 5 L 9 8 z" fill="#64748b"/>
+    </marker>
+    <style>
+      text {{ font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", "Noto Sans CJK SC", sans-serif; }}
+      .zone {{ font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; }}
+      .stitle {{ font-size: 14.5px; font-weight: 700; fill: #0f172a; }}
+      .lbl-b {{ font-size: 12.2px; font-weight: 700; fill: #0f172a; }}
+      .lbl-sub {{ font-size: 10.8px; font-weight: 500; fill: #475569; }}
+      .small-note {{ font-size: 10.4px; font-weight: 500; fill: #475569; }}
+      .ann-red {{ font-size: 10.3px; font-weight: 600; fill: #b91c1c; }}
+      .ann-blue {{ font-size: 10.3px; font-weight: 600; fill: #1d4ed8; }}
+      .subhdr {{ font-size: 11px; font-weight: 700; fill: #1e293b; }}
+      .mono-lbl {{ font-size: 10.5px; font-weight: 700; fill: #475569; font-family: "SFMono-Regular", Consolas, monospace; }}
+      .slot-txt {{ font-size: 10.5px; font-weight: 700; fill: #334155; }}
+      .dots {{ font-size: 14px; font-weight: 700; fill: #64748b; }}
+      .ax-lbl {{ font-size: 10px; font-weight: 600; fill: #475569; }}
+      .ax-tick {{ font-size: 9px; font-weight: 500; fill: #64748b; }}
+      .foot {{ font-size: 11.2px; font-weight: 500; fill: #334155; }}
+    </style>
+  </defs>
 
-.card {{
-  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
-  padding: 15px 16px 13px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  position: relative; overflow: hidden;
-}}
-.card::before {{
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-  background: var(--accent);
-}}
+  <!-- Pure academic white canvas -->
+  <rect width="1200" height="408" fill="#ffffff"/>
 
-.c-top {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }}
-.step-num {{
-  font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent);
-}}
-.step-tag {{
-  font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-  background: var(--tint); color: var(--accent);
-}}
-.c-title {{
-  font-size: 15.5px; font-weight: 800; color: #0f172a; margin-bottom: 10px;
-  letter-spacing: -0.01em;
-}}
+  <!-- Subtle top zone brackets (technical paper style) -->
+  <path d="M 24 38 L 24 30 L 254 30 L 254 38" fill="none" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="64" y="21" width="150" height="17" fill="#ffffff"/>
+  <text x="139" y="33" text-anchor="middle" class="zone" fill="#1d4ed8">{z_online}</text>
 
-.viz {{
-  flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px;
-  padding: 11px 11px;
-}}
+  <path d="M 294 38 L 294 30 L 1176 30 L 1176 38" fill="none" stroke="#334155" stroke-width="1.2"/>
+  <rect x="526" y="21" width="418" height="17" fill="#ffffff"/>
+  <text x="735" y="33" text-anchor="middle" class="zone" fill="#0f172a">{z_offline}</text>
 
-.c-foot {{
-  font-size: 11.4px; color: #475569; line-height: 1.38; margin-top: 9px;
-}}
-.c-foot b {{ color: #0f172a; font-weight: 700; }}
+  <!-- Vertical Offline Air-Gap Divider (label placed cleanly above horizontal flow arrow) -->
+  <line x1="274" y1="42" x2="274" y2="352" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5,4"/>
+  <rect x="266" y="64" width="16" height="114" fill="#ffffff"/>
+  <text x="274" y="121" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.09em" fill="#64748b" transform="rotate(-90 274 121)">{airgap_lbl}</text>
 
-/* Step 1 visual */
-.doc-row {{ display: flex; align-items: center; gap: 8px; }}
-.doc-box {{
-  display: flex; align-items: center; gap: 7px;
-  padding: 10px 11px; border-radius: 9px; font-size: 12px; font-weight: 700;
-}}
-.doc-box.draft {{
-  background: #eff6ff; border: 1.5px solid #3b82f6; color: #1e40af;
-}}
-.doc-box.peers {{
-  background: #ffffff; border: 1.5px solid #cbd5e1; color: #334155;
-}}
-.plus-sign {{
-  text-align: center; font-size: 12px; font-weight: 800; color: #64748b; line-height: 1;
-}}
-.src-chips {{ display: flex; gap: 6px; justify-content: center; margin-top: 2px; }}
-.chip {{
-  font-size: 10.2px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
-  background: #e0f2fe; color: #0369a1;
-}}
-.chip.alt {{ background: #f1f5f9; color: #475569; }}
+  <!-- Subtle thin stage frames (flat, zero shadow, zero SaaS gradients) -->
+  <rect x="24" y="48" width="230" height="298" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
+  <rect x="294" y="48" width="268" height="298" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
+  <rect x="590" y="48" width="292" height="298" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
+  <rect x="910" y="48" width="266" height="298" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
 
-/* Step 2 visual */
-.strip-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }}
-.strip-pill {{
-  font-size: 10.5px; font-weight: 700; padding: 4px 7px; border-radius: 6px;
-  background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  white-space: nowrap;
-}}
-.strip-pill i {{ font-style: normal; font-weight: 900; }}
-.pool-box {{
-  background: #ffffff; border: 1px dashed #94a3b8; border-radius: 8px;
-  padding: 7px 8px; text-align: center;
-}}
-.pool-lbl {{ font-size: 10.2px; font-weight: 700; color: #64748b; margin-bottom: 5px; }}
-.slots {{ display: flex; justify-content: center; gap: 4px; margin-bottom: 5px; }}
-.slot {{
-  font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 5px;
-  background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
-}}
-.slot.mystery {{
-  background: #ede9fe; color: #6d28d9; border-color: #c4b5fd;
-}}
-.pool-q {{ font-size: 10.2px; font-weight: 600; color: #6d28d9; }}
+  <!-- Stage Headers with crisp thin underline -->
+  <text x="38" y="72" class="stitle">{t1}</text>
+  <line x1="38" y1="80" x2="240" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
-/* Step 3 visual */
-.judge-block {{
-  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 8px 10px; display: flex; align-items: center; gap: 9px;
-}}
-.j-icon {{
-  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 800;
-}}
-.j-icon.blue {{ background: #dbeafe; color: #1d4ed8; }}
-.j-icon.teal {{ background: #ccfbf1; color: #0f766e; }}
-.j-txt b {{ display: block; font-size: 11.8px; font-weight: 800; color: #0f172a; }}
-.j-txt span {{ font-size: 10.6px; color: #475569; }}
+  <text x="308" y="72" class="stitle">{t2}</text>
+  <line x1="308" y1="80" x2="548" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
-/* Step 4 visual */
-.prior-bar {{
-  font-size: 10.4px; font-weight: 700; color: #0f766e;
-  background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 7px;
-  padding: 5px 8px; text-align: center;
-}}
-.score-preview {{
-  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px;
-  padding: 8px 10px; text-align: center;
-}}
-.sp-top {{ display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }}
-.sp-lbl {{ font-size: 10.5px; font-weight: 700; color: #475569; white-space: nowrap; }}
-.sp-num {{ white-space: nowrap; }}
-.sp-val {{ font-size: 16.5px; font-weight: 900; color: #15803d; }}
-.sp-ci {{ font-size: 10px; font-weight: 700; color: #64748b; }}
-.tiers {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }}
-.tseg {{
-  font-size: 9.2px; font-weight: 800; padding: 4px 2px; border-radius: 5px;
-  background: #f1f5f9; color: #64748b; text-align: center; border: 1px solid #e2e8f0;
-}}
-.tseg.active {{
-  background: #16a34a; color: #ffffff; border-color: #15803d;
-  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
-}}
+  <text x="604" y="72" class="stitle">{t3}</text>
+  <line x1="604" y1="80" x2="868" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
-/* Footer rationale banner */
-.footer-bar {{
-  margin-top: 10px;
-  background: #ffffff; border: 1px solid #cbd5e1; border-radius: 11px;
-  padding: 9px 16px;
-  font-size: 12.2px; color: #334155;
-  display: flex; align-items: center; gap: 10px;
-}}
-.footer-bar b {{ color: #0f172a; }}
-.bulb {{
-  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
-  background: #dbeafe; color: #1d4ed8;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 900;
-}}
-</style></head><body>
+  <text x="924" y="72" class="stitle">{t4}</text>
+  <line x1="924" y1="80" x2="1162" y2="80" stroke="#e2e8f0" stroke-width="1"/>
 
-  <div class="header">
-    <h1>{title}</h1>
-    <p>{sub}</p>
-  </div>
+  <!-- Inter-stage horizontal flow arrows -->
+  <line x1="254" y1="196" x2="290" y2="196" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="562" y1="196" x2="586" y2="196" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="882" y1="196" x2="906" y2="196" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
 
-  <div class="zones">
-    <div class="zone-pill zone-online">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      {zone_online}
-    </div>
-    <div class="zone-pill zone-offline">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      {zone_offline}
-    </div>
-  </div>
+  <!-- ==================== STAGE 1 ==================== -->
+  {s1_draft_icon}
+  <text x="102" y="117" class="lbl-b" fill="#1d4ed8">{s1_draft_a}</text>
+  <text x="102" y="134" class="lbl-sub">{s1_draft_b}</text>
 
-  <div class="pipeline">
-    <!-- STEP 1 -->
-    <div class="card" style="--accent:#2563eb; --tint:#dbeafe;">
-      <div>
-        <div class="c-top"><span class="step-num">{s1_num}</span><span class="step-tag">{s1_tag}</span></div>
-        <div class="c-title">{s1_title}</div>
-      </div>
-      <div class="viz">
-        <div class="doc-box draft">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          {s1_draft}
-        </div>
-        <div class="plus-sign">+</div>
-        <div class="doc-box peers">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          {s1_peers}
-        </div>
-        <div class="src-chips">
-          <span class="chip">{s1_src1}</span>
-          <span class="chip alt">{s1_src2}</span>
-        </div>
-      </div>
-      <div class="c-foot">{s1_foot}</div>
-    </div>
+  <!-- Subtle plus connector -->
+  <circle cx="65" cy="174" r="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="65" y="178.5" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">+</text>
 
-    <div class="arrow-col boundary">{arrow_svg}</div>
+  {s1_stack}
+  <text x="102" y="232" class="lbl-b">{s1_pool_a}</text>
+  <text x="102" y="249" class="lbl-sub">{s1_pool_b}</text>
 
-    <!-- STEP 2 -->
-    <div class="card" style="--accent:#7c3aed; --tint:#ede9fe;">
-      <div>
-        <div class="c-top"><span class="step-num">{s2_num}</span><span class="step-tag">{s2_tag}</span></div>
-        <div class="c-title">{s2_title}</div>
-      </div>
-      <div class="viz">
-        <div class="strip-grid">{strip_pills}</div>
-        <div class="pool-box">
-          <div class="pool-lbl">{s2_pool_lbl}</div>
-          <div class="slots">
-            <span class="slot">#01</span>
-            <span class="slot">#02</span>
-            <span class="slot mystery">#07?</span>
-            <span class="slot">···</span>
-            <span class="slot">#11</span>
-          </div>
-          <div class="pool-q">{s2_q}</div>
-        </div>
-      </div>
-      <div class="c-foot">{s2_foot}</div>
-    </div>
+  <line x1="38" y1="286" x2="240" y2="286" stroke="#f1f5f9" stroke-width="1.2"/>
+  <text x="139" y="308" text-anchor="middle" class="small-note" fill="#1d4ed8" font-weight="600">{s1_src_a}</text>
+  <text x="139" y="326" text-anchor="middle" class="small-note">{s1_src_b}</text>
 
-    <div class="arrow-col">{arrow_svg}</div>
+  <!-- ==================== STAGE 2 ==================== -->
+  {redacted_paper}
 
-    <!-- STEP 3 -->
-    <div class="card" style="--accent:#0d9488; --tint:#ccfbf1;">
-      <div>
-        <div class="c-top"><span class="step-num">{s3_num}</span><span class="step-tag">{s3_tag}</span></div>
-        <div class="c-title">{s3_title}</div>
-      </div>
-      <div class="viz">
-        <div class="judge-block">
-          <div class="j-icon blue">3×</div>
-          <div class="j-txt">
-            <b>{s3_m1_t}</b>
-            <span>{s3_m1_s}</span>
-          </div>
-        </div>
-        <div class="judge-block">
-          <div class="j-icon teal">VS</div>
-          <div class="j-txt">
-            <b>{s3_m2_t}</b>
-            <span>{s3_m2_s}</span>
-          </div>
-        </div>
-      </div>
-      <div class="c-foot">{s3_foot}</div>
-    </div>
+  <!-- Downward arrow from redaction to shuffled pool -->
+  <line x1="428" y1="195" x2="428" y2="215" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
 
-    <div class="arrow-col">{arrow_svg}</div>
+  <text x="428" y="233" text-anchor="middle" class="subhdr">{s2_pool}</text>
+  {anon_pool_svg}
 
-    <!-- STEP 4 -->
-    <div class="card" style="--accent:#16a34a; --tint:#dcfce7;">
-      <div>
-        <div class="c-top"><span class="step-num">{s4_num}</span><span class="step-tag">{s4_tag}</span></div>
-        <div class="c-title">{s4_title}</div>
-      </div>
-      <div class="viz">
-        <div class="prior-bar">{s4_prior}</div>
-        <div class="score-preview">
-          <div class="sp-top">
-            <span class="sp-lbl">{s4_p_lbl}</span>
-            <span class="sp-num"><span class="sp-val">71.7%</span> <span class="sp-ci">[58–83%]</span></span>
-          </div>
-          <div class="tiers">{tier_html}</div>
-        </div>
-      </div>
-      <div class="c-foot">{s4_foot}</div>
-    </div>
-  </div>
+  <!-- Brace under shuffled pool -->
+  <path d="M 314 287 L 314 294 L 542 294 L 542 287" fill="none" stroke="#94a3b8" stroke-width="1"/>
+  <text x="428" y="313" text-anchor="middle" class="small-note">{s2_hidden}</text>
 
-  <div class="footer-bar">
-    <span class="bulb">i</span>
-    <span>{bottom_note}</span>
-  </div>
+  <!-- ==================== STAGE 3 ==================== -->
+  <text x="606" y="102" class="subhdr">{s3_a_title}</text>
+  {perm_svg}
+  <text x="606" y="204" class="small-note">{s3_a_sub}</text>
 
-</body></html>"""
+  <line x1="604" y1="216" x2="868" y2="216" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="606" y="234" class="subhdr">{s3_b_title}</text>
+  <!-- Candidate block on left of duels -->
+  <rect x="614" y="254" width="66" height="44" rx="2.5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="647" y="274" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">{s3_cand}</text>
+  <text x="647" y="289" text-anchor="middle" font-size="9.5" font-weight="600" fill="#3b82f6">(P7)</text>
+  {duels_svg}
+  <text x="606" y="332" class="small-note">{s3_b_sub}</text>
+
+  <!-- ==================== STAGE 4 ==================== -->
+  <!-- Mini coordinate axes for logistic calibration curve -->
+  <line x1="{cx0}" y1="{cy0}" x2="{cx0}" y2="{cy0+ch}" stroke="#334155" stroke-width="1.2"/>
+  <line x1="{cx0}" y1="{cy0+ch}" x2="{cx0+cw}" y2="{cy0+ch}" stroke="#334155" stroke-width="1.2"/>
+  <!-- Subtle horizontal gridlines at 50% and 100% -->
+  <line x1="{cx0}" y1="{cy0+ch/2:.1f}" x2="{cx0+cw}" y2="{cy0+ch/2:.1f}" stroke="#e2e8f0" stroke-width="0.9" stroke-dasharray="3,3"/>
+  <text x="{cx0-6}" y="{cy0+5}" text-anchor="end" class="ax-tick">1.0</text>
+  <text x="{cx0-6}" y="{cy0+ch/2+3:.1f}" text-anchor="end" class="ax-tick">0.5</text>
+  <text x="{cx0-6}" y="{cy0+ch+3}" text-anchor="end" class="ax-tick">0.0</text>
+  <text x="{cx0-28}" y="{cy0+ch/2:.1f}" text-anchor="middle" class="ax-lbl" transform="rotate(-90 {cx0-28} {cy0+ch/2:.1f})">{s4_yaxis}</text>
+  <text x="{cx0+cw/2:.1f}" y="{cy0+ch+16}" text-anchor="middle" class="ax-lbl">{s4_xaxis}</text>
+
+  <!-- Base & prior-shifted logistic curves -->
+  <polyline points="{pts_base}" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <polyline points="{pts_tgt}" fill="none" stroke="#15803d" stroke-width="2.1"/>
+
+  <!-- Legend micro-tags inside plot -->
+  <line x1="{cx0+8}" y1="{cy0+12}" x2="{cx0+24}" y2="{cy0+12}" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,2"/>
+  <text x="{cx0+28}" y="{cy0+15}" font-size="9.5" fill="#64748b">{s4_curve_base}</text>
+  <line x1="{cx0+8}" y1="{cy0+26}" x2="{cx0+24}" y2="{cy0+26}" stroke="#15803d" stroke-width="2"/>
+  <text x="{cx0+28}" y="{cy0+29}" font-size="9.5" font-weight="600" fill="#15803d">{s4_curve_tgt}</text>
+
+  <!-- 90% CI vertical whisker & point estimate (callout cleanly in lower-right whitespace) -->
+  <line x1="{px_ex:.1f}" y1="{py_hi:.1f}" x2="{px_ex:.1f}" y2="{py_lo:.1f}" stroke="#15803d" stroke-width="1.6"/>
+  <line x1="{px_ex-4:.1f}" y1="{py_hi:.1f}" x2="{px_ex+4:.1f}" y2="{py_hi:.1f}" stroke="#15803d" stroke-width="1.4"/>
+  <line x1="{px_ex-4:.1f}" y1="{py_lo:.1f}" x2="{px_ex+4:.1f}" y2="{py_lo:.1f}" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="{px_ex:.1f}" cy="{py_ex:.1f}" r="4.2" fill="#15803d" stroke="#ffffff" stroke-width="1.4"/>
+  <line x1="{px_ex:.1f}" y1="{py_lo+3:.1f}" x2="{px_ex:.1f}" y2="{cy0+ch-23:.1f}" stroke="#15803d" stroke-width="0.9" stroke-dasharray="2,2"/>
+  <text x="{cx0+cw-2:.1f}" y="{cy0+ch-10:.1f}" text-anchor="end" font-size="10.2" font-weight="700" fill="#15803d">{s4_dot_lbl}</text>
+
+  <!-- 5-tier scale bar -->
+  {tiers_bar_svg}
+  <text x="1043" y="324" text-anchor="middle" class="small-note">{s4_out}</text>
+
+  <!-- Bottom academic caption rule -->
+  <line x1="24" y1="364" x2="1176" y2="364" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="600" y="387" text-anchor="middle" class="foot">{foot}</text>
+</svg>"""
 
 
 def main() -> None:
     fig_dir = ROOT / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        for lang, fname in [("en", "workflow_overview.png"), ("zh", "workflow_overview_zh.png")]:
-            hp = Path(td) / f"workflow_{lang}.html"
-            hp.write_text(make_html(lang), encoding="utf-8")
-            out_p = fig_dir / fname
+        for lang, stem in [("en", "workflow_overview"), ("zh", "workflow_overview_zh")]:
+            svg_code = make_svg(lang)
+            svg_path = fig_dir / f"{stem}.svg"
+            svg_path.write_text(svg_code, encoding="utf-8")
+
+            html = (
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>html,body{margin:0;padding:0;background:#fff;overflow:hidden;}</style>"
+                f"</head><body>{svg_code}</body></html>"
+            )
+            hp = Path(td) / f"{stem}.html"
+            hp.write_text(html, encoding="utf-8")
+            png_path = fig_dir / f"{stem}.png"
             subprocess.run(
                 [
                     "google-chrome",
@@ -434,15 +476,15 @@ def main() -> None:
                     "--disable-gpu",
                     "--no-sandbox",
                     "--force-device-scale-factor=2",
-                    "--window-size=1280,500",
-                    f"--screenshot={out_p}",
+                    "--window-size=1200,408",
+                    f"--screenshot={png_path}",
                     hp.as_uri(),
                 ],
                 check=True,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-            print(f"Saved {out_p}")
+            print(f"Saved {svg_path} and {png_path}")
 
 
 if __name__ == "__main__":
