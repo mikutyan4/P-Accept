@@ -789,3 +789,43 @@ def render_blind_page_montages(
         grid.save(out_p, format="JPEG", quality=82)
         montages.append(out_p)
     return montages
+
+
+def compute_equalized_cohort_budget(
+    references: list[RawPaper],
+    *,
+    max_body_chars: int = 70000,
+    max_montages: int = 3,
+    length_headroom: float = 1.15,
+) -> tuple[int, int]:
+    """Compute uniform (body_chars, max_montages) caps matched to the reference venue's page format.
+
+    Prevents a long draft (e.g., 13-page preprint) from getting 2x more text and 3x more page
+    montages than short-format conference peers (e.g., 6-page DAC/ASP-DAC/DATE papers).
+    """
+    if not references:
+        return max_body_chars, max_montages
+
+    ref_chars: list[int] = []
+    ref_pages: list[int] = []
+    for r in references:
+        bp = blind_paper(r, "Paper_00", max_body_chars=max_body_chars, include_title=False, strict=False)
+        ref_chars.append(bp.char_count)
+        if r.source_path and Path(r.source_path).suffix.lower() == ".pdf" and Path(r.source_path).exists():
+            try:
+                with pymupdf.open(str(r.source_path)) as doc:
+                    ref_pages.append(len(doc))
+            except Exception:
+                pass
+
+    med_chars = sorted(ref_chars)[len(ref_chars) // 2]
+    eff_chars = min(max_body_chars, max(12000, int(round(med_chars * length_headroom))))
+
+    eff_montages = max_montages
+    if ref_pages:
+        med_pages = sorted(ref_pages)[len(ref_pages) // 2]
+        if med_pages <= 7:
+            eff_montages = min(max_montages, 1)
+        elif med_pages <= 11:
+            eff_montages = min(max_montages, 2)
+    return eff_chars, eff_montages

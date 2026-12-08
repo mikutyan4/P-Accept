@@ -110,8 +110,19 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
 DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.25
 
 
-def classify_positioning(p_accept: float, venue_accept_rate: float) -> dict[str, Any]:
-    """Map (P(Accept), venue_accept_rate) to a 5-tier positioning band via Bayesian log-odds lift."""
+def classify_positioning(
+    p_accept: float,
+    venue_accept_rate: float,
+    *,
+    fatal_flaw_severity: str | None = None,
+    champion_strength: str | None = None,
+) -> dict[str, Any]:
+    """Map (P(Accept), venue_accept_rate) to a 5-tier positioning band via Bayesian log-odds lift.
+
+    When forensic Stage A metadata is provided, enforces consistency guards so a paper with a
+    fatal technical flaw is never labeled Accept/Strong Accept, and a paper with a major flaw
+    plus weak/no champion case is capped at Accept rather than Strong Accept.
+    """
     p = float(np.clip(p_accept, 1e-4, 1.0 - 1e-4))
     pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
     llr = float(logit(p) - logit(pi_v))
@@ -124,6 +135,18 @@ def classify_positioning(p_accept: float, venue_accept_rate: float) -> dict[str,
         if llr >= t["min_llr"]:
             tier = t
             tier_idx = idx
+
+    veto_capped = False
+    sev = (fatal_flaw_severity or "").strip().lower()
+    champ = (champion_strength or "").strip().lower().replace(" ", "_")
+    if "fatal" in sev and tier_idx > 2:
+        tier_idx = 2  # Cap at Borderline Accept when a fatal flaw is identified
+        tier = POSITIONING_TIERS[tier_idx]
+        veto_capped = True
+    elif "major" in sev and champ in ("none", "weak") and tier_idx > 3:
+        tier_idx = 3  # Cap at Accept (never Strong Accept / Best-Paper caliber) when major flaw + weak champion
+        tier = POSITIONING_TIERS[tier_idx]
+        veto_capped = True
 
     # Venue-specific probability cutoffs for transparent reporting
     cutoffs = {
@@ -142,6 +165,7 @@ def classify_positioning(p_accept: float, venue_accept_rate: float) -> dict[str,
         "lift_vs_prior": round(lift, 3),
         "odds_ratio_vs_prior": round(odds_ratio, 3),
         "venue_cutoffs": cutoffs,
+        "veto_capped": veto_capped,
     }
 
 

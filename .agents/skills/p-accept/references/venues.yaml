@@ -100,3 +100,48 @@ venues:
     domain: "systems"
     open_review: false
     default_accept_rate: 0.170
+  DAC:
+    full_name: "ACM/IEEE Design Automation Conference"
+    domain: "eda_hardware"
+    open_review: false
+    default_accept_rate: 0.230
+    noise_ratio_v: 2.35
+    n_reviewers: 4.0
+    by_year:
+      2025: {accept_rate: 0.230, note: "Historical DAC acceptance rate (~22-24%)"}
+      2026: {accept_rate: 0.230, note: "Historical DAC acceptance rate (~22-24%)"}
+  ASP-DAC:
+    full_name: "Asia and South Pacific Design Automation Conference"
+    domain: "eda_hardware"
+    open_review: false
+    default_accept_rate: 0.290
+    noise_ratio_v: 2.45
+    n_reviewers: 4.0
+  DATE:
+    full_name: "Design, Automation and Test in Europe"
+    domain: "eda_hardware"
+    open_review: false
+    default_accept_rate: 0.250
+    noise_ratio_v: 2.40
+    n_reviewers: 4.0
+  ICCAD:
+    full_name: "IEEE/ACM International Conference on Computer-Aided Design"
+    domain: "eda_hardware"
+    open_review: false
+    default_accept_rate: 0.235
+    noise_ratio_v: 2.30
+    n_reviewers: 4.0
+  CHI:
+    full_name: "ACM CHI Conference on Human Factors in Computing Systems"
+    domain: "hci"
+    open_review: false
+    default_accept_rate: 0.255
+    noise_ratio_v: 2.60
+    n_reviewers: 4.0
+  CCS:
+    full_name: "ACM Conference on Computer and Communications Security"
+    domain: "security"
+    open_review: false
+    default_accept_rate: 0.190
+    noise_ratio_v: 2.20
+    n_reviewers: 4.5

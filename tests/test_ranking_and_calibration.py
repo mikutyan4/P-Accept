@@ -189,6 +189,24 @@ def test_positioning_tiers_and_report_gauge() -> None:
     assert classify_positioning(0.49, 0.26)["label"] == "Accept"
     assert classify_positioning(0.62, 0.26)["label"] == "Strong Accept"
 
+    # Forensic veto consistency guards: fatal flaw caps at Borderline Accept; major+weak caps at Accept
+    pos_fatal = classify_positioning(0.75, 0.23, fatal_flaw_severity="fatal", champion_strength="weak")
+    assert pos_fatal["label"] == "Borderline Accept" and pos_fatal["veto_capped"] is True
+    pos_major_weak = classify_positioning(0.62, 0.23, fatal_flaw_severity="major", champion_strength="weak")
+    assert pos_major_weak["label"] == "Accept" and pos_major_weak["veto_capped"] is True
+    pos_clean = classify_positioning(0.62, 0.23, fatal_flaw_severity="minor", champion_strength="strong_champion")
+    assert pos_clean["label"] == "Strong Accept" and pos_clean["veto_capped"] is False
+
+    # Short-format EDA venues (DAC / ASP-DAC) have explicit configs and cohort budget equalization
+    from p_accept.blind import RawPaper, compute_equalized_cohort_budget
+    from p_accept.cli import lookup_venue_params
+
+    pi_dac, v_dac, m_dac = lookup_venue_params("DAC", year=2026)
+    assert 0.22 <= pi_dac <= 0.24 and v_dac is not None and m_dac is not None
+    short_refs = [RawPaper(f"r{i}", f"Title {i}", "Abstract\n" + ("word " * 4500)) for i in range(5)]
+    eff_c, eff_m = compute_equalized_cohort_budget(short_refs, max_body_chars=70000, max_montages=3)
+    assert 20000 <= eff_c <= 35000 and eff_m == 3
+
     class _DummyRank:
         model = "codex:gpt-6.2-sol"
         k_refs = 10
@@ -267,7 +285,8 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
 
     # 1. Full venue name resolution prevents OpenAlex acronym collisions
     assert _lookup_venue_full_name("ISCA") == "International Symposium on Computer Architecture"
-    assert _lookup_venue_full_name("CHI") == "CHI"
+    assert _lookup_venue_full_name("DAC") == "ACM/IEEE Design Automation Conference"
+    assert _lookup_venue_full_name("MYCUSTOMCONF") == "MYCUSTOMCONF"
 
     # 2. Mock OpenAlex /sources (with workshop distractor), /works, and PDF downloads (1-page rejected, 5-page kept)
     import pymupdf

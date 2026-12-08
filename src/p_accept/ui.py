@@ -22,7 +22,13 @@ from typing import Any
 import numpy as np
 import yaml
 
-from p_accept.blind import RawPaper, blind_paper, blind_pdf_file, render_blind_page_montages
+from p_accept.blind import (
+    RawPaper,
+    blind_paper,
+    blind_pdf_file,
+    compute_equalized_cohort_budget,
+    render_blind_page_montages,
+)
 from p_accept.calibration import (
     DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
     PriorAdjustedCalibrator,
@@ -183,23 +189,34 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                 all_raw_items.append((False, r, Path(r.source_path) if r.source_path else None))
             _secrets.SystemRandom().shuffle(all_raw_items)
 
+            eff_max_chars, eff_max_montages = compute_equalized_cohort_budget(
+                refs, max_body_chars=70000, max_montages=3
+            )
             blind_by_pid: dict[str, str] = {}
             slot_by_pid: dict[str, int] = {}
             for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
-                bp = blind_paper(raw_p, f"Paper_{slot_idx:02d}", max_body_chars=70000, include_title=False, strict=True)
+                bp = blind_paper(
+                    raw_p, f"Paper_{slot_idx:02d}", max_body_chars=eff_max_chars, include_title=False, strict=True
+                )
                 blind_by_pid[raw_p.paper_id] = bp.blind_text
                 slot_by_pid[raw_p.paper_id] = slot_idx
 
             cand_blind_text = blind_by_pid[cand_raw.paper_id]
             ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
-            _append_log(job_id, f"All {1 + len(refs)} papers passed automated zero-leakage blinding audit.")
+            _append_log(
+                job_id,
+                f"All {1 + len(refs)} papers passed automated zero-leakage blinding audit "
+                f"(equalized budget: {eff_max_chars:,} chars, {eff_max_montages} montage(s)).",
+            )
 
             # Render blind-masked montages in opaque shuffled doc_01..doc_N directories
             imgs_by_pid: dict[str, list[str] | None] = {}
             for _, raw_p, src_p in all_raw_items:
                 slot_idx = slot_by_pid[raw_p.paper_id]
                 if use_vision and src_p is not None and src_p.suffix.lower() == ".pdf" and src_p.exists():
-                    m_paths = render_blind_page_montages(src_p, tmp_dir / f"doc_{slot_idx:02d}", max_montages=3)
+                    m_paths = render_blind_page_montages(
+                        src_p, tmp_dir / f"doc_{slot_idx:02d}", max_montages=eff_max_montages
+                    )
                     imgs_by_pid[raw_p.paper_id] = [str(mp) for mp in m_paths]
                 else:
                     imgs_by_pid[raw_p.paper_id] = None
@@ -325,6 +342,13 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     k_refs=len(refs),
                     perm_std_overall=perm_std,
                 )
+
+            cal_pred["positioning"] = classify_positioning(
+                cal_pred["p_accept"],
+                pi_v,
+                fatal_flaw_severity=primary_dossier.dossier.get("fatal_flaw_severity"),
+                champion_strength=primary_dossier.dossier.get("champion_strength"),
+            )
 
             report_md = format_report_markdown(
                 cand_path.name,

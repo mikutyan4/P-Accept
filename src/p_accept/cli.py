@@ -14,12 +14,20 @@ from typing import Any
 import numpy as np
 import yaml
 
-from p_accept.blind import RawPaper, blind_paper, blind_pdf_file, create_sealed_pool, render_blind_page_montages
+from p_accept.blind import (
+    RawPaper,
+    blind_paper,
+    blind_pdf_file,
+    compute_equalized_cohort_budget,
+    create_sealed_pool,
+    render_blind_page_montages,
+)
 from p_accept.calibration import (
     DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
     FEATURE_COLUMNS,
     FEATURE_COLUMNS_V2,
     PriorAdjustedCalibrator,
+    classify_positioning,
     predict_fused_with_ci,
 )
 from p_accept.dossier import TechnicalDossier, extract_dossier
@@ -305,10 +313,21 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     if use_vision and cand_path.suffix.lower() != ".pdf":
         use_vision = False
 
+    # Equalize cohort text & montage budgets to the reference venue's actual page format
+    # (prevents e.g. a 13-page draft from overwhelming 6-page DAC/ASP-DAC peers by 2x length & 3x figures!)
+    eff_max_chars, eff_max_montages = compute_equalized_cohort_budget(
+        refs, max_body_chars=max_chars, max_montages=3
+    )
+    if eff_max_chars < max_chars or eff_max_montages < 3:
+        print(
+            f"[0.5/4] Equalized cohort budget to {eff_max_chars:,} chars & {eff_max_montages} montage(s) "
+            f"to match {args.venue} reference page format."
+        )
+
     blind_by_pid: dict[str, str] = {}
     slot_by_pid: dict[str, int] = {}
     for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
-        bp = blind_paper(raw_p, f"Paper_{slot_idx:02d}", max_body_chars=max_chars, include_title=False, strict=True)
+        bp = blind_paper(raw_p, f"Paper_{slot_idx:02d}", max_body_chars=eff_max_chars, include_title=False, strict=True)
         blind_by_pid[raw_p.paper_id] = bp.blind_text
         slot_by_pid[raw_p.paper_id] = slot_idx
 
@@ -330,7 +349,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         for _, raw_p, src_p in all_raw_items:
             slot_idx = slot_by_pid[raw_p.paper_id]
             if use_vision and src_p is not None and src_p.suffix.lower() == ".pdf" and src_p.exists():
-                m_paths = render_blind_page_montages(src_p, Path(mdir) / f"doc_{slot_idx:02d}", max_montages=3)
+                m_paths = render_blind_page_montages(
+                    src_p, Path(mdir) / f"doc_{slot_idx:02d}", max_montages=eff_max_montages
+                )
                 imgs_by_pid[raw_p.paper_id] = [str(mp) for mp in m_paths]
             else:
                 imgs_by_pid[raw_p.paper_id] = None
@@ -439,6 +460,14 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             perm_std_overall=perm_std,
             seed=args.seed,
         )
+
+    # Apply Stage A forensic veto consistency guard to positioning tier
+    cal_pred["positioning"] = classify_positioning(
+        cal_pred["p_accept"],
+        pi_v,
+        fatal_flaw_severity=primary_dossier.dossier.get("fatal_flaw_severity"),
+        champion_strength=primary_dossier.dossier.get("champion_strength"),
+    )
 
     report_md = format_report_markdown(
         cand_path.name,
