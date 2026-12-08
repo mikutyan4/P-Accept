@@ -37,7 +37,7 @@ AUDIT_PATTERNS: dict[str, re.Pattern[str]] = {
         r")\b"
     ),
     "venue_acronym": re.compile(
-        r"\b(?:ICLR|NeurIPS|NIPS|ICML|ISCA|ASPLOS|MICRO|HPCA|CVPR|ECCV|ICCV|ACL|EMNLP|OSDI|SOSP|SIGMOD|VLDB|DAC|ISSCC)\b"
+        r"\b(?:ICLR|NeurIPS|NIPS|ICML|ISCA|ASPLOS|MICRO|HPCA|CVPR|ECCV|ICCV|ACL|EMNLP|OSDI|SOSP|SIGMOD|VLDB|DAC|ISSCC|ICCAD|DATE|CHI|CCS|AAAI|IJCAI|KDD|SIGGRAPH|USENIX|NDSS)\b"
     ),
     "publisher_copyright": re.compile(
         r"(?i)(?:"
@@ -785,7 +785,7 @@ def render_blind_page_montages(
             gx = (idx % cols) * sw
             gy = (idx // cols) * sh
             grid.paste(r_im, (gx, gy))
-        out_p = out / f"{pdf_p.stem}_m{len(montages) + 1}.jpg"
+        out_p = out / f"page_m{len(montages) + 1}.jpg"
         grid.save(out_p, format="JPEG", quality=82)
         montages.append(out_p)
     return montages

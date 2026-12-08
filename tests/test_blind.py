@@ -126,6 +126,8 @@ def test_render_blind_page_montages_skips_page0_and_masks_terminal_sections(tmp_
     montages = render_blind_page_montages(pdf_path, tmp_path / "montages", max_montages=2)
     assert len(montages) == 1
     assert montages[0].exists()
+    # Montage filename must be completely opaque (never embed source PDF filename!)
+    assert montages[0].name == "page_m1.jpg"
     arr = np.asarray(Image.open(montages[0]).convert("L"))
     # 2 interior pages pack into a 1x2 horizontal strip: left is Page 1, right is Page 2
     _, w = arr.shape
@@ -137,6 +139,50 @@ def test_render_blind_page_montages_skips_page0_and_masks_terminal_sections(tmp_
     assert float(q1[int(q1.shape[0] * 0.35) : int(q1.shape[0] * 0.65), int(q1.shape[1] * 0.35) : int(q1.shape[1] * 0.65)].mean()) < 100.0
     # Page 2 bottom half (below "References") masked white
     assert float(q2[int(q2.shape[0] * 0.58) :, :].mean()) > 245.0
+
+
+def test_stage_a_zero_candidate_header_and_filename_leak(tmp_path: Path) -> None:
+    from p_accept.dossier import extract_dossier
+    from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse
+
+    seen_prompts: list[str] = []
+
+    class _CaptureEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "mock-blind"
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            seen_prompts.append(user_prompt)
+            return EvalResponse(
+                model="mock-blind",
+                provider="mock",
+                raw_text="{}",
+                parsed={"research_area": "eda", "fatal_flaw_severity": "minor", "champion_strength": "solid"},
+            )
+
+    ev = _CaptureEval()
+    # 1. Both # [Candidate] and # [Ref_01] headers MUST be neutralized to # [Manuscript]
+    extract_dossier("p_cand", "# [Candidate]\n\n## Abstract\nMethod A.", ev, prompt_version="v3_full_veto")
+    extract_dossier("p_ref", "# [Ref_01]\n\n## Abstract\nMethod B.", ev, prompt_version="v3_full_veto")
+    assert len(seen_prompts) == 2
+    for pr in seen_prompts:
+        assert "# [Manuscript]" in pr
+        assert "[Candidate]" not in pr
+        assert "[Ref_01]" not in pr
+
+    # 2. Role-revealing image directory names (cand/ or ref_01/) MUST be rejected
+    bad_img = tmp_path / "cand" / "page_m1.jpg"
+    bad_img.parent.mkdir(parents=True, exist_ok=True)
+    bad_img.write_bytes(b"fake")
+    with pytest.raises(ValueError, match="role-revealing image path"):
+        extract_dossier("p_cand2", "# [Paper_01]\n\nBody.", ev, prompt_version="v3_full_veto", image_paths=[bad_img])
+
+    # 3. Neutral image directory names (doc_03/page_m1.jpg) pass cleanly
+    good_img = tmp_path / "doc_03" / "page_m1.jpg"
+    good_img.parent.mkdir(parents=True, exist_ok=True)
+    good_img.write_bytes(b"fake")
+    td = extract_dossier("p_ok", "# [Paper_03]\n\nBody.", ev, prompt_version="v3_full_veto", image_paths=[good_img])
+    assert td.dossier["research_area"] == "eda"
 
 
 @pytest.mark.skipif(not BEST_PAPERS_JSON.exists(), reason="Architecture best-paper manifest unavailable")

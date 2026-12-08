@@ -169,10 +169,17 @@ def extract_dossier(
 ) -> TechnicalDossier:
     """Extract (or load from checkpoint) a Stage A Forensic Technical Dossier for one blind paper."""
     neutral_text = blind_text
-    if neutral_text.startswith("# [Paper_"):
+    if neutral_text.startswith("# ["):
         first_nl = neutral_text.find("\n")
         if first_nl != -1:
             neutral_text = "# [Manuscript]" + neutral_text[first_nl:]
+    if neutral_text.startswith("# [Candidate") or neutral_text.startswith("# [Ref_"):
+        raise ValueError("Blinding violation: role-revealing header reached Stage A dossier extraction.")
+    if image_paths:
+        for ip in image_paths:
+            parts_l = [pt.lower() for pt in Path(ip).parts[-2:]]
+            if any(pt in ("cand", "candidate") or pt.startswith("ref_") for pt in parts_l):
+                raise ValueError(f"Blinding violation: role-revealing image path reached Stage A: {ip}")
 
     use_vision = bool(image_paths)
     cache_key = CheckpointStore.make_key(

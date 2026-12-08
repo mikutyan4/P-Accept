@@ -291,14 +291,30 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         )
         return 1
 
-    # Strict blind sanitization & audit for every paper
-    cand_blind = blind_paper(cand, "Candidate", max_body_chars=max_chars, include_title=False, strict=True)
-    ref_blinds = [
-        blind_paper(r, f"Ref_{i:02d}", max_body_chars=max_chars, include_title=False, strict=True)
-        for i, r in enumerate(refs, start=1)
-    ]
-    ref_blind_texts = [rb.blind_text for rb in ref_blinds]
-    ref_blind_map = {r.paper_id: rb.blind_text for r, rb in zip(refs, ref_blinds)}
+    # Strict blind sanitization & audit using cryptographically shuffled neutral Paper_01..Paper_N IDs
+    # (NEVER expose "Candidate" vs "Ref_01" in blind headers or montage directory names!)
+    import secrets as _secrets
+
+    all_raw_items: list[tuple[bool, RawPaper, Path | None]] = [(True, cand, cand_path)]
+    for r in refs:
+        all_raw_items.append((False, r, Path(r.source_path) if r.source_path else None))
+    _rng_blind = _secrets.SystemRandom()
+    _rng_blind.shuffle(all_raw_items)
+
+    # Enforce strict modality symmetry: only attach vision montages if candidate is a PDF
+    if use_vision and cand_path.suffix.lower() != ".pdf":
+        use_vision = False
+
+    blind_by_pid: dict[str, str] = {}
+    slot_by_pid: dict[str, int] = {}
+    for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
+        bp = blind_paper(raw_p, f"Paper_{slot_idx:02d}", max_body_chars=max_chars, include_title=False, strict=True)
+        blind_by_pid[raw_p.paper_id] = bp.blind_text
+        slot_by_pid[raw_p.paper_id] = slot_idx
+
+    cand_blind_text = blind_by_pid[cand.paper_id]
+    ref_blind_texts = [blind_by_pid[r.paper_id] for r in refs]
+    ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
 
     ckpt = CheckpointStore(args.checkpoint) if args.checkpoint else None
     models_to_run = [args.model]
@@ -310,20 +326,17 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         f"pipeline={'v2.5' if use_pairwise else ('v2' if use_v2 else 'v1')}, vision={use_vision}, workers={workers})..."
     )
     with tempfile.TemporaryDirectory(prefix="p_accept_montages_") as mdir:
-        cand_imgs = (
-            render_blind_page_montages(cand_path, Path(mdir) / "cand", max_montages=3)
-            if (use_vision and cand_path.suffix.lower() == ".pdf")
-            else None
-        )
-        ref_imgs_list: list[list[str] | None] = []
-        for idx, r in enumerate(refs, start=1):
-            r_path = Path(r.source_path) if r.source_path else None
-            r_imgs = (
-                render_blind_page_montages(r_path, Path(mdir) / f"ref_{idx:02d}", max_montages=3)
-                if (use_vision and r_path is not None and r_path.suffix.lower() == ".pdf" and r_path.exists())
-                else None
-            )
-            ref_imgs_list.append(r_imgs)
+        imgs_by_pid: dict[str, list[str] | None] = {}
+        for _, raw_p, src_p in all_raw_items:
+            slot_idx = slot_by_pid[raw_p.paper_id]
+            if use_vision and src_p is not None and src_p.suffix.lower() == ".pdf" and src_p.exists():
+                m_paths = render_blind_page_montages(src_p, Path(mdir) / f"doc_{slot_idx:02d}", max_montages=3)
+                imgs_by_pid[raw_p.paper_id] = [str(mp) for mp in m_paths]
+            else:
+                imgs_by_pid[raw_p.paper_id] = None
+
+        cand_imgs = imgs_by_pid[cand.paper_id]
+        ref_imgs_list = [imgs_by_pid[r.paper_id] for r in refs]
 
         print(f"[2/4] Running Stage B blind multi-permutation ranking (K={len(refs)}, M={args.permutations})...")
         per_model_results: list[tuple[str, TechnicalDossier, Any]] = []
@@ -331,7 +344,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             c_dos, r_res = _run_single_model_stages(
                 m_spec,
                 cand,
-                cand_blind.blind_text,
+                cand_blind_text,
                 cand_imgs,
                 refs,
                 ref_blind_texts,
@@ -354,7 +367,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         primary_eval = create_evaluator(args.model)
         pairwise_res = run_direct_pairwise_verification(
             cand.paper_id,
-            cand_blind.blind_text,
+            cand_blind_text,
             anchors,
             primary_eval,
             seed=args.seed,
