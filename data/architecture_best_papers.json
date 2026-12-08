@@ -1,0 +1,278 @@
+{
+  "generated_note": "Set P_ACCEPT_ARCH_LIB to your local proceedings PDF root to resolve rel_path.",
+  "venues": {
+    "ISCA_2024": {
+      "conference": "ISCA",
+      "year": 2024,
+      "total_indexed": 98,
+      "verified_pdfs": 98,
+      "award_papers": [
+        {
+          "id": "ISCA-2024-007",
+          "title": "Constable: Improving Performance and Power Efficiency by Safely Eliminating Load Instruction Execution",
+          "award": "best_paper",
+          "rel_path": "ISCA/2024/265800a088.pdf",
+          "size_bytes": 1087271
+        }
+      ],
+      "index_rel_path": "_index/ISCA_2024.json"
+    },
+    "ISCA_2025": {
+      "conference": "ISCA",
+      "year": 2025,
+      "total_indexed": 135,
+      "verified_pdfs": 135,
+      "award_papers": [
+        {
+          "id": "ISCA-2025-092",
+          "title": "Precise exceptions in relaxed architectures Ben Simner University of Cambridge Cambridge, United Kingdom",
+          "award": "best_paper",
+          "rel_path": "ISCA/2025/split_papers/Precise_exceptions_in_relaxed_architectures_Ben_Simner.pdf",
+          "size_bytes": 794652
+        },
+        {
+          "id": "ISCA-2025-053",
+          "title": "H2-LLM: Hardware-Dataflow Co-Exploration for Heterogeneous Hybrid-Bonding-based Low-Batch LLM Inference",
+          "award": "best_paper",
+          "rel_path": "ISCA/2025/split_papers/H2-LLM_Hardware-Dataflow_Co-Exploration_for_Heterogeneous_Hybrid-Bonding-based_Low-Batch_LLM_Inference.pdf",
+          "size_bytes": 1381584
+        }
+      ],
+      "index_rel_path": "_index/ISCA_2025.json"
+    },
+    "ISCA_2026": {
+      "conference": "ISCA",
+      "year": 2026,
+      "total_indexed": 172,
+      "verified_pdfs": 172,
+      "award_papers": [
+        {
+          "id": "ISCA-2026-005",
+          "title": "Patterns Behind Chaos: Forecasting Data Movement for Efficient Large-Scale MoE LLM Inference",
+          "award": "best_paper",
+          "rel_path": "ISCA/2026/publisher_copies/506501a068.pdf",
+          "size_bytes": 4781072
+        },
+        {
+          "id": "ISCA-2026-004",
+          "title": "Cerberus: Cross-Layer ECC Co-Design for Robust and Efficient Memory Protection",
+          "award": "best_paper",
+          "rel_path": "ISCA/2026/publisher_copies/506501a052.pdf",
+          "size_bytes": 1538130
+        }
+      ],
+      "index_rel_path": "_index/ISCA_2026.json"
+    },
+    "ASPLOS_2024": {
+      "conference": "ASPLOS",
+      "year": 2024,
+      "total_indexed": 168,
+      "verified_pdfs": 168,
+      "award_papers": [
+        {
+          "id": "ASPLOS-2024-106",
+          "title": "Centauri: Enabling Efficient Scheduling for Communication-Computation Overlap in Large Model Training via Communication Partitioning",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v3_016_Centauri_ Enabling Efficient Scheduling for Communication-Computation Overlap in Large Model Trainin.pdf",
+          "size_bytes": 5446032
+        },
+        {
+          "id": "ASPLOS-2024-048",
+          "title": "GIANTSAN: Efficient Memory Sanitization with Segment Folding",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v2_024_GIANTSAN_ Efficient Memory Sanitization with Segment Folding.pdf",
+          "size_bytes": 1995775
+        },
+        {
+          "id": "ASPLOS-2024-002",
+          "title": "Automatic Generation of Vectorizing Compilers for Customizable Digital Signal Processors",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v1_002_Automatic Generation of Vectorizing Compilers for Customizable Digital Signal Processors.pdf",
+          "size_bytes": 1323846
+        },
+        {
+          "id": "ASPLOS-2024-109",
+          "title": "CSSTs: A Dynamic Data Structure for Partial Orders in Concurrent Execution Analysis",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v3_019_CSSTs_ A Dynamic Data Structure for Partial Orders in Concurrent Execution Analysis.pdf",
+          "size_bytes": 4255962
+        },
+        {
+          "id": "ASPLOS-2024-070",
+          "title": "PDIP: Priority Directed Instruction Prefetching",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v2_046_PDIP_ Priority Directed Instruction Prefetching.pdf",
+          "size_bytes": 1465668
+        },
+        {
+          "id": "ASPLOS-2024-014",
+          "title": "ngAP: Non-blocking Large-scale Automata Processing on GPUs",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2024/split_papers/v1_014_ngAP_ Non-blocking Large-scale Automata Processing on GPUs.pdf",
+          "size_bytes": 2022906
+        }
+      ],
+      "index_rel_path": "_index/ASPLOS_2024.json"
+    },
+    "ASPLOS_2025": {
+      "conference": "ASPLOS",
+      "year": 2025,
+      "total_indexed": 177,
+      "verified_pdfs": 177,
+      "award_papers": [
+        {
+          "id": "ASPLOS-2025-087",
+          "title": "CXLfork: Fast Remote Fork over CXL Fabrics",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v2_015_CXLfork_ Fast Remote Fork over CXL Fabrics.pdf",
+          "size_bytes": 1857727
+        },
+        {
+          "id": "ASPLOS-2025-095",
+          "title": "Extended User Interrupts (xUI): Fast and Flexible Notification without Polling",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v2_023_Extended User Interrupts (xUI)_ Fast and Flexible Notification without Polling.pdf",
+          "size_bytes": 1813158
+        },
+        {
+          "id": "ASPLOS-2025-038",
+          "title": "H-HOUDINI: Scalable Invariant Learning",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v1_038_H-HOUDINI_ Scalable Invariant Learning.pdf",
+          "size_bytes": 1459878
+        },
+        {
+          "id": "ASPLOS-2025-042",
+          "title": "METASAPIENS: Real-Time Neural Rendering with Efficiency-Aware Pruning and Accelerated Foveated Rendering",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v1_042_METASAPIENS_ Real-Time Neural Rendering with Efficiency-Aware Pruning and Accelerated Foveated Rende.pdf",
+          "size_bytes": 10543092
+        },
+        {
+          "id": "ASPLOS-2025-118",
+          "title": "Orion: A Fully Homomorphic Encryption Framework for Deep Learning",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v2_046_Orion_ A Fully Homomorphic Encryption Framework for Deep Learning.pdf",
+          "size_bytes": 3704369
+        },
+        {
+          "id": "ASPLOS-2025-064",
+          "title": "SmoothE: Differentiable E-Graph Extraction",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2025/split_papers/v1_064_SmoothE_ Differentiable E-Graph Extraction.pdf",
+          "size_bytes": 2562681
+        }
+      ],
+      "index_rel_path": "_index/ASPLOS_2025.json"
+    },
+    "ASPLOS_2026": {
+      "conference": "ASPLOS",
+      "year": 2026,
+      "total_indexed": 155,
+      "verified_pdfs": 155,
+      "award_papers": [
+        {
+          "id": "ASPLOS-2026-067",
+          "title": "Finding Reusable Instructions via E-Graph Anti-Unification",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2026/split_papers/v2_047_Finding Reusable Instructions via E-Graph Anti-Unification.pdf",
+          "size_bytes": 2207034
+        },
+        {
+          "id": "ASPLOS-2026-107",
+          "title": "PF-LLM: Large Luanguage Muodel Hinted Hardware Purefuetching",
+          "award": "best_paper",
+          "rel_path": "ASPLOS/2026/split_papers/v2_087_PF-LLM_ Large Luanguage Muodel Hinted Hardware Purefuetching.pdf",
+          "size_bytes": 3769548
+        }
+      ],
+      "index_rel_path": "_index/ASPLOS_2026.json"
+    },
+    "MICRO_2024": {
+      "conference": "MICRO",
+      "year": 2024,
+      "total_indexed": 112,
+      "verified_pdfs": 112,
+      "award_papers": [
+        {
+          "id": "MICRO-2024-005",
+          "title": "Fusion-3D: Integrated Acceleration for Instant 3D Reconstruction and Real-Time Rendering",
+          "award": "best_paper",
+          "rel_path": "MICRO/2024/Fusion-3D_Integrated_Acceleration_for_Instant_3D_Reconstruction_and_Real-Time_Rendering.pdf",
+          "size_bytes": 2341384
+        }
+      ],
+      "index_rel_path": "_index/MICRO_2024.json"
+    },
+    "MICRO_2025": {
+      "conference": "MICRO",
+      "year": 2025,
+      "total_indexed": 123,
+      "verified_pdfs": 123,
+      "award_papers": [
+        {
+          "id": "MICRO-2025-058",
+          "title": "LLM.265_Video_Codecs_are_Secretly_Tensor_Codecs",
+          "award": "best_paper",
+          "rel_path": "MICRO/2025/split_papers/LLM.265_Video_Codecs_are_Secretly_Tensor_Codecs.pdf",
+          "size_bytes": 3921026
+        },
+        {
+          "id": "MICRO-2025-044",
+          "title": "Flexing_RISC-V_Instruction_Subset_Processors_to_Extreme_Edge_Alireza_Raisiardali_Pragmatic_Semiconductor_Cambridge,_Unit",
+          "award": "best_paper",
+          "rel_path": "MICRO/2025/split_papers/Flexing_RISC-V_Instruction_Subset_Processors_to_Extreme_Edge_Alireza_Raisiardali_Pragmatic_Semiconductor_Cambridge,_Unit.pdf",
+          "size_bytes": 1938799
+        }
+      ],
+      "index_rel_path": "_index/MICRO_2025.json"
+    },
+    "HPCA_2025": {
+      "conference": "HPCA",
+      "year": 2025,
+      "total_indexed": 133,
+      "verified_pdfs": 133,
+      "award_papers": [
+        {
+          "id": "HPCA-2025-094",
+          "title": "DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency",
+          "award": "best_paper",
+          "rel_path": "HPCA/2025/064700b348.pdf",
+          "size_bytes": 762748
+        },
+        {
+          "id": "HPCA-2025-046",
+          "title": "UniNDP: A Unified Compilation and Simulation Tool for Near DRAM Processing Architectures",
+          "award": "honorable_mention",
+          "rel_path": "HPCA/2025/064700a624.pdf",
+          "size_bytes": 1641264
+        },
+        {
+          "id": "HPCA-2025-090",
+          "title": "CORDOBA: Carbon-Efficient Optimization Framework for Computing Systems",
+          "award": "honorable_mention",
+          "rel_path": "HPCA/2025/064700b289.pdf",
+          "size_bytes": 7773171
+        }
+      ],
+      "index_rel_path": "_index/HPCA_2025.json"
+    },
+    "HPCA_2026": {
+      "conference": "HPCA",
+      "year": 2026,
+      "total_indexed": 122,
+      "verified_pdfs": 122,
+      "award_papers": [
+        {
+          "id": "HPCA-2026-119",
+          "title": "RPU   A Reasoning Processing Unit",
+          "award": "best_paper",
+          "rel_path": "HPCA/2026/1041084_RPU - A Reasoning Processing Unit.pdf",
+          "size_bytes": 15718872
+        }
+      ],
+      "index_rel_path": "_index/HPCA_2026.json"
+    }
+  },
+  "library_root_env": "P_ACCEPT_ARCH_LIB"
+}

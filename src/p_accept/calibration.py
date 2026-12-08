@@ -1,0 +1,727 @@
+"""Bayesian prior-odds statistical calibration and evaluation metrics for P-Accept.
+
+Maps peer-anchored comparative ranking features (rank percentiles across 5 dimensions,
+Plackett-Luce margin, relative score z-score) to a calibrated acceptance probability
+P(Accept | x; pi_v) that transfers zero-shot across venues via prior-odds adjustment.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from scipy import optimize, stats
+from scipy.special import expit, logit
+from sklearn.isotonic import IsotonicRegression
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+
+FEATURE_COLUMNS: tuple[str, ...] = (
+    "r_overall",
+    "r_novelty",
+    "r_methodology",
+    "r_experiments",
+    "r_clarity",
+    "pl_margin",
+    "rel_score_z",
+)
+
+FEATURE_COLUMNS_V2: tuple[str, ...] = (
+    "r_overall",
+    "r_novelty",
+    "r_methodology",
+    "r_experiments",
+    "r_veto_resistance",
+    "r_min_core",
+    "pl_margin",
+    "rel_score_z",
+    "champion_delta",
+)
+
+FEATURE_COLUMNS_V25: tuple[str, ...] = (
+    "r_overall",
+    "r_novelty",
+    "r_methodology",
+    "r_experiments",
+    "r_veto_resistance",
+    "r_min_core",
+    "pl_margin",
+    "rel_score_z",
+    "champion_delta",
+    "pw_win_rate",
+    "pw_margin_mean",
+)
+
+
+POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
+    {
+        "key": "reject",
+        "label": "Reject",
+        "short": "Reject",
+        "zh": "拒稿风险高",
+        "min_llr": float("-inf"),
+        "color": "#c0392b",
+        "summary": "Substantially below prior-year accepted peers; major technical or empirical rework is recommended before submission.",
+    },
+    {
+        "key": "borderline_reject",
+        "label": "Borderline Reject",
+        "short": "Borderline Rej.",
+        "zh": "边缘拒稿",
+        "min_llr": -0.55,
+        "color": "#d97706",
+        "summary": "Below the typical accepted-peer bar; targeted experiments or stronger technical justification are needed to cross the cutoff.",
+    },
+    {
+        "key": "borderline_accept",
+        "label": "Borderline Accept",
+        "short": "Borderline Acc.",
+        "zh": "边缘录用",
+        "min_llr": -0.05,
+        "color": "#2563eb",
+        "summary": "Right around the venue cutoff; outcome will depend heavily on reviewer assignment and rebuttal execution.",
+    },
+    {
+        "key": "accept",
+        "label": "Accept",
+        "short": "Accept",
+        "zh": "建议录用",
+        "min_llr": 0.45,
+        "color": "#0d9488",
+        "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
+    },
+    {
+        "key": "strong_accept",
+        "label": "Strong Accept",
+        "short": "Strong Accept",
+        "zh": "强烈推荐录用",
+        "min_llr": 1.00,
+        "color": "#15803d",
+        "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
+    },
+)
+
+
+def classify_positioning(p_accept: float, venue_accept_rate: float) -> dict[str, Any]:
+    """Map (P(Accept), venue_accept_rate) to a 5-tier positioning band via Bayesian log-odds lift."""
+    p = float(np.clip(p_accept, 1e-4, 1.0 - 1e-4))
+    pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
+    llr = float(logit(p) - logit(pi_v))
+    lift = float(p / pi_v)
+    odds_ratio = float((p / (1.0 - p)) / (pi_v / (1.0 - pi_v)))
+
+    tier = POSITIONING_TIERS[0]
+    tier_idx = 0
+    for idx, t in enumerate(POSITIONING_TIERS):
+        if llr >= t["min_llr"]:
+            tier = t
+            tier_idx = idx
+
+    # Venue-specific probability cutoffs for transparent reporting
+    cutoffs = {
+        t["key"]: float(expit(logit(pi_v) + t["min_llr"])) if np.isfinite(t["min_llr"]) else 0.0
+        for t in POSITIONING_TIERS
+    }
+    return {
+        "tier_key": tier["key"],
+        "tier_index": tier_idx,  # 0 (Reject) .. 4 (Strong Accept)
+        "label": tier["label"],
+        "short_label": tier["short"],
+        "label_zh": tier["zh"],
+        "color": tier["color"],
+        "summary": tier["summary"],
+        "llr_vs_prior": round(llr, 4),
+        "lift_vs_prior": round(lift, 3),
+        "odds_ratio_vs_prior": round(odds_ratio, 3),
+        "venue_cutoffs": cutoffs,
+    }
+
+
+def clip_prob(p: np.ndarray | float, eps: float = 1e-5) -> np.ndarray:
+    return np.clip(np.asarray(p, dtype=float), eps, 1.0 - eps)
+
+
+def expected_calibration_error(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 10,
+) -> float:
+    """Compute 10-bin Expected Calibration Error (ECE)."""
+    y_true = np.asarray(y_true, dtype=float)
+    y_prob = np.asarray(y_prob, dtype=float)
+    bins = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y_true)
+    if n == 0:
+        return 0.0
+    for i in range(n_bins):
+        lo, hi = bins[i], bins[i + 1]
+        if i == n_bins - 1:
+            mask = (y_prob >= lo) & (y_prob <= hi)
+        else:
+            mask = (y_prob >= lo) & (y_prob < hi)
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            acc = float(np.mean(y_true[mask]))
+            conf = float(np.mean(y_prob[mask]))
+            ece += (cnt / n) * abs(acc - conf)
+    return float(ece)
+
+
+def reliability_curve(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 10,
+    strategy: str = "uniform",
+) -> dict[str, list[float]]:
+    """Return reliability diagram bin statistics."""
+    y_true = np.asarray(y_true, dtype=float)
+    y_prob = np.asarray(y_prob, dtype=float)
+    if strategy == "quantile":
+        edges = np.unique(np.quantile(y_prob, np.linspace(0.0, 1.0, n_bins + 1)))
+    else:
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+
+    bin_confs, bin_accs, bin_counts = [], [], []
+    for i in range(len(edges) - 1):
+        lo, hi = edges[i], edges[i + 1]
+        mask = (y_prob >= lo) & (y_prob <= hi if i == len(edges) - 2 else y_prob < hi)
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            bin_confs.append(float(np.mean(y_prob[mask])))
+            bin_accs.append(float(np.mean(y_true[mask])))
+            bin_counts.append(cnt)
+    return {"mean_pred": bin_confs, "empirical_rate": bin_accs, "counts": bin_counts}
+
+
+def bootstrap_ci(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    metric_fn: Any,
+    n_boot: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Compute point estimate and bootstrap (1-alpha) confidence interval."""
+    rng = np.random.default_rng(seed)
+    y_true = np.asarray(y_true)
+    y_score = np.asarray(y_score)
+    point = float(metric_fn(y_true, y_score))
+    vals: list[float] = []
+    n = len(y_true)
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        yt = y_true[idx]
+        if len(np.unique(yt)) < 2:
+            continue
+        try:
+            vals.append(float(metric_fn(yt, y_score[idx])))
+        except Exception:
+            continue
+    if not vals:
+        return point, point, point
+    lo = float(np.quantile(vals, alpha / 2.0))
+    hi = float(np.quantile(vals, 1.0 - alpha / 2.0))
+    return point, lo, hi
+
+
+def evaluate_predictions(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    *,
+    ratings: np.ndarray | None = None,
+    true_venue_rate: float | None = None,
+    n_boot: int = 2000,
+) -> dict[str, Any]:
+    """Compute comprehensive discrimination & calibration metrics with bootstrap CIs."""
+    yt = np.asarray(y_true, dtype=int)
+    yp = clip_prob(y_prob)
+
+    auc_pt, auc_lo, auc_hi = bootstrap_ci(yt, yp, roc_auc_score, n_boot=n_boot)
+    prauc_pt, prauc_lo, prauc_hi = bootstrap_ci(yt, yp, average_precision_score, n_boot=n_boot)
+    brier_pt, brier_lo, brier_hi = bootstrap_ci(yt, yp, brier_score_loss, n_boot=n_boot)
+    ece_pt, ece_lo, ece_hi = bootstrap_ci(yt, yp, expected_calibration_error, n_boot=n_boot)
+    ll = float(log_loss(yt, yp))
+
+    # Distribution alignment metrics
+    emp_rate = float(np.mean(yt))
+    pred_rate = float(np.mean(yp))
+    ref_rate = float(true_venue_rate) if true_venue_rate is not None else emp_rate
+
+    # Compare predicted probability distribution vs empirical binary/reference distribution
+    ks_stat, ks_p = stats.ks_2samp(yp[yt == 1], yp[yt == 0]) if (np.any(yt == 1) and np.any(yt == 0)) else (0.0, 1.0)
+    w1_accept_vs_reject = (
+        float(stats.wasserstein_distance(yp[yt == 1], yp[yt == 0]))
+        if (np.any(yt == 1) and np.any(yt == 0))
+        else 0.0
+    )
+
+    out: dict[str, Any] = {
+        "n": int(len(yt)),
+        "empirical_accept_rate": emp_rate,
+        "mean_pred_prob": pred_rate,
+        "rate_abs_error": abs(pred_rate - ref_rate),
+        "roc_auc": auc_pt,
+        "roc_auc_ci95": [auc_lo, auc_hi],
+        "pr_auc": prauc_pt,
+        "pr_auc_ci95": [prauc_lo, prauc_hi],
+        "brier": brier_pt,
+        "brier_ci95": [brier_lo, brier_hi],
+        "ece": ece_pt,
+        "ece_ci95": [ece_lo, ece_hi],
+        "log_loss": ll,
+        "ks_accept_vs_reject": float(ks_stat),
+        "ks_pvalue": float(ks_p),
+        "wasserstein_accept_vs_reject": w1_accept_vs_reject,
+        "reliability": reliability_curve(yt, yp, n_bins=10),
+    }
+
+    if ratings is not None:
+        r_arr = np.asarray(ratings, dtype=float)
+        valid = ~np.isnan(r_arr)
+        if np.sum(valid) >= 5:
+            rho, p_rho = stats.spearmanr(yp[valid], r_arr[valid])
+            out["spearman_rating"] = float(rho)
+            out["spearman_pvalue"] = float(p_rho)
+
+    return out
+
+
+@dataclass
+class PriorAdjustedCalibrator:
+    """OpenReview-calibrated Bayesian prior-odds acceptance probability model.
+
+    Model:
+        logit P(Y=1 | x; pi_v) = logit(pi_v) - logit(pi_train) + intercept + w^T ((x - mu) / sd)
+
+    Because the log-likelihood ratio is decoupled from the training prevalence pi_train,
+    transferring to ANY target venue with acceptance rate pi_v requires zero retraining.
+    """
+
+    feature_names: list[str]
+    feature_means: list[float]
+    feature_stds: list[float]
+    weights: list[float]
+    intercept: float
+    train_prevalence: float
+    c_reg: float = 1.0
+    temperature: float = 1.0
+    train_noise_ratio: float = 2.73
+    train_n_reviewers: float = 3.8
+    ai_noise_var: float = 0.80
+    boot_weights: list[list[float]] = field(default_factory=list)
+    boot_intercepts: list[float] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    @staticmethod
+    def _fit_monotone_logistic(
+        Xs: np.ndarray,
+        y: np.ndarray,
+        c_reg: float,
+        sample_weight: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, float]:
+        """Fit L2-regularized logistic regression with non-negative monotonic weights w >= 0."""
+        n, d = Xs.shape
+        l2 = 1.0 / max(c_reg, 1e-6)
+        sw = np.ones(n, dtype=float) if sample_weight is None else np.asarray(sample_weight, dtype=float)
+        sw = sw * (n / max(float(np.sum(sw)), 1e-12))
+
+        def loss_and_grad(params: np.ndarray) -> tuple[float, np.ndarray]:
+            w = params[:d]
+            b = params[d]
+            z = Xs @ w + b
+            # Numerically stable weighted logistic loss
+            ll = float(np.sum(sw * (np.logaddexp(0.0, z) - y * z)))
+            reg = 0.5 * l2 * float(np.sum(w * w))
+            p = expit(z)
+            diff = sw * (p - y)
+            grad_w = Xs.T @ diff + l2 * w
+            grad_b = float(np.sum(diff))
+            return float(ll + reg), np.append(grad_w, grad_b)
+
+        init = np.zeros(d + 1, dtype=float)
+        w_prev = float(np.sum(sw * y) / max(float(np.sum(sw)), 1e-12))
+        init[d] = float(logit(np.clip(w_prev, 1e-4, 1.0 - 1e-4)))
+        bounds = [(0.0, None)] * d + [(None, None)]
+        res = optimize.minimize(
+            loss_and_grad,
+            init,
+            method="L-BFGS-B",
+            jac=True,
+            bounds=bounds,
+            options={"maxiter": 500},
+        )
+        return res.x[:d], float(res.x[d])
+
+    @classmethod
+    def fit(
+        cls,
+        X: np.ndarray,
+        y: np.ndarray,
+        feature_names: list[str] | tuple[str, ...] = FEATURE_COLUMNS,
+        *,
+        sample_weight: np.ndarray | None = None,
+        c_grid: tuple[float, ...] = (0.02, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0),
+        n_boot: int = 200,
+        seed: int = 42,
+        train_noise_ratio: float = 2.73,
+        train_n_reviewers: float = 3.8,
+        metadata: dict[str, Any] | None = None,
+    ) -> "PriorAdjustedCalibrator":
+        """Fit monotonic (w >= 0) L2-regularized logistic calibration with CV-tuned regularization."""
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=int)
+        n = len(y)
+        sw = np.ones(n, dtype=float) if sample_weight is None else np.asarray(sample_weight, dtype=float)
+        sw_norm = sw / max(float(np.sum(sw)), 1e-12)
+        means = np.sum(X * sw_norm[:, None], axis=0)
+        stds = np.sqrt(np.sum(((X - means) ** 2) * sw_norm[:, None], axis=0))
+        stds = np.where(stds < 1e-6, 1.0, stds)
+        Xs = (X - means) / stds
+
+        train_prev = float(np.clip(np.sum(y * sw_norm), 1e-4, 1.0 - 1e-4))
+
+        # Select C by stratified 5-fold CV minimizing weighted log-loss
+        n_splits = min(5, int(np.sum(y == 1)), int(np.sum(y == 0)))
+        best_c = 0.5
+        if n_splits >= 2:
+            skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+            best_ll = float("inf")
+            for c_val in c_grid:
+                oof = np.zeros(n, dtype=float)
+                for tr, va in skf.split(Xs, y):
+                    w_cv, b_cv = cls._fit_monotone_logistic(Xs[tr], y[tr], c_val, sample_weight=sw[tr])
+                    oof[va] = expit(Xs[va] @ w_cv + b_cv)
+                ll = float(log_loss(y, clip_prob(oof), sample_weight=sw))
+                if ll < best_ll:
+                    best_ll = ll
+                    best_c = c_val
+
+        w_arr, b = cls._fit_monotone_logistic(Xs, y, best_c, sample_weight=sw)
+        w = w_arr.tolist()
+
+        # Bootstrap ensemble for epistemic CI propagation
+        rng = np.random.default_rng(seed)
+        boot_w: list[list[float]] = []
+        boot_b: list[float] = []
+        for _ in range(n_boot):
+            idx = rng.integers(0, n, size=n)
+            yb = y[idx]
+            if len(np.unique(yb)) < 2:
+                continue
+            wb, bb = cls._fit_monotone_logistic(Xs[idx], yb, best_c, sample_weight=sw[idx])
+            boot_w.append(wb.tolist())
+            boot_b.append(float(bb))
+
+        return cls(
+            feature_names=list(feature_names),
+            feature_means=means.tolist(),
+            feature_stds=stds.tolist(),
+            weights=w,
+            intercept=b,
+            train_prevalence=train_prev,
+            c_reg=best_c,
+            temperature=1.0,
+            train_noise_ratio=train_noise_ratio,
+            train_n_reviewers=train_n_reviewers,
+            boot_weights=boot_w,
+            boot_intercepts=boot_b,
+            metadata=metadata or {},
+        )
+
+    def venue_noise_gamma(
+        self,
+        venue_noise_ratio: float | None = None,
+        venue_n_reviewers: float | None = None,
+    ) -> float:
+        """Arbuzov et al. (2026) committee-noise slope multiplier relative to training venue."""
+        if venue_noise_ratio is None or venue_n_reviewers is None:
+            return 1.0
+        comm_tr = self.train_noise_ratio / max(self.train_n_reviewers, 1.0)
+        comm_va = float(venue_noise_ratio) / max(float(venue_n_reviewers), 1.0)
+        return float(np.sqrt((self.ai_noise_var + comm_tr) / (self.ai_noise_var + comm_va)))
+
+    def _standardize(self, X: np.ndarray) -> np.ndarray:
+        means = np.asarray(self.feature_means, dtype=float)
+        stds = np.asarray(self.feature_stds, dtype=float)
+        return (np.asarray(X, dtype=float) - means) / stds
+
+    def predict_log_likelihood_ratio(
+        self,
+        X: np.ndarray,
+        *,
+        venue_noise_ratio: float | None = None,
+        venue_n_reviewers: float | None = None,
+    ) -> np.ndarray:
+        """Compute estimated log-likelihood ratio log(p(x|Y=1)/p(x|Y=0)), optionally noise-adjusted."""
+        Xs = self._standardize(X)
+        w = np.asarray(self.weights, dtype=float)
+        raw_logit = (self.intercept + Xs @ w) / max(self.temperature, 1e-4)
+        llr = raw_logit - float(logit(self.train_prevalence))
+        gamma = self.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
+        return llr * gamma
+
+    def predict_proba(
+        self,
+        X: np.ndarray,
+        venue_accept_rate: float | None = None,
+        *,
+        venue_noise_ratio: float | None = None,
+        venue_n_reviewers: float | None = None,
+    ) -> np.ndarray:
+        """Predict calibrated P(Accept | x; pi_v, v_v, m_v) with prior-odds & venue-noise adjustment."""
+        pi_v = self.train_prevalence if venue_accept_rate is None else float(venue_accept_rate)
+        pi_v = float(np.clip(pi_v, 1e-4, 1.0 - 1e-4))
+        llr = self.predict_log_likelihood_ratio(
+            X, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
+        )
+        return expit(float(logit(pi_v)) + llr)
+
+    def predict_with_ci(
+        self,
+        feature_dict: dict[str, float],
+        *,
+        venue_accept_rate: float,
+        venue_noise_ratio: float | None = None,
+        venue_n_reviewers: float | None = None,
+        k_refs: int = 10,
+        perm_std_overall: float = 0.0,
+        alpha: float = 0.10,
+        n_mc: int = 1000,
+        seed: int = 42,
+    ) -> dict[str, float]:
+        """Predict calibrated P(Accept) and (1-alpha) CI propagating epistemic + finite-K + perm uncertainty."""
+        x = np.array([[float(feature_dict[f]) for f in self.feature_names]], dtype=float)
+        point = float(
+            self.predict_proba(
+                x,
+                venue_accept_rate=venue_accept_rate,
+                venue_noise_ratio=venue_noise_ratio,
+                venue_n_reviewers=venue_n_reviewers,
+            )[0]
+        )
+
+        rng = np.random.default_rng(seed)
+        pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
+        gamma = self.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
+        logit_pi_v = float(logit(pi_v))
+        logit_pi_tr = float(logit(self.train_prevalence))
+
+        # Finite-K sampling std for rank percentile r: sqrt(r*(1-r)/K)
+        r_ov = float(np.clip(feature_dict.get("r_overall", 0.5), 0.05, 0.95))
+        sigma_k = float(np.sqrt(r_ov * (1.0 - r_ov) / max(k_refs, 1)))
+        sigma_total_r = float(np.sqrt(sigma_k**2 + perm_std_overall**2))
+
+        samples: list[float] = []
+        n_boot = len(self.boot_weights)
+        means = np.asarray(self.feature_means, dtype=float)
+        stds = np.asarray(self.feature_stds, dtype=float)
+
+        for _ in range(n_mc):
+            x_mc = x[0].copy()
+            eps_r = rng.normal(0.0, sigma_total_r)
+            for idx, fname in enumerate(self.feature_names):
+                if fname.startswith("r_"):
+                    x_mc[idx] = float(np.clip(x_mc[idx] + eps_r, 0.0, 1.0))
+                elif fname in ("pl_margin", "rel_score_z"):
+                    x_mc[idx] += rng.normal(0.0, max(0.15, sigma_total_r))
+                elif fname in ("champion_delta", "veto_delta"):
+                    x_mc[idx] += rng.normal(0.0, 0.08)
+                elif fname == "pw_win_rate":
+                    x_mc[idx] = float(np.clip(x_mc[idx] + rng.normal(0.0, 0.12), 0.0, 1.0))
+                elif fname == "pw_margin_mean":
+                    x_mc[idx] += rng.normal(0.0, 0.35)
+
+            xs_mc = (x_mc - means) / stds
+            if n_boot > 0:
+                b_idx = int(rng.integers(0, n_boot))
+                w_b = np.asarray(self.boot_weights[b_idx], dtype=float)
+                int_b = float(self.boot_intercepts[b_idx])
+            else:
+                w_b = np.asarray(self.weights, dtype=float)
+                int_b = float(self.intercept)
+
+            llr_mc = ((int_b + float(xs_mc @ w_b)) / max(self.temperature, 1e-4) - logit_pi_tr) * gamma
+            p_mc = float(expit(logit_pi_v + llr_mc))
+            samples.append(p_mc)
+
+        lo = float(np.quantile(samples, alpha / 2.0))
+        hi = float(np.quantile(samples, 1.0 - alpha / 2.0))
+        return {
+            "p_accept": point,
+            "ci_low": lo,
+            "ci_high": hi,
+            "ci_level": 1.0 - alpha,
+            "venue_accept_rate": pi_v,
+            "venue_noise_gamma": gamma,
+            "positioning": classify_positioning(point, pi_v),
+        }
+
+    def save(self, path: str | Path) -> None:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> "PriorAdjustedCalibrator":
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls(**data)
+
+
+def predict_fused_with_ci(
+    listwise_cal: PriorAdjustedCalibrator,
+    pairwise_cal: PriorAdjustedCalibrator,
+    listwise_features: dict[str, float],
+    pairwise_features: dict[str, float],
+    *,
+    venue_accept_rate: float,
+    alpha_pw: float = 0.35,
+    venue_noise_ratio: float | None = None,
+    venue_n_reviewers: float | None = None,
+    k_refs: int = 10,
+    perm_std_overall: float = 0.0,
+    alpha: float = 0.10,
+    n_mc: int = 1000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Fuse listwise and direct-pairwise log-likelihood ratios with Arbuzov noise scaling and MC CI."""
+    alpha_pw = float(np.clip(alpha_pw, 0.0, 1.0))
+    pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
+    logit_pi_v = float(logit(pi_v))
+
+    x_lw = np.array([[float(listwise_features[f]) for f in listwise_cal.feature_names]], dtype=float)
+    x_pw = np.array([[float(pairwise_features[f]) for f in pairwise_cal.feature_names]], dtype=float)
+
+    llr_lw = float(
+        listwise_cal.predict_log_likelihood_ratio(
+            x_lw, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
+        )[0]
+    )
+    llr_pw = float(
+        pairwise_cal.predict_log_likelihood_ratio(
+            x_pw, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
+        )[0]
+    )
+    llr_fused = (1.0 - alpha_pw) * llr_lw + alpha_pw * llr_pw
+    point = float(expit(logit_pi_v + llr_fused))
+    p_lw = float(expit(logit_pi_v + llr_lw))
+    p_pw = float(expit(logit_pi_v + llr_pw))
+
+    gamma_lw = listwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
+    gamma_pw = pairwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
+    logit_tr_lw = float(logit(listwise_cal.train_prevalence))
+    logit_tr_pw = float(logit(pairwise_cal.train_prevalence))
+
+    r_ov = float(np.clip(listwise_features.get("r_overall", 0.5), 0.05, 0.95))
+    sigma_k = float(np.sqrt(r_ov * (1.0 - r_ov) / max(k_refs, 1)))
+    sigma_total_r = float(np.sqrt(sigma_k**2 + perm_std_overall**2))
+
+    rng = np.random.default_rng(seed)
+    means_lw = np.asarray(listwise_cal.feature_means, dtype=float)
+    stds_lw = np.asarray(listwise_cal.feature_stds, dtype=float)
+    means_pw = np.asarray(pairwise_cal.feature_means, dtype=float)
+    stds_pw = np.asarray(pairwise_cal.feature_stds, dtype=float)
+    nb_lw = len(listwise_cal.boot_weights)
+    nb_pw = len(pairwise_cal.boot_weights)
+
+    samples: list[float] = []
+    for _ in range(n_mc):
+        xl = x_lw[0].copy()
+        eps_r = rng.normal(0.0, sigma_total_r)
+        for idx, fname in enumerate(listwise_cal.feature_names):
+            if fname.startswith("r_"):
+                xl[idx] = float(np.clip(xl[idx] + eps_r, 0.0, 1.0))
+            elif fname in ("pl_margin", "rel_score_z"):
+                xl[idx] += rng.normal(0.0, max(0.15, sigma_total_r))
+            elif fname in ("champion_delta", "veto_delta"):
+                xl[idx] += rng.normal(0.0, 0.08)
+
+        xp = x_pw[0].copy()
+        for idx, fname in enumerate(pairwise_cal.feature_names):
+            if fname == "pw_win_rate":
+                xp[idx] = float(np.clip(xp[idx] + rng.normal(0.0, 0.12), 0.0, 1.0))
+            elif fname == "pw_margin_mean":
+                xp[idx] += rng.normal(0.0, 0.35)
+
+        xsl = (xl - means_lw) / stds_lw
+        xsp = (xp - means_pw) / stds_pw
+
+        if nb_lw > 0:
+            bi = int(rng.integers(0, nb_lw))
+            wl = np.asarray(listwise_cal.boot_weights[bi], dtype=float)
+            bl = float(listwise_cal.boot_intercepts[bi])
+        else:
+            wl = np.asarray(listwise_cal.weights, dtype=float)
+            bl = float(listwise_cal.intercept)
+
+        if nb_pw > 0:
+            bi = int(rng.integers(0, nb_pw))
+            wp = np.asarray(pairwise_cal.boot_weights[bi], dtype=float)
+            bp = float(pairwise_cal.boot_intercepts[bi])
+        else:
+            wp = np.asarray(pairwise_cal.weights, dtype=float)
+            bp = float(pairwise_cal.intercept)
+
+        ll_mc = ((bl + float(xsl @ wl)) / max(listwise_cal.temperature, 1e-4) - logit_tr_lw) * gamma_lw
+        lp_mc = ((bp + float(xsp @ wp)) / max(pairwise_cal.temperature, 1e-4) - logit_tr_pw) * gamma_pw
+        samples.append(float(expit(logit_pi_v + (1.0 - alpha_pw) * ll_mc + alpha_pw * lp_mc)))
+
+    return {
+        "p_accept": point,
+        "ci_low": float(np.quantile(samples, alpha / 2.0)),
+        "ci_high": float(np.quantile(samples, 1.0 - alpha / 2.0)),
+        "ci_level": 1.0 - alpha,
+        "venue_accept_rate": pi_v,
+        "venue_noise_gamma": gamma_lw,
+        "p_listwise": p_lw,
+        "p_pairwise": p_pw,
+        "alpha_pw": alpha_pw,
+        "positioning": classify_positioning(point, pi_v),
+    }
+
+
+class BetaCalibrator:
+    """Beta calibration on 1D rank percentile r in (0, 1): logit p = a*log(r) - b*log(1-r) + c."""
+
+    def __init__(self) -> None:
+        self._clf = LogisticRegression(C=10.0, max_iter=1000)
+        self.train_prevalence = 0.5
+
+    @staticmethod
+    def _transform(r: np.ndarray) -> np.ndarray:
+        rc = clip_prob(r, eps=1e-3)
+        return np.column_stack([np.log(rc), -np.log(1.0 - rc)])
+
+    def fit(self, r: np.ndarray, y: np.ndarray) -> "BetaCalibrator":
+        self.train_prevalence = float(np.clip(np.mean(y), 1e-4, 1.0 - 1e-4))
+        self._clf.fit(self._transform(r), np.asarray(y, dtype=int))
+        return self
+
+    def predict_proba(self, r: np.ndarray, venue_accept_rate: float | None = None) -> np.ndarray:
+        pi_v = self.train_prevalence if venue_accept_rate is None else float(venue_accept_rate)
+        raw_logit = self._clf.decision_function(self._transform(r))
+        return expit(float(logit(pi_v) - logit(self.train_prevalence)) + raw_logit)
+
+
+class IsotonicPriorCalibrator:
+    """Monotone isotonic calibration on 1D rank percentile with optional prior-odds shift."""
+
+    def __init__(self) -> None:
+        self._iso = IsotonicRegression(y_min=0.01, y_max=0.99, out_of_bounds="clip")
+        self.train_prevalence = 0.5
+
+    def fit(self, r: np.ndarray, y: np.ndarray) -> "IsotonicPriorCalibrator":
+        self.train_prevalence = float(np.clip(np.mean(y), 1e-4, 1.0 - 1e-4))
+        self._iso.fit(np.asarray(r, dtype=float), np.asarray(y, dtype=float))
+        return self
+
+    def predict_proba(self, r: np.ndarray, venue_accept_rate: float | None = None) -> np.ndarray:
+        p = clip_prob(self._iso.predict(np.asarray(r, dtype=float)), eps=1e-3)
+        if venue_accept_rate is None:
+            return p
+        pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
+        return expit(float(logit(pi_v) - logit(self.train_prevalence)) + logit(p))

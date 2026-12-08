@@ -1,0 +1,112 @@
+---
+name: p-accept
+description: >-
+  Estimate a research paper's calibrated acceptance probability P(Accept) at a
+  target academic conference (ICLR, NeurIPS, ICML, ISCA, ASPLOS, MICRO, HPCA,
+  CVPR, ACL, OSDI, SOSP, etc.) using blind, offline, peer-anchored comparative
+  ranking against ~10 prior-year accepted papers. Trigger whenever the user asks
+  to estimate acceptance probability, predict whether a paper will get accepted,
+  benchmark a draft against a venue's bar, or run a blind peer-anchored review.
+---
+
+# P-Accept v2.5: Calibrated Paper Acceptance Verification
+
+Estimate a manuscript's **calibrated acceptance probability $P(\text{Accept})$** at any target academic venue by eliminating the three failure modes of naive LLM-as-a-Reviewer:
+1. **Model Scoring Bias** → neutralized via **Peer-Anchored Comparative Ranking** against $K=10$ prior-year accepted papers plus **Direct Full-Paper Advocate + Skeptic Pairwise Verification** against 3 stratified accepted anchors (`#2 / #5 / #8`).
+2. **Ownership & Sycophancy Bias** → eliminated via **Strict Blind Preprocessing** (70k full-paper text + blind-masked interior page montages stripping Page 0, headers/footers, author blocks, venues, copyright, awards, URLs, and terminal sections) + **Strict Offline Isolation** (zero web search / zero external lookups).
+3. **Uncalibrated Probability Distributions & Cross-Venue Noise** → grounded via an **OpenReview-Calibrated Bayesian Prior-Odds + Arbuzov et al. (2026) Venue Review-Noise Model** that transfers zero-shot to any venue using its acceptance rate $\pi_v$ and review-committee noise parameters $(v_v, m_v)$.
+
+---
+
+## Prerequisites
+
+Ensure the `p-accept` Python package is installed in the workspace (or run from the repository root):
+
+```bash
+uv pip install -e .
+```
+
+Pick one strict-offline evaluator backend (all run with zero tools and no web search):
+- `codex:<model>` — Codex CLI with your ChatGPT login (default `codex:gpt-6.2-sol`; optional 2-model ensemble via `--ensemble-model codex:gpt-6.2-astra`; runs in an empty read-only temp dir with `web_search="disabled"`)
+- `openai:<model>`, `gemini:<model>`, `deepseek:<model>` — set `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `DEEPSEEK_API_KEY`
+- `ollama:<model>` — local model
+
+The shipped v2.5 calibrators (`references/calibration_weights.json` fitted on $N=400$ unbiased ICLR 2023 full-body papers + `references/calibration_weights_v25_pairwise_sol.json` tier-debiased standalone pairwise calibrator) were fitted on GPT-6.2-Sol features and transfer zero-shot across models and venues.
+
+---
+
+## 3-Step Workflow
+
+### Step 1 — Assemble the Target Venue Reference Pool (~10 Prior-Year Accepted Papers)
+
+Ask the user for:
+- **Candidate manuscript path** (PDF or Markdown)
+- **Target venue and year** (e.g., `ICLR 2026`, `ISCA 2026`, `ASPLOS 2026`, `NeurIPS 2025`)
+- **Reference papers source** (choose the cleanest option available):
+
+1. **Option A — Automatic arXiv fetcher (recommended for AI venues: ICLR, NeurIPS, ICML, CVPR, ACL):**
+   ```bash
+   p-accept fetch-refs --source arxiv --venue ICLR --year 2025 \
+     --count 10 --out-dir ./refs_ICLR_2025
+   ```
+   *(Default: random prior-year accepted papers for calibrated probability estimation. Pass `--topic "..."` only if the user explicitly wants within-subfield ranking at the expense of prior calibration.)*
+
+2. **Option B — Local PDF folder (fastest & works for ANY closed-review venue such as ISCA, ASPLOS, MICRO, HPCA):**
+   ```bash
+   p-accept fetch-refs --source local --local-dir /path/to/prior_year_pdfs \
+     --venue ISCA --year 2025 --count 10 --out-dir ./refs_ISCA_2025
+   ```
+
+3. **Option C — Guided Agent Gathering (proceedings sites / DBLP / OpenReview):**
+   Gather 10 accepted papers from the target venue's previous year into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
+
+> **Important:** Download/collect all reference papers in Step 1 **before** Step 2 begins. Never access the internet during Step 2.
+
+---
+
+### Step 2 — Run Strict Blind Preprocessing & Offline v2.5 Evaluation
+
+Run the end-to-end P-Accept v2.5 pipeline:
+
+```bash
+p-accept evaluate \
+  --candidate /path/to/my_paper.pdf \
+  --refs-dir ./refs_<VENUE>_<PRIOR_YEAR> \
+  --venue <VENUE> \
+  --year <YEAR> \
+  --k 10 \
+  --permutations 3 \
+  --model codex:gpt-6.2-sol \
+  --checkpoint ./p_accept_cache.jsonl \
+  --out ./p_accept_report.md
+```
+
+*(For maximum accuracy on high-stakes submissions, add `--ensemble-model codex:gpt-6.2-astra` for 2-model ensembling. To skip vision or pairwise for faster/cheaper drafts, pass `--no-vision` and/or `--no-pairwise`, or `--pipeline v1` for 16k text-only legacy mode.)*
+
+**What v2.5 enforces automatically:**
+- **Zero-Leakage Full-Paper & Visual Blinding (`blind.py`):** Extracts up to 70,000 characters of body text (abstract through conclusion), strips titles, authors, running headers/footers, ACM/IEEE copyright boxes, arXiv stamps, emails, URLs, award badges, acknowledgments, and references, renders up to 3 blind-masked 2×2 interior page montages (skipping Page 0, masking margins & terminal sections), and runs an **automated leakage audit**.
+- **Strict Offline Isolation:** Zero tools, web search disabled, `:online` rejected.
+- **Three-Stage Comparative Architecture:**
+  - *Stage A (Parallel Forensic Audit):* Full-paper + visual audit capturing `fatal_flaw_severity` and `champion_strength` with explicit anti-clarity-tax guidance.
+  - *Stage B (Multi-Permutation Listwise Ranking):* $M=3$ shuffled anonymous cohorts (`Paper_01`..`Paper_11`) across 6 dimensions (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`, `overall`) + Plackett-Luce MLE.
+  - *Stage C (Direct Head-to-Head Pairwise Verification):* Full-paper head+tail (25k char) Advocate + Skeptic matchups against 3 stratified accepted anchors (`#2 / #5 / #8`), fused via $\alpha_{\text{pw}} = 0.35$.
+  - *Stage D (Prior-Odds + Arbuzov Venue Noise Calibration):* Adjusts log-likelihood ratios by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ from `references/venues.yaml` and propagates finite-$K$, permutation, and epistemic bootstrap uncertainty into a 90% CI.
+
+---
+
+### Step 3 — Present the Calibrated Report & Actionable Diagnostics
+
+Read the generated `p_accept_report.md` (and `.json`) and present to the user:
+1. **Positioning Verdict & Calibrated Acceptance Probability:** Present the 5-tier venue-calibrated positioning band (**Reject → Borderline Reject → Borderline Accept → Accept → Strong Accept**), calibrated $P(\text{Accept})$ with 90% CI, base-rate lift ratio (e.g., `1.72×` venue prior $\pi_v$), listwise/pairwise breakdown, and Arbuzov noise multiplier $\gamma_v$.
+2. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. prior-year accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
+3. **Direct Head-to-Head Pairwise Verdicts:** Win/loss outcomes and Advocate/Skeptic verdict summaries against the `#2`, `#5`, and `#8` accepted anchors.
+4. **Actionable Revision Priorities:** Concrete strengths where the draft beats accepted peers, the specific technical/empirical gaps hurting its standing, and the **top 3 highest-leverage revisions** before submission.
+
+---
+
+## Honest Limits (tell the user)
+
+- Peer review itself has substantial irreducible noise near the decision cutoff (Arbuzov et al., 2026: even top-10% ICLR papers face ~15–25% single-shot rejection). A strong paper realistically lands in the **45%–75%** range rather than 95%+.
+- On held-out unfiltered ICLR 2025 ($N=184$), v2.5 achieves strict 6-tier monotonicity (`Desk-Rej 21.5% < Withdrawn 33.9% < Reject 37.4% < Poster 43.1% < Spotlight 47.6% < Oral 58.6%`), Spearman $\rho = 0.493$ ($p = 1.1 \times 10^{-12}$), and `ECE 0.106`.
+- On zero-shot Computer Architecture (`ISCA/ASPLOS/MICRO/HPCA`, $N=45$), v2.5 separates Best Papers from regular accepted papers at **`AUROC 0.804`** ($p = 0.00051$; `0.773` on 2026 post-cutoff only) with zero architecture retraining, though 15 award papers still carry CI width `[0.64, 0.94]`.
+- Treat the output as a calibrated, peer-anchored second opinion with a 90% confidence interval—not an oracle verdict.

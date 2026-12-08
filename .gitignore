@@ -1,0 +1,45 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Large raw datasets, blinded paper text, and temporary blind arenas
+# (data/processed contains blinded full text of copyrighted papers: never commit)
+data/raw/
+data/cache/
+data/processed/
+blind_arena/
+*_sealed/
+*.jsonl.gz
+*.zip
+*.7z
+*.pdf
+!docs/P_Accept_Technical_Report.pdf
+*.parquet
+
+# Raw per-call LLM checkpoints (large; contain model outputs about copyrighted papers).
+# Summary JSONs in results/*.json are committed.
+results/raw_evals/
+
+# Secrets & local env
+.env
+.env.local
+*.key
+*.pem
+
+# Internal local workspace briefs & scratch
+AGENT_BRIEF.md
+AGENTS.md
+CLAUDE.md
+scratch/
+*.tmp
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

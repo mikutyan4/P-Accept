@@ -1,0 +1,3230 @@
+{
+  "metrics": {
+    "n": 117,
+    "empirical_accept_rate": 0.4358974358974359,
+    "mean_pred_prob": 0.5121463598961211,
+    "rate_abs_error": 0.08214635989612112,
+    "roc_auc": 0.6244800950683304,
+    "roc_auc_ci95": [
+      0.5185086155674391,
+      0.7220059669121703
+    ],
+    "pr_auc": 0.5218691371377422,
+    "pr_auc_ci95": [
+      0.4109854372458928,
+      0.6774539886310484
+    ],
+    "brier": 0.2530548548310981,
+    "brier_ci95": [
+      0.21498581969918512,
+      0.29363944728235714
+    ],
+    "ece": 0.11593750374193307,
+    "ece_ci95": [
+      0.09246031895059725,
+      0.23548198276739848
+    ],
+    "log_loss": 0.7101294359045471,
+    "ks_accept_vs_reject": 0.2745098039215687,
+    "ks_pvalue": 0.020417409257120926,
+    "wasserstein_accept_vs_reject": 0.09770221232582886,
+    "reliability": {
+      "mean_pred": [
+        0.15195812262430639,
+        0.2429149690458512,
+        0.333362574921423,
+        0.4515028056654335,
+        0.561158968440239,
+        0.662531852537695,
+        0.7437019563844571,
+        0.8357884579308542,
+        0.91810044223544
+      ],
+      "empirical_rate": [
+        0.14285714285714285,
+        0.3,
+        0.3333333333333333,
+        0.5384615384615384,
+        0.4444444444444444,
+        0.6666666666666666,
+        0.47368421052631576,
+        0.5833333333333334,
+        0.0
+      ],
+      "counts": [
+        7,
+        20,
+        15,
+        13,
+        18,
+        12,
+        19,
+        12,
+        1
+      ]
+    },
+    "spearman_rating": 0.41952711602654075,
+    "spearman_pvalue": 2.4984931496490054e-06
+  },
+  "rows": [
+    {
+      "paper_id": "ICLR2025_L14sqcrUC3",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 6.75,
+      "p_accept": 0.7994931843814739,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.8,
+        "pl_margin": 2.844060397590851,
+        "rel_score_z": 0.9967223362950912,
+        "champion_delta": 0.3,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 1.0,
+        "clarity": 0.8,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_MWHIIWrWWu",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.7218429752767617,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.4,
+        "pl_margin": 1.4648235827838125,
+        "rel_score_z": 1.0042492673420038,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 0.4,
+        "clarity": 0.7,
+        "veto_resistance": 0.7,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_SfNmgDqeEa",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.4,
+      "p_accept": 0.7345931793737215,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.6,
+        "pl_margin": 1.6078622101418336,
+        "rel_score_z": 0.8450822643512806,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 0.6,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.7,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_vQFw9ryKyK",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.41648337213747205,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.6139780180909968,
+        "rel_score_z": -0.6637205541751418,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.0,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_s5N7p5UjgR",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.5294028613015088,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.6,
+        "r_methodology": 0.5,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.5,
+        "pl_margin": 0.4135709362301955,
+        "rel_score_z": -0.32726271020196684,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.5,
+        "experiments": 0.5,
+        "clarity": 0.4,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_o2uHg0Skil",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.8341124258593045,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.0,
+        "pl_margin": 0.8627373656804789,
+        "rel_score_z": 2.0383713568546886,
+        "champion_delta": 0.275,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 0.0,
+        "clarity": 1.0,
+        "veto_resistance": 1.0,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_vHO9mU87dc",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.91810044223544,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 1.0,
+        "pl_margin": 3.4821765845044403,
+        "rel_score_z": 4.356155466401908,
+        "champion_delta": 0.35,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 1.0,
+        "clarity": 0.9,
+        "veto_resistance": 1.0,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_UFKC0lMTdK",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.523862017248709,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.5,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.019320810843757193,
+        "rel_score_z": 0.21774237802134658,
+        "champion_delta": 0.0,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.5,
+        "experiments": 0.6,
+        "clarity": 0.7,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Y8KK9kjgIK",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 4.333333333333333,
+      "p_accept": 0.8105136894478334,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.9,
+        "r_methodology": 1.0,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.6,
+        "pl_margin": 2.5021223371900234,
+        "rel_score_z": 1.4420513170691487,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 1.0,
+        "experiments": 0.6,
+        "clarity": 0.8,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_LphpWGimIa",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.8615527959005777,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 0.9,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.9,
+        "pl_margin": 3.385703217281225,
+        "rel_score_z": 1.4818175098608197,
+        "champion_delta": 0.275,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.9,
+        "experiments": 0.9,
+        "clarity": 0.7,
+        "veto_resistance": 1.0,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_l6K688mhDT",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.30122645337877213,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -2.025131874931286,
+        "rel_score_z": -0.9565018011742968,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.6,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_NvDRvtrGLo",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.21837596187523123,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.5,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.1801583272141745,
+        "rel_score_z": -1.699007787212117,
+        "champion_delta": -0.2,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_I4e82CIDxv",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 8.0,
+      "p_accept": 0.7340424708064106,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.9,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.6,
+        "pl_margin": 1.7367534440796668,
+        "rel_score_z": 0.48165361931598566,
+        "champion_delta": 0.0,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.9,
+        "experiments": 0.6,
+        "clarity": 0.6,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_DLhjxxXYwH",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 3.0,
+      "p_accept": 0.21158851394295553,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.4,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.4168463578250328,
+        "rel_score_z": -1.8440063784848013,
+        "champion_delta": -0.2,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_bBUhlynfRX",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 3.0,
+      "p_accept": 0.2522627878523864,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -1.9711331275650055,
+        "rel_score_z": -1.300677612764283,
+        "champion_delta": -0.25,
+        "veto_delta": -0.033999999999999975
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.4,
+        "clarity": 0.9,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_R1rNN22IoP",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.7148350999093779,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.6,
+        "r_methodology": 0.7,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.6,
+        "pl_margin": 1.988929353486304,
+        "rel_score_z": 0.7519074569755181,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.7,
+        "experiments": 0.9,
+        "clarity": 0.8,
+        "veto_resistance": 0.8,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_LOiYxBcGA9",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.3405089020683974,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.4,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -1.5899158011895558,
+        "rel_score_z": -0.9438644834503699,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.0,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_4UXIGATUTj",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.3752030569683352,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.7565439281485026,
+        "rel_score_z": -0.5736224592863572,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Vi1PJjvEdh",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.5,
+      "p_accept": 0.13193884373600429,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -7.221577906963794,
+        "rel_score_z": -2.0786048221450173,
+        "champion_delta": -0.25,
+        "veto_delta": -0.33
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_swqZKDoMJA",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.6641426110015547,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.7,
+        "r_methodology": 0.7,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 1.1212258953039198,
+        "rel_score_z": 0.5840062026465178,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.7,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_kSvoX0xdlO",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.661535867014938,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.6,
+        "r_methodology": 0.5,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.5,
+        "pl_margin": 1.6321119071703458,
+        "rel_score_z": 0.33348453346238655,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.5,
+        "experiments": 0.9,
+        "clarity": 0.6,
+        "veto_resistance": 0.6,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_HSGCCUwH7r",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.6281718577983445,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.5,
+        "r_methodology": 0.6,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.5,
+        "pl_margin": 0.9650798744749959,
+        "rel_score_z": 0.39191190767358686,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.6,
+        "experiments": 0.9,
+        "clarity": 0.4,
+        "veto_resistance": 0.6,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_dIaykjbiiL",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.5,
+      "p_accept": 0.18614913432534647,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.8541731690076255,
+        "rel_score_z": -2.0795461315044643,
+        "champion_delta": -0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_hBGavkf61a",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.25,
+      "p_accept": 0.71840460854079,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.7,
+        "r_methodology": 0.8,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.7,
+        "pl_margin": 2.3327718734032703,
+        "rel_score_z": 0.772857016797736,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.8,
+        "experiments": 0.7,
+        "clarity": 0.8,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_9xsXEj2ile",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.7637323947045463,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.4,
+        "pl_margin": 1.5499112992751956,
+        "rel_score_z": 1.101859319392246,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.9,
+        "experiments": 0.4,
+        "clarity": 0.9,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_KbCh7zbw2K",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.6483893536889284,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.5,
+        "r_methodology": 0.8,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.5,
+        "pl_margin": 1.0872240602882717,
+        "rel_score_z": 0.4260562220910173,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.8,
+        "experiments": 0.7,
+        "clarity": 0.7,
+        "veto_resistance": 0.7,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_K7xpl3LZQp",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.40244879695957564,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.4,
+        "pl_margin": -0.661362761753693,
+        "rel_score_z": -0.6902058379552464,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.4,
+        "clarity": 0.8,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_lvhEptUoFF",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 3.0,
+      "p_accept": 0.23455554688735217,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.803774347573953,
+        "rel_score_z": -1.29834033973451,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.0,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_HB4lr0ykTi",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.802203706720601,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.8,
+        "pl_margin": 2.7758476341229774,
+        "rel_score_z": 1.2432928644984267,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.9,
+        "experiments": 0.8,
+        "clarity": 0.9,
+        "veto_resistance": 0.8,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_J9eKm7j6KD",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 4.8,
+      "p_accept": 0.3272938002705883,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.8083960915706434,
+        "rel_score_z": -1.0047596651601938,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.5,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_IQxBDLmVpT",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.28376519408717166,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.4,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -2.53109501263818,
+        "rel_score_z": -1.3661286165722355,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.033999999999999975
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.0,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_BfI0D1ci9r",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.6,
+      "p_accept": 0.168939198797411,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.909850319893607,
+        "rel_score_z": -1.9958826246313754,
+        "champion_delta": -0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_iWSl5Zyjjw",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.6832209667137907,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.7,
+        "r_methodology": 0.6,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.6,
+        "pl_margin": 1.4291512492388092,
+        "rel_score_z": 0.5932149399909926,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.6,
+        "experiments": 0.6,
+        "clarity": 0.6,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_PqeMnyGU1B",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.29327921660129447,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.977696852077061,
+        "rel_score_z": -1.119844740937073,
+        "champion_delta": 0.0,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.0,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_AAZ3vwyQ4X",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.5,
+      "p_accept": 0.2193071059956197,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.4,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.9474166389314447,
+        "rel_score_z": -1.5615501311211097,
+        "champion_delta": -0.275,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.0,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ySRsm6HDy5",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.6885567634602114,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 1.0,
+        "r_methodology": 0.9,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.0,
+        "pl_margin": 0.2926593970494998,
+        "rel_score_z": 0.6577230858180355,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.9,
+        "experiments": 0.0,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.5,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_pzmbxkCBiq",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.33909429108497563,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.5011448789245043,
+        "rel_score_z": -0.8880546005909947,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.4,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_C25SgeXWjE",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.42762333241536366,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.4,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -0.8836213318057028,
+        "rel_score_z": -0.43840079201361193,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.6,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_tuu4de7HL1",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.333333333333333,
+      "p_accept": 0.6910691549359421,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.6,
+        "r_methodology": 0.9,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.5,
+        "pl_margin": 1.4187323632758941,
+        "rel_score_z": 0.6626932400903798,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.9,
+        "experiments": 0.5,
+        "clarity": 0.6,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_49qqV4NTdy",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.666666666666667,
+      "p_accept": 0.7896496317600364,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.7,
+        "r_methodology": 0.8,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.7,
+        "pl_margin": 2.3332290971734113,
+        "rel_score_z": 1.5353755808696505,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.8,
+        "experiments": 1.0,
+        "clarity": 0.7,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ksBhCsSUaE",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.13530711734962614,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -7.7427284342605125,
+        "rel_score_z": -1.8724596392081931,
+        "champion_delta": -0.2,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_beAlX6RjsW",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.7424821853115432,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.5,
+        "pl_margin": 1.6502966993047161,
+        "rel_score_z": 1.0306563079347988,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 0.5,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_rCGleSgNBK",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.5585263278117523,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.6,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.5310145498927662,
+        "rel_score_z": 0.3116244961321161,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.6,
+        "experiments": 0.8,
+        "clarity": 0.6,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_DAEXilQHYU",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.7472341347007206,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.6,
+        "pl_margin": 1.5691265470990372,
+        "rel_score_z": 0.9905043389799195,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.9,
+        "experiments": 0.6,
+        "clarity": 0.8,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_kqdNvAhJrJ",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.22424102669157703,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.4,
+        "r_methodology": 0.0,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.6491547931288255,
+        "rel_score_z": -1.9169389408949864,
+        "champion_delta": -0.2,
+        "veto_delta": -0.33
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.0,
+        "experiments": 0.5,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_AWg2tkbydO",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 4.8,
+      "p_accept": 0.7059603897911537,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.6,
+        "r_methodology": 0.8,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.6,
+        "pl_margin": 1.9072455319482933,
+        "rel_score_z": 0.6753377533361223,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.8,
+        "experiments": 0.8,
+        "clarity": 0.5,
+        "veto_resistance": 0.8,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_VEqPDZIDAh",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.25,
+      "p_accept": 0.6244342946551781,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.7,
+        "r_methodology": 0.4,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.5526282498027145,
+        "rel_score_z": 0.2606233456578418,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.4,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.4,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_2o58Mbqkd2",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.333333333333333,
+      "p_accept": 0.5976853607343081,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.09512122022681878,
+        "rel_score_z": 0.3841083400035156,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.4,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_FxNNiUgtfa",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.25,
+      "p_accept": 0.8604970095023243,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.9,
+        "pl_margin": 3.1791922009867872,
+        "rel_score_z": 1.6152938778830945,
+        "champion_delta": 0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 0.9,
+        "clarity": 0.4,
+        "veto_resistance": 0.9,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Ax0i933gtp",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.2638408832695323,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.4,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.856184306940308,
+        "rel_score_z": -1.3868408345360035,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.09999999999999998,
+        "methodology": 0.4,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Nsms7NeU2x",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.8061045847265838,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.9,
+        "r_methodology": 0.8,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.8,
+        "pl_margin": 2.921181813565355,
+        "rel_score_z": 1.4773882099854803,
+        "champion_delta": 0.0,
+        "veto_delta": -0.033999999999999975
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.8,
+        "experiments": 1.0,
+        "clarity": 0.8,
+        "veto_resistance": 0.8,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_BYwdia04ZA",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.31814546677409244,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.0,
+        "r_methodology": 0.4,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.0,
+        "pl_margin": -1.7048947546804918,
+        "rel_score_z": -0.6675486929693069,
+        "champion_delta": -0.2,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.4,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.4,
+        "veto_resistance": 0.4,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_B6AQzaQCsl",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.848069264331792,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 1.8573907221191095,
+        "rel_score_z": 1.837975510953736,
+        "champion_delta": 0.3,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 0.30000000000000004,
+        "clarity": 1.0,
+        "veto_resistance": 1.0,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_gjC3QvVh1U",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.7463383891040107,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8,
+        "r_methodology": 0.8,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.7,
+        "pl_margin": 2.18052791005132,
+        "rel_score_z": 0.8734352171917236,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.8,
+        "experiments": 0.7,
+        "clarity": 0.8,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_PJjHILiQHC",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.7418256202234337,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.7,
+        "r_methodology": 0.8,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.7,
+        "pl_margin": 1.8444342740195356,
+        "rel_score_z": 0.9970886006343153,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.8,
+        "experiments": 0.7,
+        "clarity": 0.6,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_qTWDpbF47t",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.5513912823969304,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.5,
+        "r_methodology": 0.5,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.4,
+        "pl_margin": 0.0799588980568614,
+        "rel_score_z": 0.1619170009917439,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.5,
+        "experiments": 0.4,
+        "clarity": 0.6,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_US2UCMvzvP",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.5055583527800316,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.4,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": 0.12041410684360596,
+        "rel_score_z": 0.2256762915948286,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.4,
+        "experiments": 0.7,
+        "clarity": 0.9,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_hQ2TUZmse1",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 7.0,
+      "p_accept": 0.5866419212632121,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.6,
+        "r_methodology": 0.5,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.5,
+        "pl_margin": 0.5940798401307489,
+        "rel_score_z": 0.19659058302212332,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.5,
+        "experiments": 0.6,
+        "clarity": 0.4,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_fZK6AQXlUU",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.25,
+      "p_accept": 0.8443468215636153,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.9,
+        "pl_margin": 3.1168997396026525,
+        "rel_score_z": 1.616594992530547,
+        "champion_delta": 0.275,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.9,
+        "experiments": 1.0,
+        "clarity": 0.9,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_jdpELUL0T6",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.2507327996863714,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.6,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.537724948146653,
+        "rel_score_z": -1.7514404243247905,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_eciCtsqGc8",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 7.333333333333333,
+      "p_accept": 0.21189326201142344,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.691136624827238,
+        "rel_score_z": -1.4160025745524762,
+        "champion_delta": -0.225,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_44z7HL4mfX",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 4.666666666666667,
+      "p_accept": 0.48340689690066085,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.4,
+        "pl_margin": 0.030534504299380844,
+        "rel_score_z": -0.2078331077449295,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.5,
+        "clarity": 0.8,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ogjBpZ8uSi",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.7808969286952235,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.7,
+        "r_methodology": 0.8,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.7,
+        "pl_margin": 2.427304699069848,
+        "rel_score_z": 1.0363048153469063,
+        "champion_delta": 0.25,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.8,
+        "experiments": 1.0,
+        "clarity": 0.9,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Bgz3okeZ7H",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.43906673977054106,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.5,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.3904967849456288,
+        "rel_score_z": -0.5681947846275552,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.4,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_o1IiiNIoaA",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.2,
+      "p_accept": 0.5931643910204444,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.7,
+        "r_methodology": 0.9,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.0,
+        "pl_margin": 0.05352467234419723,
+        "rel_score_z": -0.055241413028855255,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.9,
+        "experiments": 0.0,
+        "clarity": 0.4,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_0QZcoGdmtJ",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.7832426016062807,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 1.0,
+        "r_methodology": 0.9,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": 1.1012033322897805,
+        "rel_score_z": 1.3614521055480517,
+        "champion_delta": 0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.9,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.6,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ePEZvQNFDW",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.5863779788567102,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.4,
+        "r_methodology": 0.7,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.4,
+        "pl_margin": 0.7552789939674514,
+        "rel_score_z": 0.13911568538638253,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.7,
+        "experiments": 0.8,
+        "clarity": 0.7,
+        "veto_resistance": 0.6,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_02Od16GFRW",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.24824173140967593,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.8,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.7412639712282405,
+        "rel_score_z": -1.8590341727610595,
+        "champion_delta": -0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.7,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_5Y9NT6lW21",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.8189314103623724,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.5,
+        "pl_margin": 2.2298822672080245,
+        "rel_score_z": 1.5312646992335808,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 0.5,
+        "clarity": 0.6,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_AfZH9EEuRR",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.2,
+      "p_accept": 0.20361860110209576,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -3.628749252561356,
+        "rel_score_z": -1.456897014631197,
+        "champion_delta": -0.225,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.0,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_t8qcGXaepr",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.333333333333333,
+      "p_accept": 0.4050956287307105,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.5,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.9570506446104964,
+        "rel_score_z": -0.6010640483087524,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.0,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_CuwjD3cazX",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.5462841939957341,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.4,
+        "pl_margin": -0.04124069046624017,
+        "rel_score_z": 0.28497026808296133,
+        "champion_delta": 0.1,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.8,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.4,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_RDFkGZ9Dkh",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.22872601610041146,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.6,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.208085386672729,
+        "rel_score_z": -2.0972895860612994,
+        "champion_delta": -0.2,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_yDy9fZXNJV",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.3447355711376053,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.4,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.457758598171132,
+        "rel_score_z": -0.9673984078521844,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.4,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.4,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_tTPHgb0EtV",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 8.0,
+      "p_accept": 0.39664482633956616,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.5,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.7171105932645206,
+        "rel_score_z": -0.6242958706275741,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.09999999999999998,
+        "methodology": 0.5,
+        "experiments": 0.6,
+        "clarity": 0.8,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_uy9oR0nYCW",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.5,
+      "p_accept": 0.20869659359500142,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -4.307737313389357,
+        "rel_score_z": -1.4543938478972522,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.0,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_aIAFDFpNXz",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.4650599627259322,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.4,
+        "pl_margin": -0.25149719908741947,
+        "rel_score_z": -0.417548302199217,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.4,
+        "clarity": 0.7,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_GRMfXcAAFh",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 8.0,
+      "p_accept": 0.5928625667143138,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.6,
+        "r_methodology": 0.6,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.6,
+        "pl_margin": 1.3511170814861364,
+        "rel_score_z": -0.19466570535691521,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.6,
+        "experiments": 0.7,
+        "clarity": 0.6,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_zg3ec1TdAP",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.5656675525242878,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.6,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.8662301837251383,
+        "rel_score_z": 0.3567655037466029,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.6,
+        "experiments": 0.8,
+        "clarity": 0.5,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_G6aJyS0ZV0",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.27300208123217523,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.95955764364103,
+        "rel_score_z": -1.4007474262665491,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.0,
+        "clarity": 0.4,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_5f3brwjeTl",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.3110663048581999,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.4,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.4550134340421832,
+        "rel_score_z": -1.4033265648345483,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.09999999999999998,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_1Qpt43cqhg",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.6630478397213281,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.7,
+        "r_methodology": 0.5,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.5,
+        "pl_margin": 0.9259779963946148,
+        "rel_score_z": 0.5245249613548927,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.5,
+        "experiments": 0.6,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.6,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_HD6bWcj87Y",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 7.5,
+      "p_accept": 0.7241726047493268,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.4,
+        "pl_margin": 1.4564817030922224,
+        "rel_score_z": 0.7337071568382197,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.9,
+        "experiments": 0.4,
+        "clarity": 0.4,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_zCxGCdzreM",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 8.0,
+      "p_accept": 0.8155508254391807,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 1.0,
+        "r_methodology": 0.8,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.5,
+        "pl_margin": 1.9693360546286507,
+        "rel_score_z": 1.2746312145202026,
+        "champion_delta": 0.275,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.8,
+        "experiments": 0.5,
+        "clarity": 0.9,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_gZky2pakRK",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.4875535732938399,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.4,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.14597374952821918,
+        "rel_score_z": 0.07860025777663139,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.30000000000000004,
+        "clarity": 0.6,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ikkvC1UnnE",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.5,
+      "p_accept": 0.3002270192427194,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 1.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.9353557710400704,
+        "rel_score_z": -1.7376445271610197,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_koza5fePTs",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.0,
+      "p_accept": 0.32790330276524926,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.0,
+        "r_methodology": 0.5,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -1.4231163371015263,
+        "rel_score_z": -0.9181635235501244,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.5,
+        "experiments": 0.4,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_R22JPTQYWV",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.5935554565278139,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.5,
+        "r_methodology": 0.4,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.4,
+        "pl_margin": 0.5777946249845805,
+        "rel_score_z": 0.24916549899187684,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.4,
+        "experiments": 1.0,
+        "clarity": 0.7,
+        "veto_resistance": 0.6,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Ng1r9kTep4",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.6905983599417734,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.7,
+        "r_methodology": 1.0,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.5,
+        "pl_margin": 1.326285957844807,
+        "rel_score_z": 0.5856225548727173,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 1.0,
+        "experiments": 0.5,
+        "clarity": 0.6,
+        "veto_resistance": 0.6,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_oJgIRwkIUB",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.3000875444137234,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -2.5594589636071015,
+        "rel_score_z": -0.9667265263069181,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.19999999999999996,
+        "experiments": 0.0,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_2x1U8a3s7G",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.543274234123276,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.4,
+        "pl_margin": 0.2205710887932412,
+        "rel_score_z": 0.1165035872703829,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.8,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_1mXufFuv95",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.48151472221424585,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.4,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.12859675048545532,
+        "rel_score_z": -0.2142161571461602,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.4,
+        "experiments": 0.7,
+        "clarity": 0.7,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_ijFdq8uqki",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.26723630594858305,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -2.59822200677418,
+        "rel_score_z": -0.9927382120515893,
+        "champion_delta": -0.225,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.7,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_MZDdTzN6Cy",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.702049554159948,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.6,
+        "r_methodology": 0.6,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.6,
+        "pl_margin": 1.8721373118998723,
+        "rel_score_z": 0.6087375453035759,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.6,
+        "experiments": 1.0,
+        "clarity": 0.5,
+        "veto_resistance": 0.8,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_AJQuTFd9es",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.333333333333333,
+      "p_accept": 0.5691617698298503,
+      "features_v2": {
+        "r_overall": 0.5,
+        "r_novelty": 0.6,
+        "r_methodology": 0.4,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.4,
+        "pl_margin": 0.5966019871797051,
+        "rel_score_z": 0.19105045786230274,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.4,
+        "experiments": 0.5,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.5,
+        "overall": 0.5
+      }
+    },
+    {
+      "paper_id": "ICLR2025_dD6b5RREws",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 2.5,
+      "p_accept": 0.14712554826099075,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -7.571623652219247,
+        "rel_score_z": -2.01617752687845,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_qlzxeNESWI",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.5,
+      "p_accept": 0.709550610823842,
+      "features_v2": {
+        "r_overall": 0.8,
+        "r_novelty": 0.7,
+        "r_methodology": 0.9,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": 1.0001007725450692,
+        "rel_score_z": 0.8194741799241928,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.9,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.9,
+        "veto_resistance": 0.8,
+        "overall": 0.8
+      }
+    },
+    {
+      "paper_id": "ICLR2025_EKJhH5D5wA",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 6.25,
+      "p_accept": 0.6972579610456958,
+      "features_v2": {
+        "r_overall": 0.7,
+        "r_novelty": 0.8,
+        "r_methodology": 0.6,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.6,
+        "pl_margin": 1.5317500733449592,
+        "rel_score_z": 0.6047669576356323,
+        "champion_delta": 0.0,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.6,
+        "experiments": 0.7,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.7,
+        "overall": 0.7
+      }
+    },
+    {
+      "paper_id": "ICLR2025_t73rC2GJQJ",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.315866599598681,
+      "features_v2": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.4,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -2.2217245039045213,
+        "rel_score_z": -1.0517905680552477,
+        "champion_delta": 0.0,
+        "veto_delta": -0.033999999999999975
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.4,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.09999999999999998
+      }
+    },
+    {
+      "paper_id": "ICLR2025_sIE2rI3ZPs",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.8365138258106094,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.6,
+        "pl_margin": 2.4086755811755416,
+        "rel_score_z": 1.4179836452053372,
+        "champion_delta": 0.275,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 0.6,
+        "clarity": 0.9,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_tJE9WeqHEI",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.13264049765831734,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -7.664107801102674,
+        "rel_score_z": -2.121098870915961,
+        "champion_delta": -0.175,
+        "veto_delta": -0.33
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_LyJi5ugyJx",
+      "y_accept": 1,
+      "tier": "oral",
+      "avg_rating": 9.2,
+      "p_accept": 0.8910651355054569,
+      "features_v2": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 1.0,
+        "pl_margin": 3.5630052058150294,
+        "rel_score_z": 2.535458036486262,
+        "champion_delta": 0.325,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 1.0,
+        "experiments": 1.0,
+        "clarity": 1.0,
+        "veto_resistance": 1.0,
+        "overall": 1.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_4rEI2JdHH6",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.4612187793424928,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.5,
+        "r_methodology": 0.8,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.0,
+        "pl_margin": -0.6831158051288801,
+        "rel_score_z": -0.6182507640852639,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.5,
+        "methodology": 0.8,
+        "experiments": 0.0,
+        "clarity": 0.6,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_dug02AimLZ",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.27400976936669796,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 1.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.846211495471971,
+        "rel_score_z": -2.039324585578019,
+        "champion_delta": -0.175,
+        "veto_delta": -0.33
+      },
+      "dim_percentiles": {
+        "novelty": 1.0,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.30000000000000004,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_pKMpmbuKnd",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.75,
+      "p_accept": 0.48262492594000206,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.4,
+        "pl_margin": -0.23735391974488673,
+        "rel_score_z": -0.20701966780270648,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.4,
+        "experiments": 0.5,
+        "clarity": 0.19999999999999996,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_HyPofygOCT",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 6.25,
+      "p_accept": 0.4333646803703892,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.7,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.6991183560314111,
+        "rel_score_z": -0.3548571002183807,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.09999999999999998,
+        "methodology": 0.7,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.5,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_y9e1tcWlme",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.5580057762109718,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.9,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.7295848946255429,
+        "rel_score_z": -0.17528218289759087,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.30000000000000004,
+        "methodology": 0.9,
+        "experiments": 0.6,
+        "clarity": 0.9,
+        "veto_resistance": 0.6,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_kuutidLf6R",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.5,
+      "p_accept": 0.5426438421251397,
+      "features_v2": {
+        "r_overall": 0.4,
+        "r_novelty": 0.9,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.5625712248515803,
+        "rel_score_z": -0.4815181783666751,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.09999999999999998,
+        "experiments": 0.9,
+        "clarity": 0.0,
+        "veto_resistance": 0.4,
+        "overall": 0.4
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Oeb0I3JcVc",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 7.0,
+      "p_accept": 0.2617944079397864,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.9,
+        "r_methodology": 0.0,
+        "r_experiments": 0.09999999999999998,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.643950994619245,
+        "rel_score_z": -1.9761888367579006,
+        "champion_delta": -0.25,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.9,
+        "methodology": 0.0,
+        "experiments": 0.09999999999999998,
+        "clarity": 0.09999999999999998,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_Q7uE3M5aMD",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 7.0,
+      "p_accept": 0.3358175928211643,
+      "features_v2": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.5,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -1.5120754188756726,
+        "rel_score_z": -1.1223481995847895,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.5,
+        "experiments": 0.0,
+        "clarity": 0.7,
+        "veto_resistance": 0.19999999999999996,
+        "overall": 0.19999999999999996
+      }
+    },
+    {
+      "paper_id": "ICLR2025_7XgKAabsPp",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.333333333333333,
+      "p_accept": 0.22913157532168155,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.6,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.469409346672011,
+        "rel_score_z": -1.5226768341007968,
+        "champion_delta": -0.225,
+        "veto_delta": -0.36400000000000005
+      },
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.0,
+        "experiments": 0.0,
+        "clarity": 0.4,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_c4wEKJOjY3",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.0,
+      "p_accept": 0.16160651824244895,
+      "features_v2": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.780852611842007,
+        "rel_score_z": -1.587492013594105,
+        "champion_delta": -0.325,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.0,
+        "methodology": 0.0,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.0,
+        "veto_resistance": 0.0,
+        "overall": 0.0
+      }
+    },
+    {
+      "paper_id": "ICLR2025_cXxfVkRCHJ",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 3.0,
+      "p_accept": 0.556795546459309,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.6,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": 0.1772285390264047,
+        "rel_score_z": 0.36703491570443625,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.6,
+        "experiments": 0.8,
+        "clarity": 0.7,
+        "veto_resistance": 0.6,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_IC5RJvRoMp",
+      "y_accept": 1,
+      "tier": "spotlight",
+      "avg_rating": 7.5,
+      "p_accept": 0.3666178920992759,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -1.1675026866606077,
+        "rel_score_z": -0.756697510842961,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.03400000000000003
+      },
+      "dim_percentiles": {
+        "novelty": 0.19999999999999996,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.19999999999999996,
+        "clarity": 0.7,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    },
+    {
+      "paper_id": "ICLR2025_d5HUnyByAI",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 4.5,
+      "p_accept": 0.6099572004746538,
+      "features_v2": {
+        "r_overall": 0.6,
+        "r_novelty": 0.4,
+        "r_methodology": 0.7,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.4,
+        "pl_margin": 0.9073728826746653,
+        "rel_score_z": 0.39913479916114203,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.4,
+        "methodology": 0.7,
+        "experiments": 0.6,
+        "clarity": 0.8,
+        "veto_resistance": 0.6,
+        "overall": 0.6
+      }
+    },
+    {
+      "paper_id": "ICLR2025_xlbXRJ2XCP",
+      "y_accept": 1,
+      "tier": "poster",
+      "avg_rating": 5.25,
+      "p_accept": 0.7699906073860837,
+      "features_v2": {
+        "r_overall": 0.9,
+        "r_novelty": 0.8,
+        "r_methodology": 0.6,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.6,
+        "pl_margin": 2.390088287705482,
+        "rel_score_z": 1.1656486319251538,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.8,
+        "methodology": 0.6,
+        "experiments": 0.7,
+        "clarity": 0.7,
+        "veto_resistance": 0.9,
+        "overall": 0.9
+      }
+    },
+    {
+      "paper_id": "ICLR2025_yAN2oPHs7y",
+      "y_accept": 0,
+      "tier": "reject",
+      "avg_rating": 5.0,
+      "p_accept": 0.48407506284940893,
+      "features_v2": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.7,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.3378238559333328,
+        "rel_score_z": -0.481517924380158,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.0
+      },
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.30000000000000004,
+        "experiments": 0.5,
+        "clarity": 0.6,
+        "veto_resistance": 0.30000000000000004,
+        "overall": 0.30000000000000004
+      }
+    }
+  ]
+}
