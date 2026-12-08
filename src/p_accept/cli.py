@@ -16,6 +16,7 @@ import yaml
 
 from p_accept.blind import RawPaper, blind_paper, blind_pdf_file, create_sealed_pool, render_blind_page_montages
 from p_accept.calibration import (
+    DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
     FEATURE_COLUMNS,
     FEATURE_COLUMNS_V2,
     PriorAdjustedCalibrator,
@@ -387,6 +388,16 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         feat_dict = {k: float(np.mean([fd[k] for fd in fdicts])) for k in fdicts[0]}
         perm_std = float(np.mean([r.perm_std_overall for _, _, r in per_model_results]))
 
+    # Apply forward-year recency-drift correction when comparing against prior-year peers
+    # (0.0 automatically if user explicitly passes --ref-year == --year).
+    raw_rec_off = getattr(args, "recency_offset", None)
+    if raw_rec_off is not None:
+        recency_offset = float(raw_rec_off)
+    elif args.year is not None and getattr(args, "ref_year", None) is not None and int(args.ref_year) >= int(args.year):
+        recency_offset = 0.0
+    else:
+        recency_offset = DEFAULT_FORWARD_YEAR_RECENCY_OFFSET
+
     pw_weights_path = Path(args.pairwise_weights) if getattr(args, "pairwise_weights", None) else DEFAULT_WEIGHTS_PW_JSON
     if pairwise_res is not None and pw_weights_path.exists():
         cal_pw = PriorAdjustedCalibrator.load(pw_weights_path)
@@ -399,6 +410,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             alpha_pw=float(getattr(args, "pairwise_alpha", 0.35)),
             venue_noise_ratio=noise_v,
             venue_n_reviewers=n_rev,
+            recency_logit_offset=recency_offset,
             k_refs=len(refs),
             perm_std_overall=perm_std,
             seed=args.seed,
@@ -409,6 +421,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             venue_accept_rate=pi_v,
             venue_noise_ratio=noise_v,
             venue_n_reviewers=n_rev,
+            recency_logit_offset=recency_offset,
             k_refs=len(refs),
             perm_std_overall=perm_std,
             seed=args.seed,
@@ -604,6 +617,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--pairwise-alpha", type=float, default=0.35, help="Fusion weight on direct pairwise LLR (default: 0.35)")
     p_eval.add_argument("--pairwise-weights", default=None, help="Path to standalone pairwise calibrator JSON")
     p_eval.add_argument("--no-noise-scaling", action="store_true", help="Disable Arbuzov et al. (2026) venue committee-noise slope scaling")
+    p_eval.add_argument("--recency-offset", type=float, default=None, help="Logit recency-drift correction vs prior-year peers (default: -0.25; 0.0 for same-year pools)")
     p_eval.add_argument("--weights", default=None, help="Path to listwise calibration_weights.json")
     p_eval.add_argument("--max-chars", type=int, default=None, help="Max body chars (default: 70000 for v2, 16000 for v1)")
     p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A dossier extraction (default: 6)")

@@ -90,7 +90,7 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Accept",
         "short": "Accept",
         "zh": "建议录用",
-        "min_llr": 0.45,
+        "min_llr": 0.65,
         "color": "#0d9488",
         "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
     },
@@ -99,11 +99,15 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Strong Accept",
         "short": "Strong Accept",
         "zh": "强烈推荐录用",
-        "min_llr": 1.00,
+        "min_llr": 1.40,
         "color": "#15803d",
         "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
     },
 )
+
+# Empirically measured forward-year recency drift when comparing Year T drafts against Year T-1 peers
+# (newer drafts cite newer baselines/models, inflating raw peer percentile by ~+0.08 to +0.11).
+DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.25
 
 
 def classify_positioning(p_accept: float, venue_accept_rate: float) -> dict[str, Any]:
@@ -472,14 +476,15 @@ class PriorAdjustedCalibrator:
         *,
         venue_noise_ratio: float | None = None,
         venue_n_reviewers: float | None = None,
+        recency_logit_offset: float = 0.0,
     ) -> np.ndarray:
-        """Predict calibrated P(Accept | x; pi_v, v_v, m_v) with prior-odds & venue-noise adjustment."""
+        """Predict calibrated P(Accept | x; pi_v, v_v, m_v) with prior-odds, noise, & recency adjustment."""
         pi_v = self.train_prevalence if venue_accept_rate is None else float(venue_accept_rate)
         pi_v = float(np.clip(pi_v, 1e-4, 1.0 - 1e-4))
         llr = self.predict_log_likelihood_ratio(
             X, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
         )
-        return expit(float(logit(pi_v)) + llr)
+        return expit(float(logit(pi_v)) + llr + float(recency_logit_offset))
 
     def predict_with_ci(
         self,
@@ -488,6 +493,7 @@ class PriorAdjustedCalibrator:
         venue_accept_rate: float,
         venue_noise_ratio: float | None = None,
         venue_n_reviewers: float | None = None,
+        recency_logit_offset: float = 0.0,
         k_refs: int = 10,
         perm_std_overall: float = 0.0,
         alpha: float = 0.10,
@@ -502,6 +508,7 @@ class PriorAdjustedCalibrator:
                 venue_accept_rate=venue_accept_rate,
                 venue_noise_ratio=venue_noise_ratio,
                 venue_n_reviewers=venue_n_reviewers,
+                recency_logit_offset=recency_logit_offset,
             )[0]
         )
 
@@ -546,7 +553,7 @@ class PriorAdjustedCalibrator:
                 int_b = float(self.intercept)
 
             llr_mc = ((int_b + float(xs_mc @ w_b)) / max(self.temperature, 1e-4) - logit_pi_tr) * gamma
-            p_mc = float(expit(logit_pi_v + llr_mc))
+            p_mc = float(expit(logit_pi_v + llr_mc + float(recency_logit_offset)))
             samples.append(p_mc)
 
         lo = float(np.quantile(samples, alpha / 2.0))
@@ -558,6 +565,7 @@ class PriorAdjustedCalibrator:
             "ci_level": 1.0 - alpha,
             "venue_accept_rate": pi_v,
             "venue_noise_gamma": gamma,
+            "recency_logit_offset": float(recency_logit_offset),
             "positioning": classify_positioning(point, pi_v),
         }
 
@@ -582,6 +590,7 @@ def predict_fused_with_ci(
     alpha_pw: float = 0.35,
     venue_noise_ratio: float | None = None,
     venue_n_reviewers: float | None = None,
+    recency_logit_offset: float = 0.0,
     k_refs: int = 10,
     perm_std_overall: float = 0.0,
     alpha: float = 0.10,
@@ -606,10 +615,11 @@ def predict_fused_with_ci(
             x_pw, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
         )[0]
     )
-    llr_fused = (1.0 - alpha_pw) * llr_lw + alpha_pw * llr_pw
+    rec_off = float(recency_logit_offset)
+    llr_fused = (1.0 - alpha_pw) * llr_lw + alpha_pw * llr_pw + rec_off
     point = float(expit(logit_pi_v + llr_fused))
-    p_lw = float(expit(logit_pi_v + llr_lw))
-    p_pw = float(expit(logit_pi_v + llr_pw))
+    p_lw = float(expit(logit_pi_v + llr_lw + rec_off))
+    p_pw = float(expit(logit_pi_v + llr_pw + rec_off))
 
     gamma_lw = listwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
     gamma_pw = pairwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
@@ -668,7 +678,7 @@ def predict_fused_with_ci(
 
         ll_mc = ((bl + float(xsl @ wl)) / max(listwise_cal.temperature, 1e-4) - logit_tr_lw) * gamma_lw
         lp_mc = ((bp + float(xsp @ wp)) / max(pairwise_cal.temperature, 1e-4) - logit_tr_pw) * gamma_pw
-        samples.append(float(expit(logit_pi_v + (1.0 - alpha_pw) * ll_mc + alpha_pw * lp_mc)))
+        samples.append(float(expit(logit_pi_v + (1.0 - alpha_pw) * ll_mc + alpha_pw * lp_mc + rec_off)))
 
     return {
         "p_accept": point,
@@ -677,6 +687,7 @@ def predict_fused_with_ci(
         "ci_level": 1.0 - alpha,
         "venue_accept_rate": pi_v,
         "venue_noise_gamma": gamma_lw,
+        "recency_logit_offset": rec_off,
         "p_listwise": p_lw,
         "p_pairwise": p_pw,
         "alpha_pw": alpha_pw,

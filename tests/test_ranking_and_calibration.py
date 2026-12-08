@@ -173,16 +173,21 @@ def test_positioning_tiers_and_report_gauge() -> None:
     from p_accept.report import format_report_markdown
 
     # At ISCA (pi_v = 0.21), probabilities progress monotonically across all 5 tiers
+    # (Accept >= 33.7%, Strong Accept >= 51.9% with tightened min_llr=1.40)
     expected = [
         (0.08, "Reject"),
         (0.16, "Borderline Reject"),
-        (0.24, "Borderline Accept"),
-        (0.36, "Accept"),
-        (0.55, "Strong Accept"),
+        (0.26, "Borderline Accept"),
+        (0.44, "Accept"),
+        (0.58, "Strong Accept"),
     ]
     for prob, label in expected:
         pos = classify_positioning(prob, 0.21)
         assert pos["label"] == label
+
+    # At NeurIPS (pi_v = 0.26), sub-50% probability must never be called Strong Accept
+    assert classify_positioning(0.49, 0.26)["label"] == "Accept"
+    assert classify_positioning(0.62, 0.26)["label"] == "Strong Accept"
 
     class _DummyRank:
         model = "codex:gpt-6.2-sol"
@@ -264,8 +269,23 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
     assert _lookup_venue_full_name("ISCA") == "International Symposium on Computer Architecture"
     assert _lookup_venue_full_name("CHI") == "CHI"
 
-    # 2. Mock OpenAlex /sources, /works, and PDF downloads (100% offline & deterministic)
-    fake_pdf = b"%PDF-1.7\n" + (b"0" * 25_000)
+    # 2. Mock OpenAlex /sources (with workshop distractor), /works, and PDF downloads (1-page rejected, 5-page kept)
+    import pymupdf
+
+    def _make_pdf_bytes(n_pages: int) -> bytes:
+        doc = pymupdf.open()
+        for idx in range(n_pages):
+            pg = doc.new_page()
+            pg.insert_text((72, 72), f"Synthetic peer paper page {idx + 1} " + ("body text " * 250))
+        raw = doc.tobytes()
+        doc.close()
+        # Pad PDF comment safely to exceed 20KB size guard while keeping valid PDF structure
+        if len(raw) < 22_000:
+            raw += b"\n%" + (b"x" * (22_500 - len(raw))) + b"\n"
+        return raw
+
+    short_pdf = _make_pdf_bytes(2)
+    full_pdf = _make_pdf_bytes(5)
 
     class _FakeResp:
         def __init__(self, payload: bytes) -> None:
@@ -287,9 +307,20 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
         seen_urls.append(url)
         if "api.openalex.org/sources" in url:
             return _FakeResp(
-                json.dumps({"results": [{"id": "https://openalex.org/S4393916863"}]}).encode("utf-8")
+                json.dumps(
+                    {
+                        "results": [
+                            {"id": "https://openalex.org/S9999", "display_name": "ISCA Companion Workshop", "works_count": 9000},
+                            {"id": "https://openalex.org/S4393916863", "display_name": "Proceedings - ISCA", "works_count": 2705},
+                            {"id": "https://openalex.org/S4210215238", "display_name": "SBAC-PAD", "works_count": 1195},
+                        ]
+                    }
+                ).encode("utf-8")
             )
         if "api.openalex.org/works" in url:
+            # Must query ONLY the single primary main-conference source (no workshop, no SBAC-PAD)
+            assert "S4393916863" in url
+            assert "S9999" not in url and "S4210215238" not in url
             return _FakeResp(
                 json.dumps(
                     {
@@ -297,7 +328,10 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
                             {
                                 "id": "https://openalex.org/W1001",
                                 "best_oa_location": {"pdf_url": "https://example.org/html-paywall"},
-                                "locations": [{"pdf_url": "https://example.org/paper1.pdf"}],
+                                "locations": [
+                                    {"pdf_url": "https://example.org/short_2page.pdf"},
+                                    {"pdf_url": "https://example.org/paper1.pdf"},
+                                ],
                             },
                             {
                                 "id": "https://openalex.org/W1002",
@@ -311,8 +345,10 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
             )
         if url == "https://example.org/html-paywall":
             return _FakeResp(b"<html><body>Not a PDF</body></html>" * 1000)
+        if url == "https://example.org/short_2page.pdf":
+            return _FakeResp(short_pdf)
         if url in ("https://example.org/paper1.pdf", "https://arxiv.org/pdf/2501.00001.pdf"):
-            return _FakeResp(fake_pdf)
+            return _FakeResp(full_pdf)
         raise AssertionError(f"Unexpected URL requested: {url}")
 
     monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
@@ -322,8 +358,31 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
     assert len(pdfs) == 2
     assert all(p.exists() and p.read_bytes().startswith(b"%PDF-") for p in pdfs)
     assert "https://arxiv.org/pdf/2501.00001.pdf" in seen_urls
+    # Verify short 2-page PDF was tried and rejected in favor of full 5-page paper1.pdf
+    assert "https://example.org/short_2page.pdf" in seen_urls
+    assert "https://example.org/paper1.pdf" in seen_urls
 
-    # 3. CLI accepts 1-command evaluate without --refs-dir and custom venue --accept-rate
+    # 3. Verify recency-drift logit offset strictly reduces P(Accept) for forward-year comparisons
+    from p_accept.calibration import DEFAULT_FORWARD_YEAR_RECENCY_OFFSET, predict_fused_with_ci
+    from p_accept.cli import DEFAULT_WEIGHTS_PW_JSON, DEFAULT_WEIGHTS_V2_JSON
+
+    cal_lw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_V2_JSON)
+    cal_pw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_PW_JSON)
+    mid_lw = {
+        "r_overall": 0.65, "r_novelty": 0.65, "r_methodology": 0.65, "r_experiments": 0.65,
+        "r_veto_resistance": 0.65, "r_min_core": 0.60, "pl_margin": 0.5, "rel_score_z": 0.5, "champion_delta": 0.05,
+    }
+    p_same_yr = predict_fused_with_ci(
+        cal_lw, cal_pw, mid_lw, {"pw_win_rate": 0.67, "pw_margin_mean": 0.6},
+        venue_accept_rate=0.32, recency_logit_offset=0.0, n_mc=50,
+    )["p_accept"]
+    p_fwd_yr = predict_fused_with_ci(
+        cal_lw, cal_pw, mid_lw, {"pw_win_rate": 0.67, "pw_margin_mean": 0.6},
+        venue_accept_rate=0.32, recency_logit_offset=DEFAULT_FORWARD_YEAR_RECENCY_OFFSET, n_mc=50,
+    )["p_accept"]
+    assert p_fwd_yr < p_same_yr - 0.03
+
+    # 4. CLI accepts 1-command evaluate without --refs-dir and custom venue --accept-rate
     parser = build_parser()
     eval_args = parser.parse_args(
         ["evaluate", "--candidate", "draft.pdf", "--venue", "CHI", "--accept-rate", "0.25"]

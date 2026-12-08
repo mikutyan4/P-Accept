@@ -301,8 +301,8 @@ def load_local_pdf_dir(pdf_dir: str | Path, *, venue: str = "", year: int | None
     ]
 
 
-def _download_verified_pdf(url: str, dest: Path, timeout: int = 30) -> bool:
-    """Download a candidate PDF URL and verify it starts with a valid %PDF header (>=20KB)."""
+def _download_verified_pdf(url: str, dest: Path, timeout: int = 30, min_pages: int = 4) -> bool:
+    """Download a candidate PDF URL and verify %PDF header, size (>=20KB), and full-paper page count."""
     try:
         req = urllib.request.Request(
             url,
@@ -315,6 +315,17 @@ def _download_verified_pdf(url: str, dest: Path, timeout: int = 30) -> bool:
             data = resp.read()
         if len(data) < 20_000 or not data[:8].lstrip().startswith(b"%PDF-"):
             return False
+        # Reject 1-3 page extended abstracts / front-matter / errata that would artificially inflate candidate rank
+        if min_pages > 1:
+            try:
+                import pymupdf
+
+                with pymupdf.open(stream=data, filetype="pdf") as doc:
+                    if len(doc) < min_pages:
+                        return False
+            except Exception:
+                # Allow non-parseable synthetic test stubs; real corrupted PDFs fail blind extraction anyway
+                pass
         dest.write_bytes(data)
         return True
     except Exception:
@@ -351,26 +362,45 @@ def fetch_openalex_references(
     headers = {"User-Agent": "P-Accept/0.2.5 (mailto:p-accept-research@users.noreply.github.com)"}
     full_name = _lookup_venue_full_name(venue, venues_yaml=venues_yaml)
 
-    # Step 1: Resolve exact OpenAlex source IDs using full venue name (avoids acronym collisions)
+    # Step 1: Resolve primary main-track OpenAlex source ID (avoiding workshops/companion/sub-venues)
     source_ids: list[str] = []
+    allow_workshop = "workshop" in venue.lower() or "workshop" in full_name.lower()
+    _EXCLUDE_SUBTRACK = (
+        "workshop",
+        "companion",
+        "latinx",
+        "tiny paper",
+        "poster",
+        "demo",
+        "extended abstract",
+        "doctoral",
+        "student research",
+    )
     for query_name in dict.fromkeys([full_name, venue.strip()]):
-        s_url = f"https://api.openalex.org/sources?search={urllib.parse.quote(query_name)}&per-page=5"
+        s_url = f"https://api.openalex.org/sources?search={urllib.parse.quote(query_name)}&per-page=8"
         try:
             with urllib.request.urlopen(urllib.request.Request(s_url, headers=headers), timeout=15) as r:
                 srcs = json.loads(r.read()).get("results", [])
+            eligible: list[tuple[int, str]] = []
             for src in srcs:
+                dname = str(src.get("display_name", "")).lower()
+                if not allow_workshop and any(tok in dname for tok in _EXCLUDE_SUBTRACK):
+                    continue
                 sid = str(src.get("id", "")).rsplit("/", 1)[-1]
-                if sid and sid not in source_ids:
-                    source_ids.append(sid)
-            if source_ids:
+                if sid:
+                    eligible.append((int(src.get("works_count") or 0), sid))
+            # Prefer the highest-volume primary main conference source (single source avoids mixing weaker venues)
+            if eligible:
+                eligible.sort(key=lambda t: t[0], reverse=True)
+                source_ids = [eligible[0][1]]
                 break
         except Exception:
             continue
 
-    # Step 2: Query OpenAlex works for that source + year (fallback to general search if source absent)
+    # Step 2: Query OpenAlex works for that primary source + year (fallback to general search if source absent)
     works: list[dict[str, Any]] = []
     if source_ids:
-        src_filter = "|".join(source_ids[:3])
+        src_filter = source_ids[0]
         filt = f"primary_location.source.id:{src_filter},publication_year:{year},open_access.is_oa:true"
         w_url = f"https://api.openalex.org/works?filter={urllib.parse.quote(filt)}&per-page={min(100, max(35, count * 4))}"
         if topic.strip():
