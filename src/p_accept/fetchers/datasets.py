@@ -301,6 +301,139 @@ def load_local_pdf_dir(pdf_dir: str | Path, *, venue: str = "", year: int | None
     ]
 
 
+def _download_verified_pdf(url: str, dest: Path, timeout: int = 30) -> bool:
+    """Download a candidate PDF URL and verify it starts with a valid %PDF header (>=20KB)."""
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "P-Accept/0.2.5 (https://github.com/mikutyan4/P-Accept; academic research tool)",
+                "Accept": "application/pdf,*/*;q=0.8",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = resp.read()
+        if len(data) < 20_000 or not data[:8].lstrip().startswith(b"%PDF-"):
+            return False
+        dest.write_bytes(data)
+        return True
+    except Exception:
+        return False
+
+
+def _lookup_venue_full_name(venue: str, venues_yaml: Path | None = None) -> str:
+    """Resolve full canonical venue name from configs/venues.yaml for exact OpenAlex source matching."""
+    import yaml
+
+    yp = venues_yaml or (Path(__file__).resolve().parents[3] / "configs" / "venues.yaml")
+    if yp.exists():
+        cfg = yaml.safe_load(yp.read_text(encoding="utf-8")) or {}
+        venues = cfg.get("venues") or {}
+        for k, v in venues.items():
+            if k.lower() == venue.strip().lower() and isinstance(v, dict) and v.get("full_name"):
+                return str(v["full_name"])
+    return venue.strip()
+
+
+def fetch_openalex_references(
+    venue: str,
+    year: int,
+    out_dir: str | Path,
+    *,
+    count: int = 10,
+    topic: str = "",
+    seed: int = 42,
+    venues_yaml: Path | None = None,
+) -> list[Path]:
+    """Automatically fetch up to `count` open-access accepted PDFs for ANY venue via OpenAlex."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    headers = {"User-Agent": "P-Accept/0.2.5 (mailto:p-accept-research@users.noreply.github.com)"}
+    full_name = _lookup_venue_full_name(venue, venues_yaml=venues_yaml)
+
+    # Step 1: Resolve exact OpenAlex source IDs using full venue name (avoids acronym collisions)
+    source_ids: list[str] = []
+    for query_name in dict.fromkeys([full_name, venue.strip()]):
+        s_url = f"https://api.openalex.org/sources?search={urllib.parse.quote(query_name)}&per-page=5"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(s_url, headers=headers), timeout=15) as r:
+                srcs = json.loads(r.read()).get("results", [])
+            for src in srcs:
+                sid = str(src.get("id", "")).rsplit("/", 1)[-1]
+                if sid and sid not in source_ids:
+                    source_ids.append(sid)
+            if source_ids:
+                break
+        except Exception:
+            continue
+
+    # Step 2: Query OpenAlex works for that source + year (fallback to general search if source absent)
+    works: list[dict[str, Any]] = []
+    if source_ids:
+        src_filter = "|".join(source_ids[:3])
+        filt = f"primary_location.source.id:{src_filter},publication_year:{year},open_access.is_oa:true"
+        w_url = f"https://api.openalex.org/works?filter={urllib.parse.quote(filt)}&per-page={min(100, max(35, count * 4))}"
+        if topic.strip():
+            w_url += f"&search={urllib.parse.quote(topic.strip())}"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(w_url, headers=headers), timeout=20) as r:
+                works = json.loads(r.read()).get("results", [])
+        except Exception:
+            works = []
+
+    if not works:
+        q_txt = f"{full_name} {topic}".strip()
+        w_url = (
+            f"https://api.openalex.org/works?search={urllib.parse.quote(q_txt)}"
+            f"&filter=publication_year:{year},open_access.is_oa:true&per-page={min(100, max(35, count * 4))}"
+        )
+        try:
+            with urllib.request.urlopen(urllib.request.Request(w_url, headers=headers), timeout=20) as r:
+                works = json.loads(r.read()).get("results", [])
+        except Exception:
+            works = []
+
+    # Unbiased shuffle so we sample across the accepted pool rather than only highest-cited papers
+    rng = random.Random(seed)
+    rng.shuffle(works)
+
+    saved: list[Path] = sorted(out.glob("*.pdf"))[:count]
+    safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
+    for w in works:
+        if len(saved) >= count:
+            break
+        wid = str(w.get("id", "")).rsplit("/", 1)[-1] or f"work_{len(saved)}"
+        dest = out / f"{safe_venue}_{year}_{wid}.pdf"
+        if dest.exists():
+            if dest not in saved:
+                saved.append(dest)
+            continue
+
+        # Collect candidate direct PDF URLs (preferring pdf_url & arXiv PDFs)
+        cand_urls: list[str] = []
+        best_oa = w.get("best_oa_location") or {}
+        if best_oa.get("pdf_url"):
+            cand_urls.append(str(best_oa["pdf_url"]))
+        for loc in w.get("locations") or []:
+            if isinstance(loc, dict) and loc.get("pdf_url"):
+                u = str(loc["pdf_url"])
+                if u not in cand_urls:
+                    cand_urls.append(u)
+        oa_url = (w.get("open_access") or {}).get("oa_url")
+        if oa_url:
+            u = str(oa_url)
+            if "arxiv.org/abs/" in u:
+                u = u.replace("/abs/", "/pdf/") + ".pdf"
+            if u not in cand_urls:
+                cand_urls.append(u)
+
+        for u in cand_urls[:3]:
+            if _download_verified_pdf(u, dest):
+                saved.append(dest)
+                break
+    return saved[:count]
+
+
 def fetch_arxiv_references(
     venue: str,
     year: int,
@@ -309,22 +442,35 @@ def fetch_arxiv_references(
     count: int = 10,
     topic: str = "",
 ) -> list[Path]:
-    """Download up to `count` arXiv PDFs matching a venue+year comment/title query."""
+    """Download up to `count` arXiv PDFs matching a venue+year query (preferring comment-verified accepts)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     query_parts = [f'all:"{venue} {year}"']
     if topic:
         query_parts.append(f'all:"{topic}"')
     q = urllib.parse.quote(" AND ".join(query_parts))
-    url = f"https://export.arxiv.org/api/query?search_query={q}&start=0&max_results={count * 2}&sortBy=relevance"
-    req = urllib.request.Request(url, headers={"User-Agent": "P-Accept/0.1 (research tool)"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    url = f"https://export.arxiv.org/api/query?search_query={q}&start=0&max_results={max(25, count * 3)}&sortBy=relevance"
+    req = urllib.request.Request(url, headers={"User-Agent": "P-Accept/0.2.5 (research tool)"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
         xml_data = resp.read()
 
-    ns = {"atom": "http://www.w3.org/2005/Atom"}
+    ns = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
     root = ET.fromstring(xml_data)
-    saved: list[Path] = []
-    for entry in root.findall("atom:entry", ns):
+    entries = root.findall("atom:entry", ns)
+
+    # Prioritize entries whose arXiv comment explicitly cites `venue` and `year`
+    v_pat = re.compile(rf"(?i)\b{re.escape(venue.strip())}\b")
+    verified = [
+        e
+        for e in entries
+        if v_pat.search(e.findtext("arxiv:comment", default="", namespaces=ns) or "")
+        and str(year) in (e.findtext("arxiv:comment", default="", namespaces=ns) or "")
+    ]
+    ordered = verified + [e for e in entries if e not in verified]
+
+    saved: list[Path] = sorted(out.glob("*.pdf"))[:count]
+    safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
+    for entry in ordered:
         if len(saved) >= count:
             break
         id_url = (entry.findtext("atom:id", default="", namespaces=ns) or "").strip()
@@ -332,16 +478,38 @@ def fetch_arxiv_references(
         if not arxiv_id:
             continue
         pdf_url = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
-        dest = out / f"{venue}_{year}_{arxiv_id.replace('/', '_')}.pdf"
-        if not dest.exists():
-            try:
-                preq = urllib.request.Request(pdf_url, headers={"User-Agent": "P-Accept/0.1"})
-                with urllib.request.urlopen(preq, timeout=45) as pr:
-                    dest.write_bytes(pr.read())
-            except Exception:
-                continue
-        saved.append(dest)
-    return saved
+        dest = out / f"{safe_venue}_{year}_{arxiv_id.replace('/', '_')}.pdf"
+        if dest.exists():
+            if dest not in saved:
+                saved.append(dest)
+            continue
+        if _download_verified_pdf(pdf_url, dest, timeout=35):
+            saved.append(dest)
+    return saved[:count]
+
+
+def fetch_venue_references(
+    venue: str,
+    year: int,
+    out_dir: str | Path,
+    *,
+    count: int = 10,
+    topic: str = "",
+    seed: int = 42,
+    venues_yaml: Path | None = None,
+) -> list[Path]:
+    """Automatic multi-source fetcher: OpenAlex exact-venue OA PDFs -> arXiv comment-verified fallback."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    saved = fetch_openalex_references(
+        venue, year, out, count=count, topic=topic, seed=seed, venues_yaml=venues_yaml
+    )
+    if len(saved) < count:
+        try:
+            saved = fetch_arxiv_references(venue, year, out, count=count, topic=topic)
+        except Exception:
+            pass
+    return sorted(out.glob("*.pdf"))[:count]
 
 
 def select_reference_pool(

@@ -4,13 +4,13 @@
 
 ### 在苦等 6 个月审稿结果之前，先看清你的 AI 论文真实站位。
 
-**面向顶级 AI 会议（`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`）的严格盲审录用概率与定位评估工具——并已验证可零样本迁移至体系结构与系统顶会（`ISCA`、`ASPLOS`、`MICRO`、`HPCA`）。**
+**面向顶级 AI 会议（`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`）的严格盲审录用概率与定位评估工具——且在原理与工程上通用支持任意同行评审会议或期刊（如 `ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`OSDI`、`SOSP`、`CHI`、`CCS` 或任意自定义会议）。**
 
 [English](README.md) · [简体中文](README_CN.md) · [**技术报告 (PDF)**](docs/P_Accept_Technical_Report.pdf) · [报告示例](examples/example_report_ICLR2025_Oral.md)
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/技术报告-PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/技术报告-13页%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Web GUI](https://img.shields.io/badge/可视化界面-P--Accept%20Studio-2563eb.svg)](#1-本地可视化界面零额外依赖)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini-15803d.svg)](#2-一键接入-codex--claude-code--gemini--cursor)
 
@@ -20,18 +20,25 @@
 
 ![P-Accept 核心实测效果一览](figures/hero_summary_zh.png)
 
-> *完整算法原理、统计校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请查阅 **[完整技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
+> *完整算法设计、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[13 页 ICLR 格式技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
 
 ---
 
-## 为什么选择 P-Accept？
+## 核心原理与全流程：为什么能支持任意会议？
 
-直接让大模型“给论文打 1–10 分”并不可靠：同一篇论文在不同模型间可能相差 **2 分以上**，告诉模型“这是我的论文”会直接扭曲打分，而且模型给出的百分比完全脱离真实顶会录用线。
+直接让大模型孤立地“给论文打 1–10 分”会严重失真：不同模型的严苛程度相差 **2 分以上**，告诉模型“这是我的论文”会触发讨好或反向扣分，且原始打分完全脱离真实会议的录用门槛。
 
-**P-Accept 用一套严格离线的盲审流程彻底解决这些问题：**
-- **往年录用论文真实锚定：** 自动剥离作者、会议、链接等全部线索，将你的手稿匿名混入目标会议前一年录用的约 10 篇真实论文中同台对比。
-- **一眼看懂的录用定位：** 输出清晰的 5 档录用定位（**Strong Accept → Accept → Borderline Accept → Borderline Reject → Reject**）、带 **90% 置信区间**的校准 $P(\text{Accept})$、分维度对比进度条以及最值得优先修改的提分建议。
-- **专注 AI 顶会，兼顾跨学科零样本迁移：** 面向 `ICLR / NeurIPS / ICML / CVPR / ACL` 等 AI 会议校准，同时零微调即可迁移至 `ISCA / ASPLOS / MICRO / HPCA` 等非 OpenReview 体系结构会议。
+**P-Accept 将审稿重构为“严格盲审的同行锚定对比”：** 把你的手稿与目标会议前一年真实录用的约 10 篇论文匿名混在一起对比排名，不同模型的全局打分偏置自动抵消；再结合目标会议的历史录用率 $\pi_v$ 做贝叶斯先验赔率校准——因此**无需收集闭源会议的拒稿论文，即可零微调迁移至几乎任意学术会议或期刊**。
+
+```mermaid
+flowchart LR
+    A["1. 自动拉取参考论文（联网）\n通过 OpenAlex / arXiv 自动获取\n目标会议前一年约 10 篇录用 PDF\n（也可直接指定本地文件夹）"] --> B["2. 严格脱敏与随机洗牌\n剥离作者、会议、奖项、链接与\n页面边栏，匿名随机编号"]
+    B --> C["3. 严格离线盲审对比\n全文 + 脱敏图表审计；\n多轮置换排序与两两对抗裁决"]
+    C --> D["4. 校准录用结论\n5 档录用定位、校准 P(Accept)\n(90% CI) 与优先修改建议"]
+```
+
+- **全自动参考论文获取：** 无需手动一篇篇找参考论文——只需指定目标会议与年份，P-Accept 会在进入离线盲审**之前**，自动通过 **OpenAlex**（覆盖 ICLR、NeurIPS、ICML、CVPR、ACL、ISCA、CHI、CCS 等绝大多数国际会议与期刊）及 **arXiv 兜底** 自动下载前一年约 10 篇开放获取的录用论文 PDF。若目标会议为付费闭源论文集且开放 PDF 较少，也可直接通过 `--refs-dir`（或在 Web 界面拖拽上传）提供本地参考论文。
+- **任意会议通用：** 内置 12 个主流顶会配置（`configs/venues.yaml`），并支持通过 `--accept-rate`（或在 Web 界面选择 **Custom Venue...**）一键评估任意自定义会议或期刊。
 
 ---
 
@@ -65,7 +72,7 @@ uv venv && uv pip install -e ".[dev]"
 
 ### 1. 本地可视化界面（零额外依赖）
 
-拖拽上传 PDF、选择目标会议、一键自动从 arXiv 拉取往年录用参考论文，即刻查看中英双语交互报告：
+拖拽上传 PDF、选择内置或 **自定义会议（Custom Venue）**、一键自动拉取往年录用参考论文，即刻查看中英双语交互报告：
 
 ```bash
 p-accept ui
@@ -88,27 +95,24 @@ p-accept install-skill --agent all
 | **Gemini CLI / Antigravity** | *“用 P-Accept 评估 `paper.pdf` 投 ICML 2026 的定位，并给出最优先的修改项。”* |
 | **Cursor** | *“按照 P-Accept 流程评估我的 CVPR 2026 手稿。”* |
 
-### 3. 交互式命令行向导或 CLI
+### 3. 一行全自动 CLI 或交互式向导
 
 ```bash
 # 交互式引导向导（无需记忆参数）
 p-accept wizard
+
+# 一行命令全自动评估（自动通过 OpenAlex/arXiv 拉取前一年录用论文，随后进入严格离线盲审）：
+p-accept evaluate --candidate ./my_draft.pdf --venue ICLR --year 2026 --out ./p_accept_report.md
+
+# 任意其他会议或自定义会议（只需传入历史录用率 --accept-rate）：
+p-accept evaluate --candidate ./my_draft.pdf --venue CHI --year 2026 --accept-rate 0.25 --out ./report.md
+
+# 可选：对付费闭源会议指定本地参考 PDF 目录，或开启双模型集成：
+p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue ISCA --year 2026 \
+  --model codex:gpt-6.2-sol --ensemble-model codex:gpt-6.2-astra --out ./report.md
 ```
 
-或直接使用命令行（支持 `codex:*`、`openai:*`、`gemini:*`、`claude:*`、`deepseek:*`、`ollama:*`，可通过 `--ensemble-model` 开启双模型集成）：
-
-```bash
-# 1. 自动从 arXiv 拉取目标 AI 会议前一年约 10 篇录用论文（闭源会议如 ISCA 可改用 --source local）
-p-accept fetch-refs --source arxiv --venue ICLR --year 2025 --count 10 --out-dir ./refs_ICLR_2025
-
-# 2. 运行严格盲审并生成校准报告
-p-accept evaluate \
-  --candidate ./my_draft.pdf \
-  --refs-dir ./refs_ICLR_2025 \
-  --venue ICLR --year 2026 \
-  --model codex:gpt-6.2-sol \
-  --out ./p_accept_report.md
-```
+*支持严格离线后端：`codex:*`、`openai:*`、`gemini:*`、`claude:*`、`deepseek:*` 与 `ollama:*`。*
 
 ---
 
@@ -116,7 +120,7 @@ p-accept evaluate \
 
 | 文档 | 说明 |
 | :--- | :--- |
-| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整方法设计、数学校准推导、盲审架构、消融与三模型实验报告 |
+| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整 13 页 ICLR 格式论文：方法推导、盲审架构、消融与三模型实验 |
 | [`RESULTS.md`](RESULTS.md) | 全部实验数据表格与 95% 置信区间 |
 | [`main_idea.md`](main_idea.md) | 项目核心动机与面向 AI 自主科研验证的愿景 |
 | [`DATA_SOURCES.md`](DATA_SOURCES.md) | 公开 OpenReview 与会议论文集重建指南 |

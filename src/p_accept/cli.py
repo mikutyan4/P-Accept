@@ -23,7 +23,12 @@ from p_accept.calibration import (
 )
 from p_accept.dossier import TechnicalDossier, extract_dossier
 from p_accept.evaluators import CheckpointStore, create_evaluator
-from p_accept.fetchers import fetch_arxiv_references, load_local_pdf_dir
+from p_accept.fetchers import (
+    fetch_arxiv_references,
+    fetch_openalex_references,
+    fetch_venue_references,
+    load_local_pdf_dir,
+)
 from p_accept.ranking import (
     DIMENSIONS,
     DIMENSIONS_V2,
@@ -114,6 +119,30 @@ def _select_pairwise_anchors(
 
 def cmd_fetch_refs(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
+    if args.source == "auto":
+        saved = fetch_venue_references(
+            venue=args.venue,
+            year=args.year,
+            out_dir=out_dir,
+            count=args.count,
+            topic=args.topic or "",
+        )
+        print(f"Auto-fetched {len(saved)} verified {args.venue} {args.year} PDFs into {out_dir}")
+        for p in saved:
+            print(f"  - {p}")
+        return 0
+    if args.source == "openalex":
+        saved = fetch_openalex_references(
+            venue=args.venue,
+            year=args.year,
+            out_dir=out_dir,
+            count=args.count,
+            topic=args.topic or "",
+        )
+        print(f"Downloaded {len(saved)} OpenAlex PDFs into {out_dir}")
+        for p in saved:
+            print(f"  - {p}")
+        return 0
     if args.source == "arxiv":
         saved = fetch_arxiv_references(
             venue=args.venue,
@@ -230,9 +259,35 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
 
     cand_path = Path(args.candidate)
     cand = _load_candidate(cand_path)
-    refs = load_local_pdf_dir(Path(args.refs_dir), venue=args.venue, limit=args.k)
+
+    if args.refs_dir:
+        refs_dir = Path(args.refs_dir)
+    else:
+        prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
+        safe_v = "".join(ch if ch.isalnum() else "_" for ch in args.venue.strip()) or "venue"
+        refs_dir = Path(f"./refs_{safe_v}_{prior_yr}")
+        existing = list(refs_dir.glob("*.pdf")) if refs_dir.exists() else []
+        if len(existing) < args.k:
+            print(
+                f"[0/4] Auto-fetching {args.k} prior-year accepted {args.venue} ({prior_yr}) papers "
+                f"via OpenAlex/arXiv into {refs_dir} (before entering strict offline mode)..."
+            )
+            fetch_venue_references(
+                venue=args.venue,
+                year=prior_yr,
+                out_dir=refs_dir,
+                count=args.k,
+                topic=getattr(args, "ref_topic", "") or "",
+                seed=args.seed,
+            )
+
+    refs = load_local_pdf_dir(refs_dir, venue=args.venue, limit=args.k)
     if len(refs) < 3:
-        print(f"Need at least 3 reference PDFs in {args.refs_dir}, found {len(refs)}", file=sys.stderr)
+        print(
+            f"Need at least 3 reference PDFs in {refs_dir}, found {len(refs)}. "
+            f"For paywalled/closed-proceedings venues, place prior-year accepted PDFs in a folder and pass --refs-dir.",
+            file=sys.stderr,
+        )
         return 1
 
     # Strict blind sanitization & audit for every paper
@@ -435,8 +490,8 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     if not ref_choice.startswith("l"):
         prior_yr = (year - 1) if year else 2025
         refs_dir = Path(f"./refs_{venue}_{prior_yr}")
-        print(f"Fetching 10 prior-year accepted papers for {venue} {prior_yr} into {refs_dir}...")
-        fetch_arxiv_references(venue=venue, year=prior_yr, out_dir=refs_dir, count=10)
+        print(f"Auto-fetching 10 prior-year accepted papers for {venue} {prior_yr} via OpenAlex/arXiv into {refs_dir}...")
+        fetch_venue_references(venue=venue, year=prior_yr, out_dir=refs_dir, count=10)
     else:
         refs_s = input("   Path to local folder of prior-year accepted PDFs: ").strip()
         refs_dir = Path(refs_s)
@@ -515,7 +570,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--venue", required=True, help="Target conference acronym (e.g., ICLR, ISCA, ASPLOS)")
     p_fetch.add_argument("--year", type=int, required=True, help="Prior year to fetch accepted papers from")
     p_fetch.add_argument("--count", type=int, default=10, help="Number of reference papers (default: 10)")
-    p_fetch.add_argument("--source", choices=["arxiv", "local"], default="arxiv")
+    p_fetch.add_argument("--source", choices=["auto", "openalex", "arxiv", "local"], default="auto")
     p_fetch.add_argument("--local-dir", help="Local directory of PDFs when --source local")
     p_fetch.add_argument("--topic", default="", help="Optional topic keyword filter for arXiv")
     p_fetch.add_argument("--out-dir", required=True, help="Output folder for reference PDFs")
@@ -533,8 +588,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_eval = sub.add_parser("evaluate", help="Run full blind peer-anchored evaluation & calibrated P(Accept)")
     p_eval.add_argument("--candidate", required=True, help="Path to candidate PDF or Markdown")
-    p_eval.add_argument("--refs-dir", required=True, help="Directory of prior-year accepted reference PDFs")
-    p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, ISCA, ASPLOS, MICRO, HPCA)")
+    p_eval.add_argument("--refs-dir", default=None, help="Directory of prior-year accepted PDFs (if omitted, auto-fetches via OpenAlex/arXiv!)")
+    p_eval.add_argument("--ref-year", type=int, default=None, help="Prior year for auto-fetched references (default: year - 1)")
+    p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword when auto-fetching references")
+    p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, NeurIPS, ICML, CVPR, ISCA, or any custom venue)")
     p_eval.add_argument("--year", type=int, default=None, help="Optional target venue year")
     p_eval.add_argument("--accept-rate", type=float, default=None, help="Override historical acceptance rate pi_v in (0,1)")
     p_eval.add_argument("--k", type=int, default=10, help="Reference pool size K (default: 10)")

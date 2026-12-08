@@ -44,18 +44,21 @@ Ask the user for:
 - **Target venue and year** (e.g., `ICLR 2026`, `ISCA 2026`, `ASPLOS 2026`, `NeurIPS 2025`)
 - **Reference papers source** (choose the cleanest option available):
 
-1. **Option A — Automatic arXiv fetcher (recommended for AI venues: ICLR, NeurIPS, ICML, CVPR, ACL):**
+1. **Option A — Fully Automatic (Zero Manual Setup — Default!):**
+   Simply omit `--refs-dir` when calling `p-accept evaluate`, or run:
    ```bash
-   p-accept fetch-refs --source arxiv --venue ICLR --year 2025 \
+   p-accept fetch-refs --source auto --venue ICLR --year 2025 \
      --count 10 --out-dir ./refs_ICLR_2025
    ```
+   P-Accept automatically resolves the venue via **OpenAlex** (covering ICLR, NeurIPS, ICML, CVPR, ACL, ISCA, CHI, CCS, and almost any conference/journal worldwide) with an **arXiv comment-verified fallback**, downloads ~10 open-access prior-year accepted PDFs, and *then* enters strict offline mode.
    *(Default: random prior-year accepted papers for calibrated probability estimation. Pass `--topic "..."` only if the user explicitly wants within-subfield ranking at the expense of prior calibration.)*
 
-2. **Option B — Local PDF folder (fastest & works for ANY closed-review venue such as ISCA, ASPLOS, MICRO, HPCA):**
+2. **Option B — Local PDF folder (for paywalled / closed-proceedings venues with few open-access PDFs):**
    ```bash
    p-accept fetch-refs --source local --local-dir /path/to/prior_year_pdfs \
      --venue ISCA --year 2025 --count 10 --out-dir ./refs_ISCA_2025
    ```
+   *(For any custom venue not in `references/venues.yaml`, pass `--accept-rate <0.XX>` to `p-accept evaluate`!)*
 
 3. **Option C — Guided Agent Gathering (proceedings sites / DBLP / OpenReview):**
    Gather 10 accepted papers from the target venue's previous year into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.

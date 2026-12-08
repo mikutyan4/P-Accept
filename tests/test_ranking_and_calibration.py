@@ -242,6 +242,8 @@ def test_web_ui_endpoints() -> None:
     try:
         html = urllib.request.urlopen(f"http://127.0.0.1:{port}/?demo=1").read().decode("utf-8")
         assert "P-Accept Studio" in html
+        assert "Custom Venue..." in html
+        assert "Auto-Fetch" in html
         venues = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/venues").read().decode("utf-8"))
         assert "ISCA" in venues and "ICLR" in venues
         sample = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/sample").read().decode("utf-8"))
@@ -249,3 +251,88 @@ def test_web_ui_endpoints() -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypatch) -> None:
+    import json
+    import urllib.request
+
+    from p_accept.cli import build_parser
+    from p_accept.fetchers.datasets import _lookup_venue_full_name, fetch_venue_references
+
+    # 1. Full venue name resolution prevents OpenAlex acronym collisions
+    assert _lookup_venue_full_name("ISCA") == "International Symposium on Computer Architecture"
+    assert _lookup_venue_full_name("CHI") == "CHI"
+
+    # 2. Mock OpenAlex /sources, /works, and PDF downloads (100% offline & deterministic)
+    fake_pdf = b"%PDF-1.7\n" + (b"0" * 25_000)
+
+    class _FakeResp:
+        def __init__(self, payload: bytes) -> None:
+            self._payload = payload
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    seen_urls: list[str] = []
+
+    def _fake_urlopen(req, timeout=20):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        seen_urls.append(url)
+        if "api.openalex.org/sources" in url:
+            return _FakeResp(
+                json.dumps({"results": [{"id": "https://openalex.org/S4393916863"}]}).encode("utf-8")
+            )
+        if "api.openalex.org/works" in url:
+            return _FakeResp(
+                json.dumps(
+                    {
+                        "results": [
+                            {
+                                "id": "https://openalex.org/W1001",
+                                "best_oa_location": {"pdf_url": "https://example.org/html-paywall"},
+                                "locations": [{"pdf_url": "https://example.org/paper1.pdf"}],
+                            },
+                            {
+                                "id": "https://openalex.org/W1002",
+                                "best_oa_location": {},
+                                "locations": [],
+                                "open_access": {"oa_url": "https://arxiv.org/abs/2501.00001"},
+                            },
+                        ]
+                    }
+                ).encode("utf-8")
+            )
+        if url == "https://example.org/html-paywall":
+            return _FakeResp(b"<html><body>Not a PDF</body></html>" * 1000)
+        if url in ("https://example.org/paper1.pdf", "https://arxiv.org/pdf/2501.00001.pdf"):
+            return _FakeResp(fake_pdf)
+        raise AssertionError(f"Unexpected URL requested: {url}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+
+    out_dir = tmp_path / "refs_isca_2025"
+    pdfs = fetch_venue_references("ISCA", 2025, out_dir, count=2, seed=7)
+    assert len(pdfs) == 2
+    assert all(p.exists() and p.read_bytes().startswith(b"%PDF-") for p in pdfs)
+    assert "https://arxiv.org/pdf/2501.00001.pdf" in seen_urls
+
+    # 3. CLI accepts 1-command evaluate without --refs-dir and custom venue --accept-rate
+    parser = build_parser()
+    eval_args = parser.parse_args(
+        ["evaluate", "--candidate", "draft.pdf", "--venue", "CHI", "--accept-rate", "0.25"]
+    )
+    assert eval_args.refs_dir is None
+    assert eval_args.venue == "CHI"
+    assert eval_args.accept_rate == 0.25
+
+    fetch_args = parser.parse_args(
+        ["fetch-refs", "--venue", "CHI", "--year", "2025", "--out-dir", str(out_dir)]
+    )
+    assert fetch_args.source == "auto"

@@ -30,7 +30,7 @@ from p_accept.calibration import (
 )
 from p_accept.dossier import TechnicalDossier, extract_dossier
 from p_accept.evaluators import CheckpointStore, create_evaluator
-from p_accept.fetchers import fetch_arxiv_references, load_local_pdf_dir
+from p_accept.fetchers import fetch_venue_references, load_local_pdf_dir
 from p_accept.ranking import (
     DIMENSIONS,
     DIMENSIONS_V2,
@@ -144,12 +144,12 @@ def _run_eval_job(job_id: str, payload: dict[str, Any]) -> None:
                     rname = Path(str(rf.get("name", f"ref_{idx}.pdf"))).name
                     (ref_dir / rname).write_bytes(base64.b64decode(str(rf["b64"])))
                 refs = load_local_pdf_dir(ref_dir, venue=venue, limit=k_refs)
-            elif ref_mode == "arxiv":
+            elif ref_mode in ("auto", "arxiv"):
                 ref_year = int(payload.get("ref_year") or (year - 1 if year else 2025))
                 topic = str(payload.get("arxiv_topic") or "").strip()
-                ref_dir = tmp_dir / "arxiv_refs"
-                _append_log(job_id, f"Fetching up to {k_refs} prior-year accepted PDFs from arXiv ({venue} {ref_year})...")
-                fetch_arxiv_references(venue=venue, year=ref_year, out_dir=ref_dir, count=k_refs, topic=topic)
+                ref_dir = tmp_dir / "auto_refs"
+                _append_log(job_id, f"Auto-fetching up to {k_refs} prior-year accepted PDFs ({venue} {ref_year}) via OpenAlex/arXiv...")
+                fetch_venue_references(venue=venue, year=ref_year, out_dir=ref_dir, count=k_refs, topic=topic)
                 refs = load_local_pdf_dir(ref_dir, venue=venue, limit=k_refs)
             else:
                 refs_path = Path(str(payload.get("refs_dir") or "")).expanduser().resolve()
@@ -509,10 +509,14 @@ HTML_PAGE = r"""<!doctype html>
       </div>
     </div>
     <div class="venue-meta" id="venueMeta">Loading venue priors...</div>
+    <div id="customVenuePane" class="row-2 hidden" style="margin-top:8px">
+      <input type="text" id="customVenueName" placeholder="Venue name (e.g. CHI, CCS)" oninput="updateVenueInfo()" />
+      <input type="number" id="customAcceptPct" value="25" min="5" max="75" step="0.5" placeholder="Accept rate %" oninput="updateVenueInfo()" />
+    </div>
 
     <label id="lblRefs">3. Prior-Year Accepted Reference Papers (K ≈ 10)</label>
     <div class="tabs">
-      <div class="tab active" id="tabArxiv" onclick="setRefMode('arxiv')">Auto arXiv</div>
+      <div class="tab active" id="tabArxiv" onclick="setRefMode('arxiv')">Auto-Fetch</div>
       <div class="tab" id="tabLocal" onclick="setRefMode('local')">Local Folder</div>
       <div class="tab" id="tabUpload" onclick="setRefMode('upload')">Upload PDFs</div>
     </div>
@@ -521,7 +525,7 @@ HTML_PAGE = r"""<!doctype html>
         <input type="number" id="refYear" value="2025" placeholder="Prior Year" />
         <input type="text" id="arxivTopic" placeholder="Optional topic filter" />
       </div>
-      <div class="hint">Auto-fetches prior-year accepted AI papers from arXiv before entering strict offline mode.</div>
+      <div class="hint">Auto-fetches prior-year accepted PDFs via OpenAlex &amp; arXiv before entering strict offline mode.</div>
     </div>
     <div id="refLocalPane" class="hidden" style="margin-top:8px">
       <input type="text" id="refsDir" placeholder="/path/to/prior_year_accepted_pdfs" />
@@ -732,11 +736,22 @@ async function initVenues() {
     if (v === 'ICLR') opt.selected = true;
     sel.appendChild(opt);
   });
+  const cust = document.createElement('option');
+  cust.value = '__custom__'; cust.textContent = 'Custom Venue...';
+  sel.appendChild(cust);
   updateVenueInfo();
 }
 
 function updateVenueInfo() {
   const v = document.getElementById('venueSelect').value;
+  const isCustom = (v === '__custom__');
+  document.getElementById('customVenuePane').classList.toggle('hidden', !isCustom);
+  if (isCustom) {
+    const pct = parseFloat(document.getElementById('customAcceptPct').value || '25');
+    document.getElementById('venueMeta').innerHTML =
+      `<span>Custom Rate <b>π_v = ${pct.toFixed(1)}%</b></span><span>Zero-shot prior transfer</span>`;
+    return;
+  }
   const yr = document.getElementById('yearInput').value;
   const info = VENUES[v] || {};
   let pi = info.default_accept_rate || 0.25;
@@ -770,8 +785,11 @@ async function startRun() {
   document.getElementById('logBox').textContent = 'Submitting job...\n';
 
   try {
+    const selVenue = document.getElementById('venueSelect').value;
+    const isCustom = (selVenue === '__custom__');
     const payload = {
-      venue: document.getElementById('venueSelect').value,
+      venue: isCustom ? (document.getElementById('customVenueName').value.trim() || 'CustomVenue') : selVenue,
+      accept_rate: isCustom ? (parseFloat(document.getElementById('customAcceptPct').value || '25') / 100.0) : null,
       year: document.getElementById('yearInput').value,
       k: document.getElementById('kInput').value,
       permutations: document.getElementById('permSelect').value,
