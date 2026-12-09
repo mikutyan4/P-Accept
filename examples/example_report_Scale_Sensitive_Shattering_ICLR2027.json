@@ -1,0 +1,168 @@
+{
+  "candidate": "2605.13684v2.pdf",
+  "venue": "ICLR",
+  "year": 2027,
+  "pipeline": "v2.5",
+  "calibration": {
+    "p_accept": 0.5273157679361699,
+    "ci_low": 0.4249406932600413,
+    "ci_high": 0.589918664400358,
+    "ci_level": 0.9,
+    "venue_accept_rate": 0.28,
+    "venue_noise_gamma": 0.8379577314086872,
+    "recency_logit_offset": -0.25,
+    "p_listwise": 0.6454106814124153,
+    "p_pairwise": 0.3100681227204127,
+    "alpha_pw": 0.35,
+    "positioning": {
+      "tier_key": "accept",
+      "tier_index": 3,
+      "label": "Accept",
+      "short_label": "Accept",
+      "label_zh": "\u5efa\u8bae\u5f55\u7528",
+      "color": "#0d9488",
+      "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
+      "llr_vs_prior": 1.0538,
+      "lift_vs_prior": 1.883,
+      "odds_ratio_vs_prior": 2.869,
+      "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.18325300850559498,
+        "borderline_accept": 0.27003172763292266,
+        "accept": 0.42691194391140747,
+        "strong_accept": 0.6119552263150352
+      },
+      "veto_capped": false
+    }
+  },
+  "ranking": {
+    "candidate_key": "CAND_2605.13684v2",
+    "model": "codex-cli:gpt-6.2-sol",
+    "k_refs": 5,
+    "n_permutations": 3,
+    "dim_percentiles": {
+      "novelty": 1.0,
+      "methodology": 1.0,
+      "experiments": 0.19999999999999996,
+      "clarity": 0.0,
+      "veto_resistance": 1.0,
+      "overall": 1.0
+    },
+    "dim_mean_ranks": {
+      "novelty": 1.0,
+      "methodology": 1.0,
+      "experiments": 5.0,
+      "clarity": 6.0,
+      "veto_resistance": 1.0,
+      "overall": 1.0
+    },
+    "pl_theta_candidate": 2.915153190379372,
+    "pl_margin": 3.4981838284552462,
+    "rel_score_candidate": 6.833333333333333,
+    "rel_score_ref_mean": 4.066666666666666,
+    "rel_score_ref_std": 1.111412657494099,
+    "rel_score_z": 2.489324417903128,
+    "perm_std_overall": 0.0,
+    "per_perm_overall_pct": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "candidate_rationales": [
+      "The checkable covering construction closes a longstanding factor-of-two gap and gives the paper the strongest contribution in the cohort, though the sharp learning rate and factor-3 IPM transfer remain unverified.",
+      "The checkable covering construction closes a longstanding factor-of-two gap and earns first place, though the supplied record leaves the sharp learning rate and factor-three IPM lower bound unverified.",
+      "The checkable covering construction closes a factor-of-two gap and leads the cohort, although the sharp learning rate and factor-3 IPM result remain unverified in the supplied record."
+    ],
+    "ref_ordered_keys": [
+      "ICLR_2026_W7109200353",
+      "ICLR_2026_W4415881538",
+      "ICLR_2026_W7151245350",
+      "ICLR_2026_W7153254180",
+      "ICLR_2026_W7134065806"
+    ],
+    "champion_delta": 0.2,
+    "veto_delta": 0.264,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_latency_s": 655.736
+  },
+  "dossier": {
+    "research_area": "Scale-sensitive statistical learning theory",
+    "novelty_and_delta_audit": "The conceptual delta is substantial. The direct covering argument uses partial-concept disambiguation [AHHM22] and geometric refinement to push the covering radius from the Bartlett\u2013Long scale of \u03b3 + \u03b5 to \u03b3/2 + \u03b5, closing the factor-of-two gap for uniform convergence. Long [Lon01] already established qualitative \u03b3/2-learnability, so the learning contribution is the claimed improvement in excess-error sample complexity. The entropy lower bound transfers an existing disambiguation construction, while the near-isometric total-variation embedding is the substantive new step in extending the binary IPM dichotomy of [AMMS26] to real-valued tests.",
+    "methodology_and_soundness_audit": "Lemma 1 gives a checkable construction: each disambiguation supplies coordinatewise interval midpoints, and localized refinement drives the radius geometrically toward \u03b3/2. The learning overview's unrestricted ERM step is insufficient: for the class of all {0, \u03b3}-valued functions, an ERM that predicts \u03b3 only on observed points incurs loss at least 3\u03b3/4 on a uniform domain of 4n points with constant label \u03b3, despite zero optimal risk. The logarithmic entropy argument also needs a reconstruction rule that works on quantized labels, since the specified consistency rule applies only to realizable tuples. The IPM embedding has a coherent mass-transport argument, but the supplied overview leaves the simultaneous batch bound and the transfer of a fixed additive-error lower bound unverified.",
+    "full_evaluation_and_visual_audit": "The three attached montages contain theorem boxes and proof displays, with no empirical figures, tables, workloads, measured baselines, or ablations. Theorem 1 in Image #1 states the equivalence of \u03b3/2-learnability, \u03b3-uniform convergence, and finite fat-shattering dimension at every \u03b3\u2032 > \u03b3, and Lemma 2 in Image #3 supplies the claimed O(d log(2R/\u03b5) log\u00b2 n) entropy bound at radius \u03b3/2 + \u03b5. Theorem 2 in Image #1 gives \u0398(n) below \u03b3\u22c6/2, O(log\u00b2 n) on (\u03b3\u22c6/2, 2\u03b3\u22c6], and O(log n) above 2\u03b3\u22c6 up to R, with an existential \u03a9(log^(2\u2212o(1)) n) lower bound for radii in (\u03b3\u22c6/2, \u03b3\u22c6). Theorem 3 in Image #2 gives optimal factor c = 3 in the non-estimable case, and Image #3 sketches the transfer of the cited \u221an total-variation lower bound using n disjoint batches. The visible covering construction makes the optimal-scale upper-bound mechanism convincing, but the supplied proof record does not establish the headline claims end to end.",
+    "writing_and_presentation_audit": "The typeset displays recover margin factors and theorem statements that are scrambled in the text extraction. The supplied manuscript ends mid-proof of Lemma 3, before the referenced full proofs in Sections 4.2\u20134.4 and 5.2 can be audited.",
+    "fatal_flaw_severity": "major",
+    "fatal_flaw_reason": "The supplied record stops before the full proofs of the headline theorems. The \u03b3/2 learning algorithm and the factor-3 lower-bound transfer therefore lack the proof detail needed for an accept decision.",
+    "champion_strength": "weak",
+    "champion_reason": "The optimal-scale covering argument is a substantive reason to keep the paper in contention. The supplied evidence does not justify actively championing it for acceptance while the sharp learner and the IPM lower-bound transfer remain unresolved in the proof record.",
+    "key_strengths": [
+      "Lemma 1 in Image #3 explicitly converts at most n^(7d log n) disambiguations into a cover of radius (r + \u03b3)/4, giving a concrete way around the packing-to-covering scale loss.",
+      "Theorem 2 pairs the O(log\u00b2 n) entropy upper bound with an existential \u03a9(log^(2\u2212o(1)) n) lower bound for \u03b3\u22c6/2 < \u03b3 < \u03b3\u22c6, ruling out a general logarithmic bound in that interval.",
+      "The IPM proof overview in Image #3 sandwiches mixture distances between \u03b3\u2212\u00b7TV and (\u03b3+ + \u03b5)\u00b7TV, showing exactly why removing the factor-of-two loss matters for the claimed optimal factor 3."
+    ],
+    "key_weaknesses_and_gaps": [
+      "The manuscript ends mid-proof of Lemma 3, omitting the full arguments for the sharp learning rate, the entropy theorem, and the factor-3 IPM dichotomy.",
+      "The learning overview leaves the ERM selection rule underspecified, and an admissible empirical minimizer can exceed \u03b3/2 excess loss by a constant margin.",
+      "The compression overview counts quantized labeled tuples without proving that its reconstruction rule is defined on those tuples and preserves the required approximation.",
+      "The prose claims a pointwise duality equivalence that fails at the endpoint: the class of all {0, \u03b3}-valued functions on an infinite domain has infinite \u03b3-fat-shattering dimension, while its dual has zero fat-shattering dimension at every \u03b3 + \u03b5.",
+      "Lemma 2 states its bound for every \u03b5 > 0, but for \u03b5 > 2R the displayed right-hand side is below one even though a nonempty class requires at least one cover element."
+    ]
+  },
+  "pairwise": {
+    "candidate_key": "CAND_2605.13684v2",
+    "model": "codex-cli:gpt-6.2-sol",
+    "n_anchors": 3,
+    "pw_win_rate": 0.6666666666666666,
+    "pw_margin_mean": 0.8333333333333334,
+    "anchor_keys": [
+      "ICLR_2026_W4415881538",
+      "ICLR_2026_W7151245350",
+      "ICLR_2026_W7153254180"
+    ],
+    "anchor_details": [
+      {
+        "ref_key": "ICLR_2026_W4415881538",
+        "bidirectional": true,
+        "cand_won": false,
+        "outcome": "LOSS",
+        "position_consistent": true,
+        "cand_margin": -2.0,
+        "margin_cand_first": -2.0,
+        "margin_ref_first": -2.0,
+        "advocate_cand": "Recursive disambiguation of partial concepts gives a direct construction of empirical covers that avoids the factor-of-two loss from passing through packing numbers. At the separation scale used in the proof, the gain supports a nearly isometric total-variation embedding and a sharp factor-three threshold for evaluating generative models.",
+        "skeptic_cand": "Under the stated definition with thresholds r_i \u00b1 \u03b3, the proof's \u00b1\u03b3/2 labels bound the partial class's VC dimension by fat_{\u03b3/2}, leaving its claimed bound by fat_\u03b3 unjustified. The class of all binary functions on an infinite domain has zero fat dimension above 1/2, yet for any sample size its uniform-convergence gap can approach 1 on a sufficiently large finite support, refuting Theorem 1 at \u03b3 = 3/4.",
+        "verdict_reason": "B earns a clear edge with a fast-rate guarantee that extends to adaptive optimal demonstrations. A's proof points to a potentially repairable scale convention, but its central characterization is false under the definition given."
+      },
+      {
+        "ref_key": "ICLR_2026_W7151245350",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "By constructing covers directly through partial-concept disambiguation, Paper A reaches the optimal uniform-convergence scale and recovers agnostic learning there with nearly quadratic sample complexity in inverse excess error. The same approach gives a nearly matching entropy lower bound in the intermediate regime, and the sharp scale lets the authors embed total variation with arbitrarily small distortion to establish the optimal factor of three for weak IPM evaluation.",
+        "skeptic_cand": "Under the stated \u00b1\u03b3 convention, the class of all functions into {\u2212a, a} on a countably infinite domain has critical fat-shattering scale a, yet its worst-case uniform deviation approaches 2a, contradicting Theorem 1 at \u03b3 = a. The covering proof uses thresholds \u00b1\u03b3/2, and defining \u03b3 as the full separation resolves this factor-of-two inconsistency.",
+        "verdict_reason": "With the scale convention made consistent, Paper A closes a longstanding characterization gap and turns the sharper constant into a new impossibility result for IPM evaluation. Paper B makes a substantive advance in Gaussian approximation within a narrower Q-learning setting."
+      },
+      {
+        "ref_key": "ICLR_2026_W7153254180",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.5,
+        "margin_cand_first": 3.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Paper A uses partial-concept disambiguation to construct covers directly, closing the optimal-scale uniform convergence problem and improving agnostic learning from exponential dependence on inverse excess error to essentially quadratic dependence. The sharp scale also enables a near-isometric reduction to total variation that establishes the optimal factor of 3 for weak evaluation of non-estimable integral probability metrics.",
+        "skeptic_cand": "The covering proof uses a shattering gap of \u03b3, which conflicts with the gap of 2\u03b3 in the printed thresholds r_i \u00b1 \u03b3. Under the printed definition, the class of all {\u2212a, a}-valued functions on an infinite domain satisfies condition (3) at \u03b3 = a, yet its uniform deviation can approach 2a, refuting Theorem 1 as stated.",
+        "verdict_reason": "Defining \u03b3 as the full shattering gap reconciles Paper A\u2019s theorem with its proof and preserves its optimal-scale advance. Paper B\u2019s empirical trajectories are informative, but its central claim of optimal compression depends on an unestablished frontier."
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "total_latency_s": 407.541
+  }
+}

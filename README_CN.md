@@ -55,7 +55,7 @@
 | **Borderline Reject（边缘拒稿）** | 略低于往年录用中位数，建议按诊断意见补强后再投 |
 | **Reject（拒稿风险高）** | 与往年录用水平差距明显，建议进行较大规模重做 |
 
-*查看真实生成的完整示例报告：**[ICLR 2025 Oral（`Kinetix` — Strong Accept，单次 71.7% / Oracle 过线 89.2%）](examples/example_report_ICLR2025_Oral.md)** · [跨学科迁移至体系结构（`RPU` vs. ISCA — Accept，36.2% / Oracle 39.5%）](examples/example_report_RPU_vs_ISCA2025.md)。*
+*查看真实生成的完整示例报告：**[ICLR 2025 Oral（`Kinetix` — Strong Accept，单次 71.7% / Oracle 过线 89.2%）](examples/example_report_ICLR2025_Oral.md)** · [跨学科迁移至体系结构（`RPU` vs. ISCA — Accept，36.2% / Oracle 39.5%）](examples/example_report_RPU_vs_ISCA2025.md) · [统计学习理论（Scale-Sensitive Shattering，ICLR 2027，Accept 52.7%）](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)。*
 
 ---
 

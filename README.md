@@ -55,7 +55,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 | **Borderline Reject** | Below accepted peer median — targeted revisions recommended before submitting |
 | **Reject** | Substantially below accepted peers — major technical or empirical rework needed |
 
-*Browse full real example reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, Single-Shot 71.7% / Oracle Merit 89.2%)](examples/example_report_ICLR2025_Oral.md)** · [Cross-Domain Architecture (`RPU` vs. ISCA — Accept, 36.2% / Oracle 39.5%)](examples/example_report_RPU_vs_ISCA2025.md).*
+*Browse full real example reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, Single-Shot 71.7% / Oracle Merit 89.2%)](examples/example_report_ICLR2025_Oral.md)** · [Cross-Domain Architecture (`RPU` vs. ISCA — Accept, 36.2% / Oracle 39.5%)](examples/example_report_RPU_vs_ISCA2025.md) · [Statistical Learning Theory (Scale-Sensitive Shattering, ICLR 2027, Accept 52.7%)](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md).*
 
 ---
 
