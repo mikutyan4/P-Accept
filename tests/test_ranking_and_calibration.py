@@ -622,3 +622,77 @@ def test_same_field_keyword_extraction_and_local_topic_selection(tmp_path) -> No
     )
     ids = {r.paper_id for r in selected}
     assert ids == {"zz_pim_kvcache_llm", "zy_quantized_dram_accelerator"}
+
+
+def test_oracle_merit_probability_deattenuation_and_report() -> None:
+    from p_accept.calibration import (
+        FEATURE_COLUMNS_V2,
+        PriorAdjustedCalibrator,
+        classify_positioning,
+        oracle_merit_probability,
+        predict_fused_with_ci,
+    )
+    from p_accept.cli import DEFAULT_WEIGHTS_PW_JSON, DEFAULT_WEIGHTS_V2_JSON
+    from p_accept.report import format_report_markdown
+
+    # Zero human committee noise => identity
+    assert abs(oracle_merit_probability(0.65, 0.317, venue_noise_ratio=0.0, venue_n_reviewers=3.7) - 0.65) < 1e-6
+    assert abs(oracle_merit_probability(0.65, 0.317) - 0.65) < 1e-6
+
+    # Under real peer-review noise (ICLR 2025: v=3.15, m=3.7, pi=0.317),
+    # strong papers sharpen upward toward 100% and weak papers sharpen downward toward 0%
+    p_orac_hi = oracle_merit_probability(0.717, 0.317, venue_noise_ratio=3.15, venue_n_reviewers=3.7)
+    p_orac_lo = oracle_merit_probability(0.10, 0.317, venue_noise_ratio=3.15, venue_n_reviewers=3.7)
+    assert 0.85 <= p_orac_hi <= 0.93
+    assert 0.01 <= p_orac_lo <= 0.05
+
+    # Exact marginal expectation preservation E[P_oracle] == pi_v
+    rng = np.random.default_rng(7)
+    from scipy import stats as _st
+
+    pi_v, v_v, m_v, sig2 = 0.317, 3.15, 3.7, 0.80
+    s_star = rng.normal(0.0, 1.0, size=20000)
+    x_ai = s_star + rng.normal(0.0, np.sqrt(sig2), size=20000)
+    comm_var = v_v / m_v
+    post_var = sig2 / (1.0 + sig2)
+    tau_conf = float(_st.norm.ppf(1.0 - pi_v)) * np.sqrt(1.0 + comm_var)
+    p_confs = _st.norm.cdf((x_ai / (1.0 + sig2) - tau_conf) / np.sqrt(post_var + comm_var))
+    p_oracs = np.array(
+        [oracle_merit_probability(float(pc), pi_v, venue_noise_ratio=v_v, venue_n_reviewers=m_v, ai_noise_var=sig2) for pc in p_confs]
+    )
+    assert abs(float(np.mean(p_oracs)) - pi_v) < 0.01
+
+    # End-to-end fused prediction populates p_oracle and oracle CI monotonically
+    cal_lw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_V2_JSON)
+    cal_pw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_PW_JSON)
+    strong_lw = {
+        "r_overall": 0.90, "r_novelty": 0.95, "r_methodology": 0.85, "r_experiments": 0.85,
+        "r_veto_resistance": 0.90, "r_min_core": 0.85, "pl_margin": 1.8, "rel_score_z": 1.5, "champion_delta": 0.25,
+    }
+    pred = predict_fused_with_ci(
+        cal_lw, cal_pw, strong_lw, {"pw_win_rate": 1.0, "pw_margin_mean": 2.0},
+        venue_accept_rate=0.317, venue_noise_ratio=3.15, venue_n_reviewers=3.7, n_mc=300,
+    )
+    assert 0.0 <= pred["oracle_ci_low"] <= pred["p_oracle"] <= pred["oracle_ci_high"] <= 1.0
+    assert pred["p_oracle"] > pred["p_accept"]
+
+    class _DummyRank:
+        model = "codex:gpt-6.2-sol"
+        k_refs = 10
+        n_permutations = 3
+        dim_percentiles = {"novelty": 0.9, "methodology": 0.8, "experiments": 0.8, "veto_resistance": 0.9, "clarity": 0.8, "overall": 0.9}
+        dim_mean_ranks = {"novelty": 2.0, "methodology": 3.0, "experiments": 3.0, "veto_resistance": 2.0, "clarity": 3.0, "overall": 2.0}
+        pl_margin = 1.8
+        rel_score_z = 1.5
+        rel_score_candidate = 8.1
+        rel_score_ref_mean = 6.5
+        perm_std_overall = 0.03
+        candidate_rationales = ["Top peer standing."]
+
+    md = format_report_markdown(
+        "kinetix.pdf", "ICLR", _DummyRank(), pred,
+        {"key_strengths": ["Strong."], "key_weaknesses_and_gaps": ["Minor."]},
+        venue_noise_info=(3.15, 3.7),
+    )
+    assert "Oracle Consensus Merit" in md
+    assert "Single-Shot" in md

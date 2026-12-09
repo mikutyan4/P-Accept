@@ -173,6 +173,45 @@ def clip_prob(p: np.ndarray | float, eps: float = 1e-5) -> np.ndarray:
     return np.clip(np.asarray(p, dtype=float), eps, 1.0 - eps)
 
 
+def oracle_merit_probability(
+    p_conf: float,
+    venue_accept_rate: float,
+    *,
+    venue_noise_ratio: float | None = None,
+    venue_n_reviewers: float | None = None,
+    ai_noise_var: float = 0.80,
+) -> float:
+    """De-attenuate single-shot conference P(Accept) into Deterministic-Oracle merit probability.
+
+    Under the latent-oracle model:
+      - Oracle consensus quality s* ~ N(0, 1), deterministic acceptance Y* = 1[s* > tau*],
+        where tau* = Phi^{-1}(1 - pi_v).
+      - Noisy m-reviewer committee average x_bar = s* + e_bar, Var(e_bar) = v_v / m_v,
+        with conference decision Y_conf = 1[x_bar > tau_conf], tau_conf = tau* * sqrt(1 + v_v / m_v).
+      - AI verifier score s_hat = s* + eps_ai, Var(eps_ai) = ai_noise_var, giving posterior
+        variance post_var = ai_noise_var / (1 + ai_noise_var).
+
+    Inverting P_conf = P(Y_conf = 1 | s_hat) recovers the posterior mean mu_post and maps it
+    directly to P_oracle = P(Y* = 1 | s_hat), removing human committee lottery variance v_v / m_v
+    while preserving the exact marginal venue base rate E[P_oracle] = pi_v.
+    """
+    p_c = float(np.clip(p_conf, 1e-6, 1.0 - 1e-6))
+    pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
+    if venue_noise_ratio is None or venue_n_reviewers is None:
+        return p_c
+    comm_var = max(0.0, float(venue_noise_ratio)) / max(float(venue_n_reviewers), 1.0)
+    if comm_var <= 1e-9:
+        return p_c
+    sig2 = max(1e-4, float(ai_noise_var))
+    post_var = sig2 / (1.0 + sig2)
+    tau_star = float(stats.norm.ppf(1.0 - pi_v))
+    tau_conf = tau_star * float(np.sqrt(1.0 + comm_var))
+    z_conf = float(stats.norm.ppf(p_c))
+    mu_post = tau_conf + z_conf * float(np.sqrt(post_var + comm_var))
+    z_orac = (mu_post - tau_star) / float(np.sqrt(post_var))
+    return float(np.clip(stats.norm.cdf(z_orac), 1e-5, 1.0 - 1e-5))
+
+
 def expected_calibration_error(
     y_true: np.ndarray,
     y_prob: np.ndarray,
@@ -582,10 +621,24 @@ class PriorAdjustedCalibrator:
 
         lo = float(np.quantile(samples, alpha / 2.0))
         hi = float(np.quantile(samples, 1.0 - alpha / 2.0))
+        eff_v = self.train_noise_ratio if venue_noise_ratio is None else float(venue_noise_ratio)
+        eff_m = self.train_n_reviewers if venue_n_reviewers is None else float(venue_n_reviewers)
+        p_orac = oracle_merit_probability(
+            point, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
+        )
+        orac_lo = oracle_merit_probability(
+            lo, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
+        )
+        orac_hi = oracle_merit_probability(
+            hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
+        )
         return {
             "p_accept": point,
             "ci_low": lo,
             "ci_high": hi,
+            "p_oracle": p_orac,
+            "oracle_ci_low": orac_lo,
+            "oracle_ci_high": orac_hi,
             "ci_level": 1.0 - alpha,
             "venue_accept_rate": pi_v,
             "venue_noise_gamma": gamma,
@@ -704,10 +757,26 @@ def predict_fused_with_ci(
         lp_mc = ((bp + float(xsp @ wp)) / max(pairwise_cal.temperature, 1e-4) - logit_tr_pw) * gamma_pw
         samples.append(float(expit(logit_pi_v + (1.0 - alpha_pw) * ll_mc + alpha_pw * lp_mc + rec_off)))
 
+    lo = float(np.quantile(samples, alpha / 2.0))
+    hi = float(np.quantile(samples, 1.0 - alpha / 2.0))
+    eff_v = listwise_cal.train_noise_ratio if venue_noise_ratio is None else float(venue_noise_ratio)
+    eff_m = listwise_cal.train_n_reviewers if venue_n_reviewers is None else float(venue_n_reviewers)
+    p_orac = oracle_merit_probability(
+        point, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
+    )
+    orac_lo = oracle_merit_probability(
+        lo, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
+    )
+    orac_hi = oracle_merit_probability(
+        hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
+    )
     return {
         "p_accept": point,
-        "ci_low": float(np.quantile(samples, alpha / 2.0)),
-        "ci_high": float(np.quantile(samples, 1.0 - alpha / 2.0)),
+        "ci_low": lo,
+        "ci_high": hi,
+        "p_oracle": p_orac,
+        "oracle_ci_low": orac_lo,
+        "oracle_ci_high": orac_hi,
         "ci_level": 1.0 - alpha,
         "venue_accept_rate": pi_v,
         "venue_noise_gamma": gamma_lw,

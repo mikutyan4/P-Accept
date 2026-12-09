@@ -30,7 +30,10 @@
         "accept": 0.4212624430445025,
         "strong_accept": 0.557841612853348
       }
-    }
+    },
+    "p_oracle": 0.8917692306925608,
+    "oracle_ci_low": 0.7576719394800469,
+    "oracle_ci_high": 0.9601299268289096
   },
   "ranking": {
     "candidate_key": "ICLR2025_zCxGCdzreM",

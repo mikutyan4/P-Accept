@@ -2,7 +2,7 @@
 
 ## Executive Verdict & Positioning
 
-### Positioning: **Accept**  |  $P(\text{Accept}) = \mathbf{36.2\%}$ *(90% CI: [22.9%, 52.5%])*
+### Positioning: **Accept**  |  $P(\text{Accept}) = \mathbf{36.2\%}$ *(90% CI: [22.9%, 52.5%])*  |  Oracle Merit $P_{\text{oracle}} = \mathbf{39.5\%}$
 
 ```text
 [ Reject ] ── [ Borderline Reject ] ── [ Borderline Accept ] ── [ ★ ACCEPT ★ ] ── [ Strong Accept ]
@@ -12,7 +12,8 @@
 
 | Metric | Value | Interpretation |
 | :--- | :--- | :--- |
-| **Calibrated $P(\text{Accept})$** | **36.2%** *(90% CI: 22.9%–52.5%)* | **1.72×** the ISCA base rate (21.0%) |
+| **Single-Shot $P(\text{Accept})$** | **36.2%** *(90% CI: 22.9%–52.5%)* | **1.72×** the ISCA base rate (21.0%) under a noisy $m$-reviewer lottery |
+| **Oracle Consensus Merit $P_{\text{oracle}}$** | **39.5%** *(90% CI: 21.2%–62.2%)* | De-noised probability of clearing the deterministic infinite-reviewer bar ($s^* > \tau^*$, removing committee noise $v_v/m_v$) |
 | **Positioning Tier** | **Accept** (`+0.76` log-odds lift) | Cutoffs at ISCA: Rej `<13%` · B-Rej `<20%` · B-Acc `<29%` · Acc `<42%` · Strong `≥42%` |
 | **Target Venue** | **ISCA** ($\pi_v = 21.0\%$) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 1$ permutations) |
 | **Offline Evaluator** | `codex-cli:gpt-6.2-sol` | Strictly blind & offline (zero web search, automated leak audit passed) |

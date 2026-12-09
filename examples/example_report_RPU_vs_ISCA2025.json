@@ -25,7 +25,10 @@
         "accept": 0.2942304602173199,
         "strong_accept": 0.41947585776329266
       }
-    }
+    },
+    "p_oracle": 0.39523022443655953,
+    "oracle_ci_low": 0.2118339285385435,
+    "oracle_ci_high": 0.6215779546354475
   },
   "ranking": {
     "candidate_key": "CAND_1041084_RPU - A Reasoning Processing Unit",

@@ -10,7 +10,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/Technical%20Report-14--Page%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/Technical%20Report-16--Page%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Web GUI](https://img.shields.io/badge/UI-P--Accept%20Studio-2563eb.svg)](#1-local-web-gui-zero-extra-dependencies)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini-15803d.svg)](#2-use-inside-codex-claude-code-gemini--cursor)
 
@@ -20,7 +20,7 @@
 
 ![P-Accept At-a-Glance Benchmark Results](figures/hero_summary.png)
 
-> *Full methodology, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[14-Page Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
+> *Full methodology, three-verifier Oracle analysis, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[16-Page Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
 
 ---
 
@@ -55,7 +55,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 | **Borderline Reject** | Below accepted peer median — targeted revisions recommended before submitting |
 | **Reject** | Substantially below accepted peers — major technical or empirical rework needed |
 
-*Browse full real example reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, 71.7%)](examples/example_report_ICLR2025_Oral.md)** · [Cross-Domain Architecture (`RPU` vs. ISCA — Accept, 36.2%)](examples/example_report_RPU_vs_ISCA2025.md).*
+*Browse full real example reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, Single-Shot 71.7% / Oracle Merit 89.2%)](examples/example_report_ICLR2025_Oral.md)** · [Cross-Domain Architecture (`RPU` vs. ISCA — Accept, 36.2% / Oracle 39.5%)](examples/example_report_RPU_vs_ISCA2025.md).*
 
 ---
 
@@ -117,7 +117,7 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 
 | Resource | Description |
 | :--- | :--- |
-| **[Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)** | Full 14-page technical report: methodology, theory, ablations & 3-model results |
+| **[Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)** | Full 16-page technical report: three-verifier Oracle analysis, theory, ablations & 3-model results |
 | [`RESULTS.md`](RESULTS.md) | Complete numerical benchmark tables & 95% confidence intervals |
 | [`main_idea.md`](main_idea.md) | Motivation & vision toward calibrated AI-for-Science verification |
 | [`DATA_SOURCES.md`](DATA_SOURCES.md) | Public OpenReview & proceedings dataset reconstruction guide |

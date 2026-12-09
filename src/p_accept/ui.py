@@ -33,6 +33,7 @@ from p_accept.calibration import (
     DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
     PriorAdjustedCalibrator,
     classify_positioning,
+    oracle_merit_probability,
     predict_fused_with_ci,
 )
 from p_accept.dossier import TechnicalDossier, extract_dossier
@@ -75,6 +76,13 @@ def _load_sample_report() -> dict[str, Any]:
     cal = data.get("calibration") or {}
     if "positioning" not in cal and "p_accept" in cal and "venue_accept_rate" in cal:
         cal["positioning"] = classify_positioning(cal["p_accept"], cal["venue_accept_rate"])
+    if "p_oracle" not in cal and "p_accept" in cal and "venue_accept_rate" in cal:
+        pi_v = float(cal["venue_accept_rate"])
+        cal["p_oracle"] = oracle_merit_probability(cal["p_accept"], pi_v, venue_noise_ratio=2.73, venue_n_reviewers=3.8)
+        if "ci_low" in cal:
+            cal["oracle_ci_low"] = oracle_merit_probability(cal["ci_low"], pi_v, venue_noise_ratio=2.73, venue_n_reviewers=3.8)
+        if "ci_high" in cal:
+            cal["oracle_ci_high"] = oracle_merit_probability(cal["ci_high"], pi_v, venue_noise_ratio=2.73, venue_n_reviewers=3.8)
         data["calibration"] = cal
     # Attach formatted markdown preview
     class _RankProxy:
@@ -699,10 +707,10 @@ HTML_PAGE = r"""<!doctype html>
           <p id="verdictSummary" style="margin:10px 0 0;font-size:13px;color:#334155"></p>
         </div>
         <div class="hero-right">
+          <div class="kpi"><div class="k">Oracle Merit (P<sub>oracle</sub>)</div><div class="v" id="kpiOracle">—</div></div>
           <div class="kpi"><div class="k">Venue Prior (π<sub>v</sub>)</div><div class="v" id="kpiPrior">—</div></div>
           <div class="kpi"><div class="k">Lift vs. Base Rate</div><div class="v" id="kpiLift">—</div></div>
           <div class="kpi"><div class="k">Log-Odds Lift</div><div class="v" id="kpiLlr">—</div></div>
-          <div class="kpi"><div class="k">Noise Scale (γ<sub>v</sub>)</div><div class="v" id="kpiGamma">—</div></div>
         </div>
       </div>
 
@@ -959,10 +967,11 @@ function renderResult(data) {
   document.getElementById('ciLine').textContent = `90% CI: [${lo.toFixed(1)}%, ${hi.toFixed(1)}%] · ${candShort} (${data.venue || ''})`;
   document.getElementById('verdictSummary').textContent = pos.summary || '';
 
+  const pOrac = (cal.p_oracle != null ? cal.p_oracle : cal.p_accept || 0) * 100;
+  document.getElementById('kpiOracle').textContent = `${pOrac.toFixed(1)}%`;
   document.getElementById('kpiPrior').textContent = `${((cal.venue_accept_rate || 0.25)*100).toFixed(1)}%`;
   document.getElementById('kpiLift').textContent = `${(pos.lift_vs_prior || 1).toFixed(2)}×`;
   document.getElementById('kpiLlr').textContent = `${(pos.llr_vs_prior || 0) >= 0 ? '+' : ''}${(pos.llr_vs_prior || 0).toFixed(2)}`;
-  document.getElementById('kpiGamma').textContent = `${(cal.venue_noise_gamma || 1).toFixed(3)}`;
 
   // 5-tier gauge
   const cut = pos.venue_cutoffs || {};

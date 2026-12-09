@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from p_accept.calibration import POSITIONING_TIERS, classify_positioning
+from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2, DirectPairwiseResult
 
 
@@ -53,6 +53,26 @@ def format_report_markdown(
     pi_v = float(cal_pred["venue_accept_rate"])
     gamma = float(cal_pred.get("venue_noise_gamma", 1.0))
     noise_v, n_rev = venue_noise_info
+    eff_v = noise_v if noise_v is not None else 2.73
+    eff_m = n_rev if n_rev is not None else 3.8
+    p_orac_raw = cal_pred.get("p_oracle")
+    if p_orac_raw is None:
+        p_orac_raw = oracle_merit_probability(
+            cal_pred["p_accept"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
+        )
+    orac_lo_raw = cal_pred.get("oracle_ci_low")
+    if orac_lo_raw is None:
+        orac_lo_raw = oracle_merit_probability(
+            cal_pred["ci_low"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
+        )
+    orac_hi_raw = cal_pred.get("oracle_ci_high")
+    if orac_hi_raw is None:
+        orac_hi_raw = oracle_merit_probability(
+            cal_pred["ci_high"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
+        )
+    p_orac = float(p_orac_raw) * 100.0
+    orac_lo = float(orac_lo_raw) * 100.0
+    orac_hi = float(orac_hi_raw) * 100.0
 
     pos = cal_pred.get("positioning") or classify_positioning(cal_pred["p_accept"], pi_v)
     tier_idx = int(pos["tier_index"])
@@ -72,7 +92,7 @@ def format_report_markdown(
         "",
         "## Executive Verdict & Positioning",
         "",
-        f"### Positioning: **{tier_label}**  |  $P(\\text{{Accept}}) = \\mathbf{{{p:.1f}\\%}}$ *(90% CI: [{lo:.1f}%, {hi:.1f}%])*",
+        f"### Positioning: **{tier_label}**  |  $P(\\text{{Accept}}) = \\mathbf{{{p:.1f}\\%}}$ *(90% CI: [{lo:.1f}%, {hi:.1f}%])*  |  Oracle Merit $P_{{\\text{{oracle}}}} = \\mathbf{{{p_orac:.1f}\\%}}$",
         "",
         "```text",
         _positioning_track(tier_idx),
@@ -82,7 +102,8 @@ def format_report_markdown(
         "",
         "| Metric | Value | Interpretation |",
         "| :--- | :--- | :--- |",
-        f"| **Calibrated $P(\\text{{Accept}})$** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) |",
+        f"| **Single-Shot $P(\\text{{Accept}})$** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) under a noisy $m$-reviewer lottery |",
+        f"| **Oracle Consensus Merit $P_{{\\text{{oracle}}}}$** | **{p_orac:.1f}%** *(90% CI: {orac_lo:.1f}%–{orac_hi:.1f}%)* | De-noised probability of clearing the deterministic infinite-reviewer bar ($s^* > \\tau^*$, removing committee noise $v_v/m_v$) |",
         f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` |",
         f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ prior-year accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
         f"| **Offline Evaluator** | {model_label} | Strictly blind & offline (zero web search, automated leak audit passed) |",
@@ -202,7 +223,7 @@ def format_report_markdown(
             "",
             "---",
             "",
-            "*Note: Even top-decile papers face ~15–30% single-submission rejection due to peer-review noise (Arbuzov et al., 2026). Interpret this report as a calibrated, peer-anchored diagnostic alongside the 90% confidence interval.*",
+            "*Note: Single-shot $P(\\text{Accept})$ includes both verifier uncertainty ($\\sigma_{\\text{AI}}^2$) and human committee lottery noise ($v_v/m_v$; Arbuzov et al., 2026), which compresses extreme probabilities toward the venue prior $\\pi_v$. Oracle Consensus Merit $P_{\\text{oracle}}$ de-attenuates the human lottery term to estimate the probability that your manuscript clears the deterministic infinite-reviewer quality bar $s^* > \\tau^*$.*",
         ]
     )
     return "\n".join(lines) + "\n"

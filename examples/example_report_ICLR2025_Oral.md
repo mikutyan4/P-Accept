@@ -2,7 +2,7 @@
 
 ## Executive Verdict & Positioning
 
-### Positioning: **Strong Accept**  |  $P(\text{Accept}) = \mathbf{71.7\%}$ *(90% CI: [60.2%, 80.9%])*
+### Positioning: **Strong Accept**  |  $P(\text{Accept}) = \mathbf{71.7\%}$ *(90% CI: [60.2%, 80.9%])*  |  Oracle Merit $P_{\text{oracle}} = \mathbf{89.2\%}$
 
 ```text
 [ Reject ] ── [ Borderline Reject ] ── [ Borderline Accept ] ── [ Accept ] ── [ ★ STRONG ACCEPT ★ ]
@@ -12,7 +12,8 @@
 
 | Metric | Value | Interpretation |
 | :--- | :--- | :--- |
-| **Calibrated $P(\text{Accept})$** | **71.7%** *(90% CI: 60.2%–80.9%)* | **2.26×** the ICLR base rate (31.7%) |
+| **Single-Shot $P(\text{Accept})$** | **71.7%** *(90% CI: 60.2%–80.9%)* | **2.26×** the ICLR base rate (31.7%) under a noisy $m$-reviewer lottery |
+| **Oracle Consensus Merit $P_{\text{oracle}}$** | **89.2%** *(90% CI: 75.8%–96.0%)* | De-noised probability of clearing the deterministic infinite-reviewer bar ($s^* > \tau^*$, removing committee noise $v_v/m_v$) |
 | **Positioning Tier** | **Strong Accept** (`+1.70` log-odds lift) | Cutoffs at ICLR: Rej `<21%` · B-Rej `<31%` · B-Acc `<42%` · Acc `<56%` · Strong `≥56%` |
 | **Target Venue** | **ICLR** ($\pi_v = 31.7\%$ · review noise $v=3.15, m=3.7$ ($\gamma_v=0.959$)) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 1$ permutations) |
 | **Offline Evaluator** | `codex-cli:gpt-6.2-sol` | Strictly blind & offline (zero web search, automated leak audit passed) |
