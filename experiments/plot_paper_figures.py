@@ -1,4 +1,4 @@
-"""Generate high-legibility full-width ICLR paper figures (Figures 1–7) in figures/paper/."""
+"""Generate high-legibility full-width technical report figures (Figures 1–7) in figures/paper/."""
 
 from __future__ import annotations
 
@@ -951,7 +951,7 @@ def plot_fig7_arch_zeroshot_detail() -> None:
 
 def main() -> None:
     setup_style()
-    print("Generating high-legibility ICLR paper figures in figures/paper/ ...")
+    print("Generating high-legibility technical report figures in figures/paper/ ...")
     plot_fig1_naive_failures()
     plot_fig2_architecture()
     plot_fig3_iclr_calibration()

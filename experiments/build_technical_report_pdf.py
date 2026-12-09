@@ -1,4 +1,4 @@
-"""Build the full-length authentic ICLR Technical Report PDF (`docs/P_Accept_Technical_Report.pdf`).
+"""Build the full-length P-Accept Technical Report PDF (`docs/P_Accept_Technical_Report.pdf`).
 
 Uses `experiments.paper_content.build_full_iclr_html` with full-width vector SVG figures
 from `figures/paper/` and renders via headless Chrome into a publication-grade PDF.
@@ -24,7 +24,7 @@ def main() -> None:
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
     html = build_full_iclr_html(PAPER_FIG_DIR)
     with tempfile.TemporaryDirectory() as td:
-        hp = Path(td) / "iclr_full_paper.html"
+        hp = Path(td) / "technical_report.html"
         hp.write_text(html, encoding="utf-8")
         subprocess.run(
             [
@@ -40,7 +40,7 @@ def main() -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    print(f"Generated full ICLR PDF -> {OUT_PDF} ({OUT_PDF.stat().st_size / 1024:.1f} KB)")
+    print(f"Generated Technical Report PDF -> {OUT_PDF} ({OUT_PDF.stat().st_size / 1024:.1f} KB)")
 
 
 if __name__ == "__main__":

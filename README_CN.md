@@ -10,7 +10,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/技术报告-14页%20ICLR%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/技术报告-14页%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Web GUI](https://img.shields.io/badge/可视化界面-P--Accept%20Studio-2563eb.svg)](#1-本地可视化界面零额外依赖)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini-15803d.svg)](#2-一键接入-codex--claude-code--gemini--cursor)
 
@@ -20,7 +20,7 @@
 
 ![P-Accept 核心实测效果一览](figures/hero_summary_zh.png)
 
-> *完整算法设计、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[14 页 ICLR 格式技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
+> *完整算法设计、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[14 页技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
 
 ---
 
@@ -117,7 +117,7 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 
 | 文档 | 说明 |
 | :--- | :--- |
-| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整 14 页 ICLR 格式论文：方法推导、盲审架构、消融与三模型实验 |
+| **[技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)** | 完整 14 页技术报告：方法推导、盲审架构、消融与三模型实验 |
 | [`RESULTS.md`](RESULTS.md) | 全部实验数据表格与 95% 置信区间 |
 | [`main_idea.md`](main_idea.md) | 项目核心动机与面向 AI 自主科研验证的愿景 |
 | [`DATA_SOURCES.md`](DATA_SOURCES.md) | 公开 OpenReview 与会议论文集重建指南 |

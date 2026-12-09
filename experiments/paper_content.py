@@ -1,8 +1,8 @@
-"""Full-length ICLR-formatted HTML generator for the P-Accept Technical Report.
+"""Full-length HTML generator for the P-Accept Technical Report.
 
-Generates an authentic ~12-13 page ICLR conference paper matching ``iclr2025_conference.sty``
-typography (US Letter, 1.0in top/bottom, 1.5in left/right, 5.5in text width, 10pt Nimbus Roman,
-pure booktabs tables, native MathML display equations, and full-width 5.5in figures).
+Generates a clean single-column academic technical report (US Letter, 1.0in top/bottom,
+1.5in left/right, 5.5in text width, 10pt Nimbus Roman, pure booktabs tables, native MathML
+display equations, and full-width 5.5in figures).
 
 Exposes ``build_full_iclr_html(fig_dir: Path) -> str`` for compilation via headless Chromium
 into ``docs/P_Accept_Technical_Report.pdf``.
@@ -47,13 +47,13 @@ def _embed_figure(fig_dir: Path, filename: str) -> str:
 
 
 def _iclr_css() -> str:
-    """Return authentic iclr2025_conference.sty CSS styling."""
+    """Return clean academic technical report CSS styling."""
     return """
   @page {
     size: letter;
     margin: 1.0in 1.5in 1.0in 1.5in;
     @top-left {
-      content: "Preprint. Technical Report.";
+      content: "P-Accept Technical Report.";
       font-family: "Nimbus Roman", "Liberation Serif", "Times New Roman", serif;
       font-size: 9pt;
       color: #000000;
