@@ -19,6 +19,7 @@ blind_arena/
 *.7z
 *.pdf
 !docs/P_Accept_Technical_Report.pdf
+!examples/example_report_*.pdf
 *.parquet
 
 # Raw per-call LLM checkpoints (large; contain model outputs about copyrighted papers).

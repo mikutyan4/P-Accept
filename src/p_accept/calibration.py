@@ -42,6 +42,10 @@ FEATURE_COLUMNS_V2: tuple[str, ...] = (
     "champion_delta",
 )
 
+CORE6_FEATURE_COLUMNS: tuple[str, ...] = (
+    "r_overall", "r_novelty", "r_experiments", "r_min_core", "pl_margin", "rel_score_z",
+)
+
 FEATURE_COLUMNS_V25: tuple[str, ...] = (
     "r_overall",
     "r_novelty",
@@ -116,8 +120,17 @@ def classify_positioning(
     *,
     fatal_flaw_severity: str | None = None,
     champion_strength: str | None = None,
+    p_single_shot: float | None = None,
+    venue_noise_ratio: float | None = None,
+    venue_n_reviewers: float | None = None,
+    ai_noise_var: float = 0.80,
 ) -> dict[str, Any]:
     """Map (P(Accept), venue_accept_rate) to a 5-tier positioning band via Bayesian log-odds lift.
+
+    When `p_single_shot` and/or venue committee-noise parameters are supplied, tier assignment
+    remains anchored to the invariant single-shot log-odds thresholds while `venue_cutoffs`,
+    `lift_vs_prior`, and `llr_vs_prior` are expressed on the reported Oracle Consensus P(Accept)
+    scale (which is strictly monotonic in `p_single_shot` and preserves E[P(Accept)] = pi_v).
 
     When forensic Stage A metadata is provided, enforces consistency guards so a paper with a
     fatal technical flaw is never labeled Accept/Strong Accept, and a paper with a major flaw
@@ -129,10 +142,13 @@ def classify_positioning(
     lift = float(p / pi_v)
     odds_ratio = float((p / (1.0 - p)) / (pi_v / (1.0 - pi_v)))
 
+    p_tier = float(np.clip(p_single_shot, 1e-4, 1.0 - 1e-4)) if p_single_shot is not None else p
+    tier_llr = float(logit(p_tier) - logit(pi_v))
+
     tier = POSITIONING_TIERS[0]
     tier_idx = 0
     for idx, t in enumerate(POSITIONING_TIERS):
-        if llr >= t["min_llr"]:
+        if tier_llr >= t["min_llr"]:
             tier = t
             tier_idx = idx
 
@@ -148,11 +164,29 @@ def classify_positioning(
         tier = POSITIONING_TIERS[tier_idx]
         veto_capped = True
 
-    # Venue-specific probability cutoffs for transparent reporting
-    cutoffs = {
+    # Venue-specific probability cutoffs for transparent reporting (mapped to Oracle scale when noise is given)
+    ss_cutoffs = {
         t["key"]: float(expit(logit(pi_v) + t["min_llr"])) if np.isfinite(t["min_llr"]) else 0.0
         for t in POSITIONING_TIERS
     }
+    if venue_noise_ratio is not None and venue_n_reviewers is not None:
+        cutoffs = {
+            k: (
+                oracle_merit_probability(
+                    c,
+                    pi_v,
+                    venue_noise_ratio=venue_noise_ratio,
+                    venue_n_reviewers=venue_n_reviewers,
+                    ai_noise_var=ai_noise_var,
+                )
+                if c > 0.0
+                else 0.0
+            )
+            for k, c in ss_cutoffs.items()
+        }
+    else:
+        cutoffs = ss_cutoffs
+
     return {
         "tier_key": tier["key"],
         "tier_index": tier_idx,  # 0 (Reject) .. 4 (Strong Accept)
@@ -162,9 +196,11 @@ def classify_positioning(
         "color": tier["color"],
         "summary": tier["summary"],
         "llr_vs_prior": round(llr, 4),
+        "single_shot_llr_vs_prior": round(tier_llr, 4),
         "lift_vs_prior": round(lift, 3),
         "odds_ratio_vs_prior": round(odds_ratio, 3),
         "venue_cutoffs": cutoffs,
+        "single_shot_cutoffs": ss_cutoffs,
         "veto_capped": veto_capped,
     }
 
@@ -383,6 +419,7 @@ class PriorAdjustedCalibrator:
     boot_weights: list[list[float]] = field(default_factory=list)
     boot_intercepts: list[float] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    prior_centered_temperature: bool = False
 
     @staticmethod
     def _fit_monotone_logistic(
@@ -500,6 +537,91 @@ class PriorAdjustedCalibrator:
             metadata=metadata or {},
         )
 
+    @classmethod
+    def fit_equal_weight(
+        cls,
+        X: np.ndarray,
+        y: np.ndarray,
+        feature_names: list[str] | tuple[str, ...],
+        *,
+        active_features: list[str] | tuple[str, ...] | None = None,
+        n_boot: int = 200,
+        seed: int = 42,
+        train_noise_ratio: float = 2.73,
+        train_n_reviewers: float = 3.8,
+        ai_noise_var: float = 0.80,
+        metadata: dict[str, Any] | None = None,
+    ) -> "PriorAdjustedCalibrator":
+        """Fit a monotone logistic model on the mean of selected standardized features."""
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y)
+        names = list(feature_names)
+        active = names if active_features is None else list(active_features)
+        if len(set(names)) != len(names) or not active or len(set(active)) != len(active) or not set(active) <= set(names):
+            raise ValueError("Active features must be a nonempty, unique subset of unique feature names")
+        if y.ndim != 1 or X.shape != (len(y), len(names)) or not np.isfinite(X).all():
+            raise ValueError("X must be finite with one row per label and one column per feature")
+        if not np.isin(y, [0, 1]).all() or min(np.sum(y == 0), np.sum(y == 1)) < 5:
+            raise ValueError("Five-fold stratification requires at least five labels per binary class")
+        if n_boot < 0:
+            raise ValueError("n_boot must be nonnegative")
+        active_idx = [names.index(name) for name in active]
+        c_reg = 10.0
+        prevalence = float(y.mean())
+        prior = float(logit(prevalence))
+
+        def standardize_composite(training: np.ndarray, values: np.ndarray) -> np.ndarray:
+            means = training.mean(axis=0)
+            stds = np.maximum(training.std(axis=0), 1e-6)
+            return ((values - means) / stds)[:, active_idx].mean(axis=1, keepdims=True)
+
+        folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+        oof = np.empty(len(y), dtype=float)
+        for tr, va in folds.split(X, y):
+            slope, intercept = cls._fit_monotone_logistic(standardize_composite(X[tr], X[tr]), y[tr], c_reg)
+            oof[va] = standardize_composite(X[tr], X[va]) @ slope + intercept
+        temperature = optimize.minimize_scalar(
+            lambda t: log_loss(y, expit(prior + (oof - prior) / t)),
+            bounds=(0.5, 3.0),
+            method="bounded",
+        ).x
+
+        z = standardize_composite(X, X)
+
+        def fit_parameters(indices: np.ndarray) -> tuple[list[float], float]:
+            slope, intercept = cls._fit_monotone_logistic(z[indices], y[indices], c_reg)
+            weights = np.zeros(len(names))
+            weights[active_idx] = slope[0] / len(active_idx)
+            return weights.tolist(), intercept
+
+        weights, intercept = fit_parameters(np.arange(len(y)))
+        # Bootstrap the scalar fit in the same feature coordinates used at prediction time.
+        rng = np.random.default_rng(seed)
+        boot_weights, boot_intercepts = [], []
+        while len(boot_weights) < n_boot:
+            indices = rng.integers(0, len(y), size=len(y))
+            if np.all(y[indices] == y[indices[0]]):
+                continue
+            w, b = fit_parameters(indices)
+            boot_weights.append(w)
+            boot_intercepts.append(b)
+        return cls(
+            feature_names=names, feature_means=X.mean(axis=0).tolist(),
+            feature_stds=np.maximum(X.std(axis=0), 1e-6).tolist(),
+            weights=weights, intercept=intercept, train_prevalence=prevalence,
+            c_reg=c_reg, temperature=float(temperature), train_noise_ratio=train_noise_ratio,
+            train_n_reviewers=train_n_reviewers, ai_noise_var=ai_noise_var,
+            boot_weights=boot_weights, boot_intercepts=boot_intercepts,
+            metadata=metadata or {}, prior_centered_temperature=True,
+        )
+
+    def _temperature_adjusted_llr(self, raw_logit: np.ndarray | float) -> np.ndarray | float:
+        prior = float(logit(self.train_prevalence))
+        temperature = max(self.temperature, 1e-4)
+        if self.prior_centered_temperature:
+            return (raw_logit - prior) / temperature
+        return raw_logit / temperature - prior
+
     def venue_noise_gamma(
         self,
         venue_noise_ratio: float | None = None,
@@ -527,8 +649,7 @@ class PriorAdjustedCalibrator:
         """Compute estimated log-likelihood ratio log(p(x|Y=1)/p(x|Y=0)), optionally noise-adjusted."""
         Xs = self._standardize(X)
         w = np.asarray(self.weights, dtype=float)
-        raw_logit = (self.intercept + Xs @ w) / max(self.temperature, 1e-4)
-        llr = raw_logit - float(logit(self.train_prevalence))
+        llr = self._temperature_adjusted_llr(self.intercept + Xs @ w)
         gamma = self.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
         return llr * gamma
 
@@ -579,7 +700,6 @@ class PriorAdjustedCalibrator:
         pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
         gamma = self.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
         logit_pi_v = float(logit(pi_v))
-        logit_pi_tr = float(logit(self.train_prevalence))
 
         # Finite-K sampling std for rank percentile r: sqrt(r*(1-r)/K)
         r_ov = float(np.clip(feature_dict.get("r_overall", 0.5), 0.05, 0.95))
@@ -615,7 +735,7 @@ class PriorAdjustedCalibrator:
                 w_b = np.asarray(self.weights, dtype=float)
                 int_b = float(self.intercept)
 
-            llr_mc = ((int_b + float(xs_mc @ w_b)) / max(self.temperature, 1e-4) - logit_pi_tr) * gamma
+            llr_mc = self._temperature_adjusted_llr(int_b + float(xs_mc @ w_b)) * gamma
             p_mc = float(expit(logit_pi_v + llr_mc + float(recency_logit_offset)))
             samples.append(p_mc)
 
@@ -633,17 +753,27 @@ class PriorAdjustedCalibrator:
             hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
         )
         return {
-            "p_accept": point,
-            "ci_low": lo,
-            "ci_high": hi,
+            "p_accept": p_orac,
+            "ci_low": orac_lo,
+            "ci_high": orac_hi,
             "p_oracle": p_orac,
             "oracle_ci_low": orac_lo,
             "oracle_ci_high": orac_hi,
+            "p_single_shot": point,
+            "single_shot_ci_low": lo,
+            "single_shot_ci_high": hi,
             "ci_level": 1.0 - alpha,
             "venue_accept_rate": pi_v,
             "venue_noise_gamma": gamma,
             "recency_logit_offset": float(recency_logit_offset),
-            "positioning": classify_positioning(point, pi_v),
+            "positioning": classify_positioning(
+                p_orac,
+                pi_v,
+                p_single_shot=point,
+                venue_noise_ratio=eff_v,
+                venue_n_reviewers=eff_m,
+                ai_noise_var=self.ai_noise_var,
+            ),
         }
 
     def save(self, path: str | Path) -> None:
@@ -700,8 +830,6 @@ def predict_fused_with_ci(
 
     gamma_lw = listwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
     gamma_pw = pairwise_cal.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
-    logit_tr_lw = float(logit(listwise_cal.train_prevalence))
-    logit_tr_pw = float(logit(pairwise_cal.train_prevalence))
 
     r_ov = float(np.clip(listwise_features.get("r_overall", 0.5), 0.05, 0.95))
     sigma_k = float(np.sqrt(r_ov * (1.0 - r_ov) / max(k_refs, 1)))
@@ -753,8 +881,8 @@ def predict_fused_with_ci(
             wp = np.asarray(pairwise_cal.weights, dtype=float)
             bp = float(pairwise_cal.intercept)
 
-        ll_mc = ((bl + float(xsl @ wl)) / max(listwise_cal.temperature, 1e-4) - logit_tr_lw) * gamma_lw
-        lp_mc = ((bp + float(xsp @ wp)) / max(pairwise_cal.temperature, 1e-4) - logit_tr_pw) * gamma_pw
+        ll_mc = listwise_cal._temperature_adjusted_llr(bl + float(xsl @ wl)) * gamma_lw
+        lp_mc = pairwise_cal._temperature_adjusted_llr(bp + float(xsp @ wp)) * gamma_pw
         samples.append(float(expit(logit_pi_v + (1.0 - alpha_pw) * ll_mc + alpha_pw * lp_mc + rec_off)))
 
     lo = float(np.quantile(samples, alpha / 2.0))
@@ -770,21 +898,39 @@ def predict_fused_with_ci(
     orac_hi = oracle_merit_probability(
         hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
     )
+    p_lw_orac = oracle_merit_probability(
+        p_lw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
+    )
+    p_pw_orac = oracle_merit_probability(
+        p_pw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
+    )
     return {
-        "p_accept": point,
-        "ci_low": lo,
-        "ci_high": hi,
+        "p_accept": p_orac,
+        "ci_low": orac_lo,
+        "ci_high": orac_hi,
         "p_oracle": p_orac,
         "oracle_ci_low": orac_lo,
         "oracle_ci_high": orac_hi,
+        "p_single_shot": point,
+        "single_shot_ci_low": lo,
+        "single_shot_ci_high": hi,
         "ci_level": 1.0 - alpha,
         "venue_accept_rate": pi_v,
         "venue_noise_gamma": gamma_lw,
         "recency_logit_offset": rec_off,
-        "p_listwise": p_lw,
-        "p_pairwise": p_pw,
+        "p_listwise": p_lw_orac,
+        "p_pairwise": p_pw_orac,
+        "p_listwise_single_shot": p_lw,
+        "p_pairwise_single_shot": p_pw,
         "alpha_pw": alpha_pw,
-        "positioning": classify_positioning(point, pi_v),
+        "positioning": classify_positioning(
+            p_orac,
+            pi_v,
+            p_single_shot=point,
+            venue_noise_ratio=eff_v,
+            venue_n_reviewers=eff_m,
+            ai_noise_var=listwise_cal.ai_noise_var,
+        ),
     }
 
 

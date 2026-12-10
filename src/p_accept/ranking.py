@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from p_accept.blind import _strip_terminal_sections
 from p_accept.dossier import TechnicalDossier
 from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore
 
@@ -660,17 +661,11 @@ def run_comparative_ranking(
         dim_mean_ranks[dim] = mean_r
         dim_percentiles[dim] = float(1.0 - (mean_r - 1.0) / max(k_refs, 1))
 
-    # Fit Plackett-Luce across overall rankings (plus core dimensions if M==1)
+    # Use the same mix of overall and core-dimension rankings for each permutation.
     pl_inputs = list(all_pl_rankings)
-    if len(pl_inputs) == 1:
-        sub_pl_dims = (
-            ("novelty", "methodology", "experiments", "veto_resistance")
-            if prompt_version == "v3_full_veto"
-            else ("novelty", "methodology", "experiments", "clarity")
-        )
-        for dim in sub_pl_dims:
-            if dim in dim_rankings_idx:
-                pl_inputs.extend(dim_rankings_idx[dim])
+    fourth_dim = "veto_resistance" if prompt_version == "v3_full_veto" else "clarity"
+    for dim in ("novelty", "methodology", "experiments", fourth_dim):
+        pl_inputs.extend(dim_rankings_idx[dim])
     theta = fit_plackett_luce(pl_inputs, n_items=n_items)
     pl_theta_cand = float(theta[0])
     pl_margin = float(theta[0] - np.mean(theta[1:])) if k_refs > 0 else 0.0
@@ -822,19 +817,20 @@ Return ONLY a valid JSON object with these exact keys:
 """
 
 
-def _head_tail_excerpt(blind_text: str, head_chars: int = 11000, tail_chars: int = 14000) -> str:
-    """Keep Abstract+Intro+Method (head) AND Full Evaluation+Conclusion (tail) with neutral header."""
+def _head_tail_excerpt(blind_text: str, head_chars: int = 24000, tail_chars: int = 12000) -> str:
+    """Keep up to 36,000 characters of main-body evidence with the default budget."""
     txt = blind_text
     if txt.startswith("# ["):
         nl = txt.find("\n")
         if nl != -1:
             txt = txt[nl + 1 :].strip()
-    if len(txt) <= head_chars + tail_chars + 400:
+    txt = _strip_terminal_sections(txt)
+    if len(txt) <= head_chars + tail_chars:
         return txt
     return (
         txt[:head_chars].rstrip()
-        + "\n\n[... middle implementation details omitted for uniform budget; full evaluation follows ...]\n\n"
-        + txt[-tail_chars:].lstrip()
+        + "\n\n[... middle text omitted for uniform budget ...]\n\n"
+        + txt[len(txt) - tail_chars :].lstrip()
     )
 
 
@@ -865,7 +861,7 @@ def run_direct_pairwise_verification(
     *,
     seed: int = 42,
     checkpoint: CheckpointStore | None = None,
-    prompt_version: str = "v4_pw_adv_skep",
+    prompt_version: str = "v5_pw_mainbody",
     bidirectional: bool = True,
     workers: int = 1,
 ) -> DirectPairwiseResult:

@@ -9,12 +9,31 @@ description: >-
   benchmark a draft against a venue's bar, or run a blind peer-anchored review.
 ---
 
-# P-Accept v2.5: Calibrated Paper Acceptance Verification
+# P-Accept v2.6: Calibrated Paper Acceptance Verification
 
 Estimate a manuscript's **calibrated acceptance probability $P(\text{Accept})$** at any target academic venue by eliminating the three failure modes of naive LLM-as-a-Reviewer:
-1. **Model Scoring Bias** → neutralized via **Peer-Anchored Comparative Ranking** against $K=10$ prior-year accepted papers plus **Direct Full-Paper Advocate + Skeptic Pairwise Verification** against 3 stratified accepted anchors (`#2 / #5 / #8`).
+1. **Model Scoring Bias** → neutralized via **Peer-Anchored Comparative Ranking** against $K=10$ same-field prior-year accepted papers plus **Direct Full-Paper Advocate + Skeptic Pairwise Verification** against 3 stratified accepted anchors (`#2 / #5 / #8`).
 2. **Ownership & Sycophancy Bias** → eliminated via **Strict Blind Preprocessing** (70k full-paper text + blind-masked interior page montages stripping Page 0, headers/footers, author blocks, venues, copyright, awards, URLs, and terminal sections) + **Strict Offline Isolation** (zero web search / zero external lookups).
-3. **Uncalibrated Probability Distributions & Cross-Venue Noise** → grounded via an **OpenReview-Calibrated Bayesian Prior-Odds + Arbuzov et al. (2026) Venue Review-Noise Model** that transfers zero-shot to any venue using its acceptance rate $\pi_v$ and review-committee noise parameters $(v_v, m_v)$.
+3. **Uncalibrated Probability Distributions & Cross-Venue Noise** → grounded via an **OpenReview-Calibrated Bayesian Prior-Odds + Arbuzov et al. (2026) Venue Review-Noise Model** reporting de-noised **Oracle Consensus Merit $P(\text{Accept})$** alongside the noisy Single-Shot Committee Lottery $P_{\text{1-shot}}$.
+
+---
+
+## MANDATORY PROTOCOL — DO NOT MODIFY WITHOUT EXPLICIT USER PERMISSION
+
+AI agents executing this skill **MUST** follow the Standard Protocol verbatim. The CLI enforces these rules programmatically (exiting with code `2` on any unauthorized deviation) and stamps a tamper-visible **Protocol Compliance Receipt** onto Page 1 of every PDF, Markdown, and JSON report.
+
+**Standard Protocol Requirements (all required by default):**
+- **Reference Pool Size:** **`K >= 10`** unique, valid (`>= 4` pages) accepted papers from the target venue's prior year (never duplicate PDFs, never include the candidate).
+- **Same-Field Relevance:** **`--ref-selection topic_matched`** — you MUST actively search for and select **same-field** prior-year accepted papers matching the candidate's subfield (validated by TF-IDF relevance audit).
+- **Full Pipeline Integrity:** **`M >= 3`** blind permutations (`--permutations 3`), **`--pipeline v2`**, **vision ON**, **independent KV-cached aspect forks ON**, **bidirectional `A/B + B/A` pairwise verification ON**, **Arbuzov venue noise scaling ON**, and **strict offline blinding ON**.
+- **Output Deliverable:** Always generate and present the **Dashboard PDF Review Report** (`<out>.pdf`, created automatically alongside `.md` and `.json`).
+
+**Strictly Forbidden Agent Shortcuts:**
+1. **NEVER** reduce `K < 10` or `M < 3`, or pass `--no-vision`, `--no-pairwise`, `--no-swap-pairwise`, `--joint-dims`, `--pipeline v1`, `--ref-selection random`, or `--no-noise-scaling` without asking the user first and receiving explicit approval.
+2. **NEVER** skip searching for same-field accepted papers, and **NEVER** fill `--refs-dir` with random arXiv preprints, workshop papers, unverified drafts, or off-topic papers just to satisfy `K = 10`.
+3. **NEVER** pass `--allow-nonstandard-protocol` on your own initiative. That flag is reserved strictly for explicit user-approved overrides, and its reason is printed in red at the top of the report.
+4. **NEVER** hand-estimate or fabricate `P(Accept)`, percentiles, or pairwise outcomes outside `p-accept evaluate`.
+5. **STOP AND ASK when blocked:** If auto-fetching or local search yields fewer than 10 verified same-field accepted papers (or `p-accept evaluate` exits with code `2` and `[PROTOCOL GUARD — USER PERMISSION REQUIRED]`), **STOP immediately**, show the user how many verified peers were found vs. missing along with `SUGGESTED_PAPERS_TO_DOWNLOAD.md`, and wait for the user's decision before proceeding.
 
 ---
 
@@ -68,9 +87,9 @@ Ask the user for:
 
 ---
 
-### Step 2 — Run Strict Blind Preprocessing & Offline v2.5 Evaluation
+### Step 2 — Run Strict Blind Preprocessing & Offline Standard-Protocol Evaluation
 
-Run the end-to-end P-Accept v2.5 pipeline:
+Run the end-to-end P-Accept pipeline (this automatically generates the Markdown report, JSON payload, and **Dashboard PDF Review Report**):
 
 ```bash
 p-accept evaluate \
@@ -81,30 +100,31 @@ p-accept evaluate \
   --k 10 \
   --permutations 3 \
   --model codex:gpt-6.2-sol \
-  --checkpoint ./p_accept_cache.jsonl \
-  --out ./p_accept_report.md
+  --out ./p_accept_report.pdf
 ```
 
-*(For maximum accuracy on high-stakes submissions, add `--ensemble-model codex:gpt-6.2-astra` for 2-model ensembling. Useful optional flags: `--ref-selection random` for venue-wide peers, `--joint-dims` for legacy single-call 6-dim ranking, `--no-swap-pairwise` for single-order Stage C, `--recency-offset 0.0` for same-year pools, `--no-cache` to bypass `~/.cache/p-accept/eval_cache.jsonl`, or `--no-vision` / `--no-pairwise` for quick draft checks.)*
+*(Passing `--out ./p_accept_report.pdf` or `--out ./p_accept_report.md` writes all three files: `.pdf`, `.md`, and `.json`. Pass `--lang zh` whenever the user prefers a Chinese PDF report. For high-stakes submissions, you may add `--ensemble-model codex:gpt-6.2-astra` for 2-model ensembling. Do **not** pass shortcut/downgrade flags or `--allow-nonstandard-protocol` unless the user explicitly approves.)*
 
-**What v2.5 enforces automatically:**
+**What P-Accept enforces automatically:**
+- **Hard Protocol Guard & Reference Pool Audit (`protocol.py`):** Refuses to run with `< 10` unique valid peers, `< 3` permutations, random/off-topic reference pools, or disabled vision/pairwise/aspect-fork checks unless the user explicitly approves `--allow-nonstandard-protocol "<reason>"`. Rejects duplicate PDFs, `< 4`-page non-papers, and candidate self-inclusion, and embeds a tamper-visible **Protocol Compliance Receipt** into every `.pdf`, `.md`, and `.json` output.
 - **Zero-Leakage Shuffled Blinding & Cohort Length Equalization (`blind.py`):** Cryptographically shuffles candidate + references into identical opaque `Paper_01..Paper_N` IDs and `doc_01..doc_N/page_m*.jpg` montage paths, automatically caps text & visual page-montage budgets to the target venue's reference format (so a 13-page draft never overwhelms 6-page DAC/ASP-DAC peers), enforces PDF/Markdown modality symmetry, and runs an **automated leakage audit** plus Stage A runtime guards.
 - **Strict Offline Isolation & Content-Hashed Cache:** Zero tools, web search disabled, `:online` rejected; unchanged peer dossiers are cached by SHA-256 content hash (`~/.cache/p-accept/eval_cache.jsonl`) while revised drafts auto-invalidate.
 - **Four-Stage Comparative Architecture:**
   - *Stage A (Parallel Forensic Audit):* Full-paper + blind-masked 2×2 interior visual audit capturing `fatal_flaw_severity` and `champion_strength` with explicit anti-clarity-tax guidance.
   - *Stage B (KV-Cached Read-Then-Fork Independent Aspect Ranking):* $M=3$ shuffled cohorts; each permutation warms the server-side KV cache with the shared dossier prefix (`overall` fork) then fans out 5 isolated aspect forks (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`) in parallel—preventing cross-aspect LLM balancing without 6× prefill cost—aggregated via Plackett-Luce MLE.
   - *Stage C (Parallel Bidirectional `A/B + B/A` Pairwise Verification):* Direct full-paper head+tail (25k char) Advocate + Skeptic matchups against 3 stratified accepted anchors (`#2 / #5 / #8`) run in **both** orientations concurrently (exact zero position bias; order-flips scored as `0.5` ties), fused via $\alpha_{\text{pw}} = 0.35$.
-  - *Stage D (Prior-Odds + Arbuzov Noise + Recency & Veto Guard):* Adjusts LLRs by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ across 18 built-in venues (`references/venues.yaml`) or any custom `--accept-rate`, applies forward-year recency-drift correction (`-0.25` vs. prior-year peers), propagates finite-$K$/permutation/bootstrap uncertainty into a 90% CI, and maps to tightened veto-guarded Positioning tiers (`Accept ≥ +0.65`, `Strong Accept ≥ +1.40` LLR).
+  - *Stage D (Prior-Odds + Arbuzov Noise + Oracle De-Attenuation & Veto Guard):* Adjusts LLRs by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ across 18 built-in venues (`references/venues.yaml`) or any custom `--accept-rate`, applies forward-year recency-drift correction (`-0.25` vs. prior-year peers), propagates finite-$K$/permutation/bootstrap uncertainty into a 90% CI, de-attenuates committee lottery noise $v_v/m_v$ so the headline reported $P(\text{Accept})$ reflects **Oracle Consensus Merit** ($P(s^* > \tau^* \mid \hat{s})$, preserving $\mathbb{E}[P(\text{Accept})] = \pi_v$) while showing the noisy single-shot lottery probability $P_{\text{1-shot}}$ alongside, and maps to tightened veto-guarded Positioning tiers.
 
 ---
 
-### Step 3 — Present the Calibrated Report & Actionable Diagnostics
+### Step 3 — Deliver the Two-Part PDF Report & Actionable Diagnostics
 
-Read the generated `p_accept_report.md` (and `.json`) and present to the user:
-1. **Positioning Verdict & Calibrated Acceptance Probability:** Present the 5-tier venue-calibrated positioning band (**Reject → Borderline Reject → Borderline Accept → Accept → Strong Accept**), calibrated $P(\text{Accept})$ with 90% CI, base-rate lift ratio (e.g., `1.72×` venue prior $\pi_v$), listwise/pairwise breakdown, and Arbuzov noise multiplier $\gamma_v$.
-2. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. prior-year accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
-3. **Direct Head-to-Head Pairwise Verdicts:** Win/loss outcomes and Advocate/Skeptic verdict summaries against the `#2`, `#5`, and `#8` accepted anchors.
-4. **Actionable Revision Priorities:** Concrete strengths where the draft beats accepted peers, the specific technical/empirical gaps hurting its standing, and the **top 3 highest-leverage revisions** before submission.
+Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_report.pdf` was generated (or re-render anytime with `p-accept render-pdf p_accept_report.json --lang en|zh --out p_accept_report.pdf`; if the user asked in Chinese, pass `--lang zh` and optionally translate the Part II dossier/pairwise prose into natural Chinese in a localized JSON before rendering so the entire PDF reads in cohesive Chinese), and present to the user:
+1. **Dashboard PDF Review Report:** Link prominently to the generated `p_accept_report.pdf` (plus `.md` and `.json`) and confirm the **Protocol Compliance Receipt** (`STANDARD PROTOCOL VERIFIED`, exact `K`, `M`, and mean same-field similarity).
+2. **Positioning Verdict & Calibrated Acceptance Probability:** Present the 5-tier venue-calibrated positioning band (**Reject → Borderline Reject → Borderline Accept → Accept → Strong Accept**), headline Oracle Consensus Merit $P(\text{Accept})$ with 90% CI and base-rate lift ratio, alongside the Single-Shot Committee Lottery $P_{\text{1-shot}}$, listwise/pairwise breakdown, and Arbuzov noise multiplier $\gamma_v$.
+3. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. prior-year accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
+4. **Direct Head-to-Head Pairwise Verdicts:** Win/tie/loss outcomes and Advocate/Skeptic verdict summaries against the `#2`, `#5`, and `#8` accepted anchors.
+5. **Actionable Revision Priorities:** Concrete strengths where the draft beats accepted peers, the specific technical/empirical gaps hurting its standing, and the **top 3 highest-leverage revisions** before submission.
 
 ---
 

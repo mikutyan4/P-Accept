@@ -145,7 +145,7 @@ def make_svg(lang: str) -> str:
         s4_xaxis = "Peer-relative standing"
         s4_curve_base = "ICLR base"
         s4_curve_tgt = "πᵥ + recency"
-        s4_dot_lbl = "71.7% [58–83%]"
+        s4_dot_lbl = "89.2% [76–96%]"
         s4_tiers = ["Reject", "B-Rej", "B-Acc", "Accept", "Strong"]
         s4_out = "Veto-guarded 5-tier verdict, P(Accept) & fixes"
 
@@ -187,7 +187,7 @@ def make_svg(lang: str) -> str:
         s4_xaxis = "相对同行站位"
         s4_curve_base = "ICLR 基准"
         s4_curve_tgt = "πᵥ + 跨年校准"
-        s4_dot_lbl = "71.7% [58–83%]"
+        s4_dot_lbl = "89.2% [76–96%]"
         s4_tiers = ["拒稿", "边缘拒", "边缘录", "录用", "强录"]
         s4_out = "致命伤拦截 5 档定位、P(Accept) 与修改建议"
 

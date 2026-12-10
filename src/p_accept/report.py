@@ -45,36 +45,57 @@ def format_report_markdown(
     pairwise_res: DirectPairwiseResult | None = None,
     ensemble_models: list[str] | None = None,
     venue_noise_info: tuple[float | None, float | None] = (None, None),
+    protocol_audit: dict[str, Any] | None = None,
 ) -> str:
     """Render an easy-to-scan Markdown report with positioning badge, gauge, and actionable feedback."""
-    p = float(cal_pred["p_accept"]) * 100.0
-    lo = float(cal_pred["ci_low"]) * 100.0
-    hi = float(cal_pred["ci_high"]) * 100.0
     pi_v = float(cal_pred["venue_accept_rate"])
     gamma = float(cal_pred.get("venue_noise_gamma", 1.0))
     noise_v, n_rev = venue_noise_info
-    eff_v = noise_v if noise_v is not None else 2.73
-    eff_m = n_rev if n_rev is not None else 3.8
-    p_orac_raw = cal_pred.get("p_oracle")
-    if p_orac_raw is None:
-        p_orac_raw = oracle_merit_probability(
-            cal_pred["p_accept"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
-        )
-    orac_lo_raw = cal_pred.get("oracle_ci_low")
-    if orac_lo_raw is None:
-        orac_lo_raw = oracle_merit_probability(
-            cal_pred["ci_low"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
-        )
-    orac_hi_raw = cal_pred.get("oracle_ci_high")
-    if orac_hi_raw is None:
-        orac_hi_raw = oracle_merit_probability(
-            cal_pred["ci_high"], pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m
-        )
-    p_orac = float(p_orac_raw) * 100.0
-    orac_lo = float(orac_lo_raw) * 100.0
-    orac_hi = float(orac_hi_raw) * 100.0
 
-    pos = cal_pred.get("positioning") or classify_positioning(cal_pred["p_accept"], pi_v)
+    # Primary reported P(Accept) is the de-noised Oracle Consensus Merit probability;
+    # Single-Shot committee lottery probability (p_single_shot) is shown alongside for transparency.
+    if "p_single_shot" in cal_pred:
+        p_main_raw = float(cal_pred["p_accept"])
+        lo_main_raw = float(cal_pred["ci_low"])
+        hi_main_raw = float(cal_pred["ci_high"])
+        p_ss_raw = float(cal_pred["p_single_shot"])
+        ss_lo_raw = float(cal_pred.get("single_shot_ci_low", lo_main_raw))
+        ss_hi_raw = float(cal_pred.get("single_shot_ci_high", hi_main_raw))
+    elif "p_oracle" in cal_pred:
+        p_main_raw = float(cal_pred["p_oracle"])
+        lo_main_raw = float(cal_pred.get("oracle_ci_low", cal_pred["ci_low"]))
+        hi_main_raw = float(cal_pred.get("oracle_ci_high", cal_pred["ci_high"]))
+        p_ss_raw = float(cal_pred["p_accept"])
+        ss_lo_raw = float(cal_pred["ci_low"])
+        ss_hi_raw = float(cal_pred["ci_high"])
+    else:
+        p_ss_raw = float(cal_pred["p_accept"])
+        ss_lo_raw = float(cal_pred["ci_low"])
+        ss_hi_raw = float(cal_pred["ci_high"])
+        p_main_raw = oracle_merit_probability(
+            p_ss_raw, pi_v, venue_noise_ratio=noise_v, venue_n_reviewers=n_rev
+        )
+        lo_main_raw = oracle_merit_probability(
+            ss_lo_raw, pi_v, venue_noise_ratio=noise_v, venue_n_reviewers=n_rev
+        )
+        hi_main_raw = oracle_merit_probability(
+            ss_hi_raw, pi_v, venue_noise_ratio=noise_v, venue_n_reviewers=n_rev
+        )
+
+    p = p_main_raw * 100.0
+    lo = lo_main_raw * 100.0
+    hi = hi_main_raw * 100.0
+    p_ss = p_ss_raw * 100.0
+    ss_lo = ss_lo_raw * 100.0
+    ss_hi = ss_hi_raw * 100.0
+
+    pos = cal_pred.get("positioning") or classify_positioning(
+        p_main_raw,
+        pi_v,
+        p_single_shot=p_ss_raw,
+        venue_noise_ratio=noise_v,
+        venue_n_reviewers=n_rev,
+    )
     tier_idx = int(pos["tier_index"])
     tier_label = str(pos["label"])
     lift = float(pos["lift_vs_prior"])
@@ -90,24 +111,55 @@ def format_report_markdown(
     lines = [
         f"# P-Accept Evaluation Report: {candidate_name}",
         "",
-        "## Executive Verdict & Positioning",
-        "",
-        f"### Positioning: **{tier_label}**  |  $P(\\text{{Accept}}) = \\mathbf{{{p:.1f}\\%}}$ *(90% CI: [{lo:.1f}%, {hi:.1f}%])*  |  Oracle Merit $P_{{\\text{{oracle}}}} = \\mathbf{{{p_orac:.1f}\\%}}$",
-        "",
-        "```text",
-        _positioning_track(tier_idx),
-        "```",
-        "",
-        f"> **Takeaway:** {pos['summary']}",
-        "",
-        "| Metric | Value | Interpretation |",
-        "| :--- | :--- | :--- |",
-        f"| **Single-Shot $P(\\text{{Accept}})$** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) under a noisy $m$-reviewer lottery |",
-        f"| **Oracle Consensus Merit $P_{{\\text{{oracle}}}}$** | **{p_orac:.1f}%** *(90% CI: {orac_lo:.1f}%–{orac_hi:.1f}%)* | De-noised probability of clearing the deterministic infinite-reviewer bar ($s^* > \\tau^*$, removing committee noise $v_v/m_v$) |",
-        f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` |",
-        f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ prior-year accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
-        f"| **Offline Evaluator** | {model_label} | Strictly blind & offline (zero web search, automated leak audit passed) |",
     ]
+    if protocol_audit is not None:
+        if protocol_audit.get("compliant", True):
+            sim_note = (
+                f" · mean topic similarity `{protocol_audit['mean_topic_similarity']:.3f}`"
+                if protocol_audit.get("mean_topic_similarity") is not None
+                else ""
+            )
+            lines.extend(
+                [
+                    f"> **Protocol Status:** `STANDARD PROTOCOL VERIFIED` · `K={protocol_audit.get('k_refs', rank_res.k_refs)}` "
+                    f"`{protocol_audit.get('ref_selection', 'topic_matched')}` peers · `M={protocol_audit.get('permutations', rank_res.n_permutations)}` "
+                    f"permutations · vision `{'ON' if protocol_audit.get('vision', True) else 'OFF'}` · "
+                    f"bidirectional A/B+B/A pairwise `{'ON' if protocol_audit.get('bidirectional_pairwise', True) else 'OFF'}`{sim_note}",
+                    "",
+                ]
+            )
+        else:
+            reason = protocol_audit.get("override_reason") or "Unspecified override"
+            devs = "; ".join(protocol_audit.get("deviations") or [])
+            lines.extend(
+                [
+                    f"> **[!] NON-STANDARD PROTOCOL OVERRIDE** — User-approved reason: *{reason}*",
+                    f"> Deviations: {devs}",
+                    "",
+                ]
+            )
+
+    lines.extend(
+        [
+            "## Executive Verdict & Positioning",
+            "",
+            f"### Positioning: **{tier_label}**  |  $P(\\text{{Accept}}) = \\mathbf{{{p:.1f}\\%}}$ *(90% CI: [{lo:.1f}%, {hi:.1f}%])*  |  Single-Shot Lottery $P_{{\\text{{1-shot}}}} = \\mathbf{{{p_ss:.1f}\\%}}$",
+            "",
+            "```text",
+            _positioning_track(tier_idx),
+            "```",
+            "",
+            f"> **Takeaway:** {pos['summary']}",
+            "",
+            "| Metric | Value | Interpretation |",
+            "| :--- | :--- | :--- |",
+            f"| **$P(\\text{{Accept}})$ (Oracle Consensus Merit)** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) — de-noised probability of clearing the consensus bar ($s^* > \\tau^*$, removing committee lottery noise $v_v/m_v$) |",
+            f"| **Single-Shot Committee Lottery ($P_{{\\text{{1-shot}}}}$)** | **{p_ss:.1f}%** *(90% CI: {ss_lo:.1f}%–{ss_hi:.1f}%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |",
+            f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` |",
+            f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ prior-year accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
+            f"| **Offline Evaluator** | {model_label} | Strictly blind & offline (zero web search, automated leak audit passed) |",
+        ]
+    )
 
     if "p_listwise" in cal_pred and "p_pairwise" in cal_pred:
         lines.append(
@@ -218,12 +270,30 @@ def format_report_markdown(
         for idx, rat in enumerate(rank_res.candidate_rationales, start=1):
             lines.append(f"{idx}. {rat}")
 
+    if protocol_audit and protocol_audit.get("references"):
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## Reference Pool & Protocol Receipt",
+                "",
+                "| # | Prior-Year Accepted Peer | Pages | Topic Sim |",
+                "| :---: | :--- | :---: | :---: |",
+            ]
+        )
+        for idx_r, ref_info in enumerate(protocol_audit["references"], start=1):
+            r_title = str(ref_info.get("title") or ref_info.get("paper_id") or "—").replace("|", "/")
+            r_pages = ref_info.get("pages") or "—"
+            r_sim = float(ref_info.get("topic_similarity", 0.0))
+            lines.append(f"| {idx_r} | {r_title} | {r_pages} | `{r_sim:.3f}` |")
+
     lines.extend(
         [
             "",
             "---",
             "",
-            "*Note: Single-shot $P(\\text{Accept})$ includes both verifier uncertainty ($\\sigma_{\\text{AI}}^2$) and human committee lottery noise ($v_v/m_v$; Arbuzov et al., 2026), which compresses extreme probabilities toward the venue prior $\\pi_v$. Oracle Consensus Merit $P_{\\text{oracle}}$ de-attenuates the human lottery term to estimate the probability that your manuscript clears the deterministic infinite-reviewer quality bar $s^* > \\tau^*$.*",
+            "*Note: Reported $P(\\text{Accept})$ is the de-noised Oracle Consensus Merit probability—removing human $m$-reviewer lottery noise ($v_v/m_v$; Arbuzov et al., 2026) to estimate the probability that your manuscript clears the deterministic infinite-reviewer quality bar ($s^* > \\tau^*$) while preserving the exact venue base rate $\\mathbb{E}[P(\\text{Accept})] = \\pi_v$. Single-Shot Committee Lottery $P_{\\text{1-shot}}$ shows the attenuated single-submission probability including human committee noise.*",
         ]
     )
     return "\n".join(lines) + "\n"

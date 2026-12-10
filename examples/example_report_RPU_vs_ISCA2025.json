@@ -2,9 +2,9 @@
   "candidate": "HPCA/2026/1041084_RPU - A Reasoning Processing Unit.pdf",
   "venue": "ISCA",
   "calibration": {
-    "p_accept": 0.3618376516547381,
-    "ci_low": 0.22928075187783525,
-    "ci_high": 0.5254530549906044,
+    "p_accept": 0.39523022443655953,
+    "ci_low": 0.2118339285385435,
+    "ci_high": 0.6215779546354475,
     "ci_level": 0.9,
     "venue_accept_rate": 0.21,
     "positioning": {
@@ -15,20 +15,32 @@
       "label_zh": "\u5efa\u8bae\u5f55\u7528",
       "color": "#0d9488",
       "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
-      "llr_vs_prior": 0.7575,
-      "lift_vs_prior": 1.723,
-      "odds_ratio_vs_prior": 2.133,
+      "llr_vs_prior": 0.8995,
+      "single_shot_llr_vs_prior": 0.7575,
+      "lift_vs_prior": 1.882,
+      "odds_ratio_vs_prior": 2.458,
       "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.09479726169349101,
+        "borderline_accept": 0.1763127287750727,
+        "accept": 0.3606461432885928,
+        "strong_accept": 0.6127393036316816
+      },
+      "single_shot_cutoffs": {
         "reject": 0.0,
         "borderline_reject": 0.1329728389759352,
         "borderline_accept": 0.2018252370671796,
-        "accept": 0.2942304602173199,
-        "strong_accept": 0.41947585776329266
-      }
+        "accept": 0.3373948368748604,
+        "strong_accept": 0.5187598359697831
+      },
+      "veto_capped": false
     },
     "p_oracle": 0.39523022443655953,
     "oracle_ci_low": 0.2118339285385435,
-    "oracle_ci_high": 0.6215779546354475
+    "oracle_ci_high": 0.6215779546354475,
+    "p_single_shot": 0.3618376516547381,
+    "single_shot_ci_low": 0.22928075187783525,
+    "single_shot_ci_high": 0.5254530549906044
   },
   "ranking": {
     "candidate_key": "CAND_1041084_RPU - A Reasoning Processing Unit",

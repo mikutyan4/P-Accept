@@ -13,12 +13,12 @@ import numpy as np
 from scipy import stats
 from scipy.special import expit, logit
 from sklearn.metrics import roc_auc_score, roc_curve
-from sklearn.model_selection import StratifiedKFold
 
-from p_accept.calibration import FEATURE_COLUMNS_V2, PriorAdjustedCalibrator
+from p_accept.calibration import FEATURE_COLUMNS_V2, PriorAdjustedCalibrator, oracle_merit_probability
 
 ROOT = Path(__file__).resolve().parents[1]
 RES_DIR = ROOT / "results"
+V27_DIR = RES_DIR / "v27"
 OUT_DIR = ROOT / "figures" / "paper"
 
 # Classic academic color palette
@@ -31,6 +31,10 @@ CRIMSON = "#c0392b"
 SLATE = "#64748b"
 LIGHT_SLATE = "#cbd5e1"
 GRID_COLOR = "#e2e8f0"
+
+
+def _load_v27(filename: str) -> dict:
+    return json.loads((V27_DIR / filename).read_text(encoding="utf-8"))
 
 
 def setup_style() -> None:
@@ -296,9 +300,9 @@ def plot_fig2_architecture() -> None:
 
   <rect x="8" y="148" width="94" height="74" rx="4" class="box-in"/>
   <text x="55" y="170" class="t-title">K = 10 Peers</text>
-  <text x="55" y="186" class="t-body">Prior-Year</text>
-  <text x="55" y="200" class="t-body">Accepted</text>
-  <text x="55" y="214" class="t-sub">(Target Venue)</text>
+  <text x="55" y="186" class="t-body">Same-Field</text>
+  <text x="55" y="200" class="t-body">Prior-Year</text>
+  <text x="55" y="214" class="t-sub">(Accepted)</text>
 
   <!-- Arrows Inputs -> Box 1 -->
   <path d="M 102 77 L 112 77 L 112 118 L 122 118" class="wire" marker-end="url(#arrow)"/>
@@ -343,19 +347,19 @@ def plot_fig2_architecture() -> None:
   <rect x="373" y="34" width="121" height="88" rx="4" class="box-stage"/>
   <rect x="373" y="34" width="121" height="22" rx="3" class="hdr-navy"/>
   <text x="433.5" y="49" class="t-hdr">3a. Stage B: Rank</text>
-  <text x="433.5" y="72" class="t-body">M = 3 blind</text>
-  <text x="433.5" y="86" class="t-body">permutations</text>
-  <text x="433.5" y="102" class="t-body">Plackett–Luce</text>
-  <text x="433.5" y="115" class="t-sub">6-dim rank features</text>
+  <text x="433.5" y="72" class="t-body">KV Read-Then-Fork</text>
+  <text x="433.5" y="86" class="t-body">6 indep. aspects</text>
+  <text x="433.5" y="102" class="t-body">M = 3 Plackett–Luce</text>
+  <text x="433.5" y="115" class="t-sub">same-field cohort</text>
 
   <!-- COLUMN 4 (BOTTOM): BOX 4 - STAGE C PAIRWISE -->
   <rect x="373" y="140" width="121" height="96" rx="4" class="box-pair"/>
   <rect x="373" y="140" width="121" height="22" rx="3" class="hdr-orange"/>
   <text x="433.5" y="155" class="t-hdr">3b. Stage C: Duel</text>
-  <text x="433.5" y="178" class="t-body">3-Anchor pairwise</text>
-  <text x="433.5" y="192" class="t-body">(#2, #5, #8 peers)</text>
+  <text x="433.5" y="178" class="t-body">Bidirectional A/B</text>
+  <text x="433.5" y="192" class="t-body">+ B/A (#2,#5,#8)</text>
   <text x="433.5" y="208" class="t-body">Advocate + Skeptic</text>
-  <text x="433.5" y="223" class="t-sub">Win rate &amp; margin</text>
+  <text x="433.5" y="223" class="t-sub">0% position bias</text>
 
   <!-- Merge Arrows Stage B & C -> Box 5 Calibration -->
   <path d="M 494 78 L 508 78 L 508 118 L 519 118" class="wire" marker-end="url(#arrow)"/>
@@ -382,14 +386,14 @@ def plot_fig2_architecture() -> None:
   <rect x="655" y="44" width="97" height="178" rx="4" class="box-out"/>
   <rect x="655" y="44" width="97" height="24" rx="3" class="hdr-green"/>
   <text x="703.5" y="60" class="t-hdr">Output</text>
-  <text x="703.5" y="92" class="t-title">Calibrated</text>
-  <text x="703.5" y="108" class="t-title">P(Accept)</text>
-  <text x="703.5" y="126" class="t-body">[90% CI]</text>
-  <line x1="667" y1="142" x2="740" y2="142" stroke="#bbf7d0" stroke-width="1.1"/>
-  <text x="703.5" y="162" class="t-body">5-Tier Peer</text>
-  <text x="703.5" y="177" class="t-body">Positioning</text>
-  <text x="703.5" y="195" class="t-sub">&amp; Actionable</text>
-  <text x="703.5" y="208" class="t-sub">Rebuttal Plan</text>
+  <text x="703.5" y="88" class="t-title">Oracle P(Acc)</text>
+  <text x="703.5" y="104" class="t-sub" font-size="9.0">[90% CI] + 1-shot</text>
+  <line x1="667" y1="120" x2="740" y2="120" stroke="#bbf7d0" stroke-width="1.1"/>
+  <text x="703.5" y="140" class="t-body">2-Part Editorial</text>
+  <text x="703.5" y="155" class="t-body">Review PDF</text>
+  <text x="703.5" y="175" class="t-sub">5-Tier Standing</text>
+  <text x="703.5" y="190" class="t-sub">&amp; Priority Fixes</text>
+  <text x="703.5" y="206" class="t-sub">+ Audit Receipt</text>
 </svg>
 """
     svg_path = OUT_DIR / "paper_fig2_architecture.svg"
@@ -411,6 +415,7 @@ svg {{ display: block; width: 760px; height: 260px; }}
                 "--headless=new",
                 "--disable-gpu",
                 "--no-sandbox",
+                f"--user-data-dir={Path(td) / 'chrome-profile'}",
                 "--force-device-scale-factor=3",
                 "--window-size=760,260",
                 f"--screenshot={png_path}",
@@ -424,169 +429,132 @@ svg {{ display: block; width: 760px; height: 260px; }}
 
 
 # ---------------------------------------------------------------------------
-# Figure 3: ICLR Calibration (5-Fold OOF Reliability + Cross-Model Shared Scale)
+# Figure 3: v2.7 ICLR Calibration (5-Fold OOF + Held-Out ICLR 2025 Oracle)
 # ---------------------------------------------------------------------------
 def plot_fig3_iclr_calibration() -> None:
-    d23 = json.loads((RES_DIR / "v2" / "v2_iclr23_cal_N400_codex_gpt-6.2-sol.json").read_text(encoding="utf-8"))
-    rows23 = d23["rows"]
-    X23 = np.array([[r["features_v2"][c] for c in FEATURE_COLUMNS_V2] for r in rows23], dtype=float)
-    y23 = np.array([int(r["y_accept"]) for r in rows23], dtype=int)
+    benchmark = _load_v27("v27_benchmark_summary.json")
+    oof = benchmark["iclr2023_oof"]
+    sol = _load_v27("v27_iclr25_clean_N60_codex_gpt-6.2-sol.json")
+    astra = _load_v27("v27_iclr25_clean_N60_codex_gpt-6.2-astra.json")
+    sol_tiers = sol["tier_mean_oracle"]
+    ast_tiers = astra["tier_mean_oracle"]
+    pi_venue = 100 * benchmark["venue_parameters"]["iclr2025"]["venue_accept_rate"]
 
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    oof_p = np.zeros(len(y23), dtype=float)
-    for tr, va in skf.split(X23, y23):
-        cal = PriorAdjustedCalibrator.fit(X23[tr], y23[tr], feature_names=FEATURE_COLUMNS_V2, n_boot=0)
-        oof_p[va] = cal.predict_proba(X23[va], venue_accept_rate=float(y23.mean()))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.35), gridspec_kw={"width_ratios": [1.14, 1.0], "wspace": 0.28})
 
-    oof_auc = float(roc_auc_score(y23, oof_p))
-    oof_ece = _compute_ece(y23, oof_p, n_bins=10)
+    # The benchmark stores the means and observed frequencies of nonempty OOF bins.
+    ax1.plot([0, 100], [0, 100], "--", color=SLATE, linewidth=1, label="Perfect calibration")
+    for mode, color, marker in [("listwise", NAVY, "o"), ("fused", GREEN, "s")]:
+        metrics = oof[mode]
+        reliability = metrics["reliability"]
+        ax1.plot(
+            np.array(reliability["mean_pred"]) * 100,
+            np.array(reliability["empirical_rate"]) * 100,
+            color=color, marker=marker, markersize=4, linewidth=1.6,
+            label=f"{mode.title()} (N={metrics['n']}) · AUC {metrics['roc_auc']:.3f} · Brier {metrics['brier']:.3f}",
+        )
 
-    qs = [0.0, 0.10, 0.25, 0.50, 0.75, 0.90, 1.0]
-    q_labels = ["0–10", "10–25", "25–50", "50–75", "75–90", "90–100"]
-    order = np.argsort(oof_p)
-    n = len(oof_p)
-    pred_b, act_b = [], []
-    for i in range(6):
-        lo, hi = int(round(qs[i] * n)), int(round(qs[i + 1] * n))
-        idx = order[lo:hi]
-        pred_b.append(float(oof_p[idx].mean() * 100.0))
-        act_b.append(float(y23[idx].mean() * 100.0))
-
-    # Panel (b) data: Held-out ICLR 2025 tier means across 3 frontier models
-    e2 = json.loads((RES_DIR / "exp2_openreview_calibration.json").read_text(encoding="utf-8"))
-    pi_test = float(e2["meta"]["pi_test"]) * 100.0
-    sol_tiers = e2["models"]["codex:gpt-6.2-sol"]["tier_ordering"]
-    ast_tiers = json.loads((RES_DIR / "final_flagship_astra.json").read_text(encoding="utf-8"))["exp2_iclr25"]["tier_mean_p_accept"]
-    gem_tiers = json.loads((RES_DIR / "gemini_reduced_analysis.json").read_text(encoding="utf-8"))["exp2"]["tier_mean_p_accept"]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.3), gridspec_kw={"width_ratios": [1.12, 1.0], "wspace": 0.28})
-
-    # Panel (a)
-    x = np.arange(len(q_labels))
-    w = 0.36
-    b_pred = ax1.bar(x - w / 2 - 0.015, pred_b, width=w, color=NAVY, alpha=0.88, edgecolor="white", label="Predicted P(Accept)")
-    b_act = ax1.bar(x + w / 2 + 0.015, act_b, width=w, color=GREEN, alpha=0.88, edgecolor="white", label="Actual Human Accept")
-    for bp, ba in zip(b_pred, b_act):
-        ax1.text(bp.get_x() + bp.get_width() / 2 - 0.03, bp.get_height() + 1.5, f"{bp.get_height():.0f}%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=NAVY)
-        ax1.text(ba.get_x() + ba.get_width() / 2 + 0.03, ba.get_height() + 1.5, f"{ba.get_height():.0f}%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=GREEN)
-
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(q_labels, fontsize=8.8)
-    ax1.set_xlabel("Predicted Quantile Bucket (%, N=400)")
-    ax1.set_ylabel("Acceptance Rate (%)")
-    ax1.set_ylim(0, 102)
+    ax1.set(xlim=(0, 102), ylim=(0, 102), xlabel="Mean Predicted P(Accept) (%)",
+            ylabel="Observed Acceptance Rate (%)")
+    ax1.set_xticks([0, 20, 40, 60, 80, 100])
     ax1.set_yticks([0, 20, 40, 60, 80, 100])
-    ax1.xaxis.grid(False)
-    ax1.set_title("(a) 5-Fold OOF Calibration", pad=7)
-    ax1.legend(loc="upper left", fontsize=8.6, handlelength=1.3, borderpad=0.35)
-    ax1.text(
-        0.03,
-        0.72,
-        f"ECE = {oof_ece:.3f}\nAUC = {oof_auc:.3f}",
-        transform=ax1.transAxes,
-        ha="left",
-        va="top",
-        fontsize=9.2,
-        fontweight="bold",
-        color="#0f172a",
-        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1", "linewidth": 0.9},
-    )
+    ax1.set_title(f"(a) ICLR 2023 v2.7 {oof['n_folds']}-Fold OOF", pad=7)
+    ax1.legend(loc="upper left", fontsize=7.7, handlelength=1.4, borderpad=0.35)
 
-    # Panel (b)
-    tiers = ["reject", "poster", "spotlight", "oral"]
-    t_lbls = ["Reject", "Poster", "Spotlight", "Oral"]
+    # Panel (b): Held-out ICLR 2025 Oracle P(Accept)
+    tiers = ["withdrawn", "reject", "poster", "spotlight", "oral"]
+    t_lbls = ["With-\ndrawn", "Reject", "Poster", "Spot-\nlight", "Oral"]
     x2 = np.arange(len(tiers))
     series = [
-        ("GPT-6.2-Sol", NAVY, [sol_tiers[t]["mean_p_accept"] * 100.0 for t in tiers]),
-        ("GPT-6.2-Astra*", SLATE, [ast_tiers[t] * 100.0 for t in tiers]),
-        ("Gemini 4 Neon*", ORANGE, [gem_tiers[t] * 100.0 for t in tiers]),
+        ("GPT-6.2-Sol (v2.7)", NAVY, [sol_tiers[t] * 100.0 for t in tiers]),
+        ("GPT-6.2-Astra* (v2.7)", GREEN, [ast_tiers[t] * 100.0 for t in tiers]),
     ]
-    w2 = 0.25
+    w2 = 0.46
     for idx, (lbl, col, vals) in enumerate(series):
-        off = (idx - 1) * w2
-        bars = ax2.bar(x2 + off, vals, width=w2 * 0.92, color=col, alpha=0.92, edgecolor="white", label=lbl)
-        for b, v in zip(bars, vals):
-            ax2.text(b.get_x() + b.get_width() / 2, v + 1.2, f"{v:.0f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=col)
+        off = (idx - 0.5) * w2
+        bars = ax2.bar(x2 + off, vals, width=w2 * 0.90, color=col, alpha=0.90, edgecolor="white", label=lbl)
+        ax2.bar_label(bars, fmt="%.1f%%", padding=2, fontsize=6.7, fontweight="bold", color=col)
 
-    ax2.axhline(pi_test, color=CRIMSON, linestyle="--", linewidth=1.2, label=f"Venue Prior ({pi_test:.1f}%)")
+    ax2.axhline(pi_venue, color=CRIMSON, linestyle="--", linewidth=1.2, label=f"ICLR Prior ({pi_venue:.1f}%)")
     ax2.set_xticks(x2)
     ax2.set_xticklabels(t_lbls, fontsize=9.8)
-    ax2.set_xlabel("Ground-Truth ICLR 2025 Decision Tier")
-    ax2.set_ylabel("Mean Calibrated P(Accept) (%)")
-    ax2.set_ylim(0, 88)
+    ax2.set_xlabel("Decision Tier")
+    ax2.set_ylabel("Mean Oracle P(Accept) (%)")
+    ax2.set_ylim(0, 86)
     ax2.set_yticks([0, 20, 40, 60, 80])
     ax2.xaxis.grid(False)
-    ax2.set_title("(b) Held-Out ICLR 2025 (*Frozen Cal.)", pad=7)
-    ax2.legend(loc="upper left", ncol=2, fontsize=8.0, columnspacing=0.8, handlelength=1.2, borderpad=0.3)
+    ax2.set_title(f"(b) Held-Out ICLR 2025 Clean v1 (N={sol['n']})", pad=7)
+    ax2.legend(loc="upper left", fontsize=8.0, handlelength=1.2, borderpad=0.3)
 
-    fig.subplots_adjust(left=0.08, right=0.985, top=0.89, bottom=0.17)
+    fig.subplots_adjust(left=0.08, right=0.985, top=0.89, bottom=0.22)
     save_fig(fig, "paper_fig3_iclr_calibration")
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: Inter-Model Alignment Before & After P-Accept (N=115 ICLR 2025)
+# Figure 4: v2.7 Inter-Model Alignment Before & After P-Accept (N=60 ICLR 2025)
 # ---------------------------------------------------------------------------
 def plot_fig4_intermodel_alignment() -> None:
-    data = json.loads((RES_DIR / "gemini_reduced_analysis.json").read_text(encoding="utf-8"))["exp2"]
-    rows = data["rows"]
-    inter = data["inter_model"]
+    cm = _load_v27("v27_iclr25_clean_crossmodel_N60.json")
+    sol = _load_v27("v27_iclr25_clean_N60_codex_gpt-6.2-sol.json")
+    naive = sol["metrics_naive"]
+    oracle = sol["metrics_oracle_venue"]
+    one_shot = sol["metrics_1shot_venue"]
+    prior = _load_v27("v27_benchmark_summary.json")["venue_parameters"]["iclr2025"]["venue_accept_rate"]
+    rows = cm["rows"]
 
     y = np.array([int(r["y_accept"]) for r in rows])
-    vp_g = np.array([r["gpt_naive_p"] for r in rows], dtype=float)
-    vp_m = np.array([r["naive_p"] for r in rows], dtype=float)
-    cp_g = np.array([r["gpt_p_accept"] for r in rows], dtype=float)
-    cp_m = np.array([r["p_accept"] for r in rows], dtype=float)
+    vp_s = np.array([r["sol_naive_p"] for r in rows], dtype=float)
+    vp_a = np.array([r["astra_naive_p"] for r in rows], dtype=float)
+    cp_s = np.array([r["sol_p_oracle"] for r in rows], dtype=float)
+    cp_a = np.array([r["astra_p_oracle"] for r in rows], dtype=float)
 
-    gap_before = inter["naive_p_mean_gap"]
-    mae_before = inter["naive_p_mae"]
-    gap_after = inter["p_accept_mean_gap"]
-    mae_after = inter["p_accept_mae"]
-    gap_red = (1.0 - gap_after / gap_before) * 100.0
-    mae_red = (1.0 - mae_after / mae_before) * 100.0
+    r_after = stats.pearsonr(cp_s, cp_a).statistic
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.4), gridspec_kw={"wspace": 0.28})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.45), gridspec_kw={"wspace": 0.28})
 
     panels = [
         (
             ax1,
-            vp_g,
-            vp_m,
+            vp_s,
+            vp_a,
             "(a) Before: Naive Verbalized P",
-            f"Gap = {gap_before:.3f}\nMAE = {mae_before:.3f}",
+            f"Sol AUC = {naive['roc_auc']:.3f} · Brier = {naive['brier']:.3f}\n"
+            f"ρ(rating) = {naive['spearman_rating']:.3f} · Mean {vp_s.mean():.1%} (vs {prior:.1%})",
         ),
         (
             ax2,
-            cp_g,
-            cp_m,
-            "(b) After: P-Accept Calibrated P",
-            f"Gap = {gap_after:.3f} (−{gap_red:.0f}%)\nMAE = {mae_after:.3f} (−{mae_red:.0f}%)",
+            cp_s,
+            cp_a,
+            "(b) After: P-Accept v2.7 Oracle P",
+            f"Sol AUC = {oracle['roc_auc']:.3f} · Brier(1s) = {one_shot['brier']:.3f}\n"
+            f"ρ(rating) = {oracle['spearman_rating']:.3f} · r = {r_after:.3f} · Mean {cp_s.mean():.1%}",
         ),
     ]
 
     for idx, (ax, xv, yv, title, box_txt) in enumerate(panels):
         ax.plot([0, 1], [0, 1], color="#334155", linestyle="--", linewidth=1.2, alpha=0.75, zorder=1, label="Identity (y = x)")
-        ax.scatter(xv[y == 0], yv[y == 0], c=CRIMSON, alpha=0.68, s=30, marker="o", edgecolors="white", linewidths=0.4, zorder=3, label="Reject")
-        ax.scatter(xv[y == 1], yv[y == 1], c=GREEN, alpha=0.82, s=38, marker="^", edgecolors="white", linewidths=0.4, zorder=4, label="Accept")
+        ax.scatter(xv[y == 0], yv[y == 0], c=CRIMSON, alpha=0.70, s=34, marker="o", edgecolors="white", linewidths=0.45, zorder=3, label="Reject/Non-Accept")
+        ax.scatter(xv[y == 1], yv[y == 1], c=GREEN, alpha=0.86, s=42, marker="^", edgecolors="white", linewidths=0.45, zorder=4, label="Accept")
         ax.set_xlim(-0.02, 1.02)
         ax.set_ylim(-0.02, 1.02)
         ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xlabel("GPT-6.2-Sol P(Accept)")
-        ax.set_ylabel("Gemini 4 Neon P(Accept)" if idx == 0 else "")
+        ax.set_ylabel("GPT-6.2-Astra P(Accept)" if idx == 0 else "")
         ax.set_title(title, pad=7)
         ax.text(
             0.04,
-            0.95,
+            0.96,
             box_txt,
             transform=ax.transAxes,
             ha="left",
             va="top",
-            fontsize=9.3,
+            fontsize=7.9,
             fontweight="bold",
             color="#0f172a",
-            bbox={"boxstyle": "round,pad=0.32", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1", "linewidth": 0.9},
+            bbox={"boxstyle": "round,pad=0.28", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1", "linewidth": 0.9, "alpha": 0.92},
         )
-        ax.legend(loc="lower right", fontsize=8.6, handletextpad=0.35, borderpad=0.3)
+        ax.legend(loc="lower right", fontsize=8.5, handletextpad=0.35, borderpad=0.3)
 
     fig.subplots_adjust(left=0.09, right=0.985, top=0.89, bottom=0.16)
     save_fig(fig, "paper_fig4_intermodel_alignment")
@@ -668,41 +636,48 @@ def plot_fig5_ablations() -> None:
         ax2_r.annotate(f"{ev:.3f}", (mv, ev), textcoords="offset points", xytext=(0, dy), ha="center", fontsize=7.9, fontweight="bold", color=GREEN)
     ax2.legend(l3 + l4, ["AUC ↑", "ECE ↓"], loc="lower left", fontsize=8.0, handlelength=1.3, borderpad=0.25)
 
-    # Panel (c): Mechanism comparison bars
+    # Panel (c): Architecture progression across P-Accept generations (ICLR OOF)
+    oof = _load_v27("v27_benchmark_summary.json")["iclr2023_oof"]
+    listwise, fused = oof["listwise"], oof["fused"]
     comp = [
-        ("naive_absolute_blind", "Naive\nBlind"),
-        ("naive_absolute_owner", "Naive\nOwner"),
-        ("P-Accept (K=10, M=3, random)", "P-Acc.\nRand."),
-        ("P-Accept (K=10, M=3, topic_matched)", "P-Acc.\nTopic"),
+        ("Naive\nBlind", abls["naive_absolute_blind"]["roc_auc"], abls["naive_absolute_blind"]["ece"]),
+        ("v1\n(16k)", abls["P-Accept (K=10, M=3, random)"]["roc_auc"], abls["P-Accept (K=10, M=3, random)"]["ece"]),
+        ("v2.7\nListwise", listwise["roc_auc"], listwise["ece"]),
+        ("v2.7\nFused", fused["roc_auc"], fused["ece"]),
     ]
     xc = np.arange(len(comp))
-    aucs_c = [abls[k]["roc_auc"] for k, _ in comp]
-    eces_c = [abls[k]["ece"] for k, _ in comp]
+    aucs_c = [a for _, a, _ in comp]
+    eces_c = [e for _, _, e in comp]
     wc = 0.37
 
     b_auc = ax3.bar(xc - wc / 2, aucs_c, width=wc, color=NAVY, alpha=0.92, edgecolor="white", label="AUC ↑")
     b_ece = ax3.bar(xc + wc / 2, eces_c, width=wc, color=CRIMSON, alpha=0.90, edgecolor="white", label="ECE ↓")
     for ba, be in zip(b_auc, b_ece):
-        ax3.text(ba.get_x() + ba.get_width() / 2, ba.get_height() + 0.018, f"{ba.get_height():.2f}", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=NAVY)
-        ax3.text(be.get_x() + be.get_width() / 2, be.get_height() + 0.018, f"{be.get_height():.2f}", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=CRIMSON)
+        ax3.text(ba.get_x() + ba.get_width() / 2, ba.get_height() + 0.018, f"{ba.get_height():.3f}", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=NAVY)
+        ax3.text(be.get_x() + be.get_width() / 2, be.get_height() + 0.018, f"{be.get_height():.3f}", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=CRIMSON)
 
     ax3.set_xticks(xc)
-    ax3.set_xticklabels([l for _, l in comp], fontsize=8.6)
-    ax3.set_ylim(0.0, 0.96)
+    ax3.set_xticklabels([l for l, _, _ in comp], fontsize=8.4)
+    ax3.set_ylim(0.0, 0.98)
     ax3.set_yticks([0.0, 0.25, 0.50, 0.75])
     ax3.tick_params(axis="y", labelsize=8.8)
     ax3.xaxis.grid(False)
-    ax3.set_title("(c) Mechanism Comparison", pad=7)
-    ax3.legend(loc="upper right", ncol=2, fontsize=8.0, columnspacing=0.6, handlelength=1.1, borderpad=0.25)
+    ax3.set_title("(c) Pipeline Progression", pad=7)
+    ax3.legend(loc="upper left", ncol=2, fontsize=7.9, columnspacing=0.6, handlelength=1.1, borderpad=0.25)
 
     fig.subplots_adjust(left=0.075, right=0.985, top=0.88, bottom=0.20)
     save_fig(fig, "paper_fig5_ablations")
 
 
 # ---------------------------------------------------------------------------
-# Figure 6: v2.5 Architecture Progression + Unfiltered ICLR 2025 6-Tier Plot
+# Figure 6: v2.7 Architecture Progression + Unfiltered ICLR 2025 6-Tier Plot
 # ---------------------------------------------------------------------------
 def plot_fig6_v25_unfiltered_and_arch() -> None:
+    benchmark = _load_v27("v27_benchmark_summary.json")
+    alpha_pw = benchmark["alpha_pw"]
+    arch_noise = benchmark["venue_parameters"]["architecture"]
+    iclr_venue = benchmark["venue_parameters"]["iclr2025"]
+    cal_v2 = PriorAdjustedCalibrator.load(ROOT / "configs" / "calibration_weights_v2_codex_gpt-6.2-sol.json")
     cal_lw = PriorAdjustedCalibrator.load(ROOT / "configs" / "calibration_weights.json")
     cal_pw = PriorAdjustedCalibrator.load(ROOT / "configs" / "calibration_weights_v25_pairwise_sol.json")
 
@@ -719,40 +694,44 @@ def plot_fig6_v25_unfiltered_and_arch() -> None:
     X_sol = np.array([[darch_v2[r["paper_id"]]["features_v2"][c] for c in FEATURE_COLUMNS_V2] for r in darch_v25], dtype=float)
     X_pw = np.array([[r["pw_win_rate"], r["pw_margin_mean"]] for r in darch_v25], dtype=float)
 
-    p_v2 = expit(logit(pi_arr) + cal_lw.predict_log_likelihood_ratio(X_sol))
-    llr_sol_n = cal_lw.predict_log_likelihood_ratio(X_sol, venue_noise_ratio=2.0, venue_n_reviewers=5.0)
-    llr_pw_n = cal_pw.predict_log_likelihood_ratio(X_pw, venue_noise_ratio=2.0, venue_n_reviewers=5.0)
-    p_v25_fused = expit(logit(pi_arr) + 0.65 * llr_sol_n + 0.35 * llr_pw_n)
+    p_v2 = expit(logit(pi_arr) + cal_v2.predict_log_likelihood_ratio(X_sol))
+    llr_sol_n = cal_lw.predict_log_likelihood_ratio(X_sol, **arch_noise)
+    llr_pw_n = cal_pw.predict_log_likelihood_ratio(X_pw, **arch_noise)
+    p_v27_fused = expit(logit(pi_arr) + (1 - alpha_pw) * llr_sol_n + alpha_pw * llr_pw_n)
 
     stages = [
         ("Naive\n1–10", naive_s),
         ("v1\n(16k)", v1_p),
         ("v2\n(70k+Vis)", p_v2),
-        ("v2.5\nFull", p_v25_fused),
+        ("v2.7\nFull", p_v27_fused),
     ]
     aucs_all = [float(roc_auc_score(y_aw, s)) for _, s in stages]
     aucs_26 = [float(roc_auc_score(y_aw[is26], s[is26])) for _, s in stages]
     pvals = [float(stats.mannwhitneyu(s[y_aw == 1], s[y_aw == 0], alternative="greater").pvalue) for _, s in stages]
 
-    # Panel (b): Unfiltered ICLR 2025 N=184 (117 decided + 67 test_withdrawn_rows)
+    # Panel (b): Unfiltered ICLR 2025 N=184 (117 decided + 67 test_withdrawn_rows) on Oracle P(Accept) scale
     d25_dec = json.loads((RES_DIR / "v2" / "v2_iclr25_test_codex_gpt-6.2-sol.json").read_text(encoding="utf-8"))["rows"]
     d25_w = json.loads((RES_DIR / "v25" / "v25_withdrawn_codex_gpt-6.2-sol.json").read_text(encoding="utf-8"))["test_withdrawn_rows"]
     all25 = d25_dec + d25_w
     X25 = np.array([[r["features_v2"][c] for c in FEATURE_COLUMNS_V2] for r in all25], dtype=float)
-    p25 = cal_lw.predict_proba(X25, venue_accept_rate=0.317, venue_noise_ratio=3.15, venue_n_reviewers=3.7)
+    p25_1shot = cal_lw.predict_proba(X25, **iclr_venue)
+    p25 = np.array([
+        oracle_merit_probability(float(p), ai_noise_var=cal_lw.ai_noise_var, **iclr_venue)
+        for p in p25_1shot
+    ])
     y25 = np.array([int(r["y_accept"]) for r in all25], dtype=int)
     ratings = np.array([r.get("avg_rating") if r.get("avg_rating") is not None else np.nan for r in all25], dtype=float)
     valid = ~np.isnan(ratings)
     rho25, _ = stats.spearmanr(p25[valid], ratings[valid])
-    ece25 = _compute_ece(y25, p25, n_bins=10)
+    ece25 = _compute_ece(y25, p25_1shot, n_bins=10)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.8, 3.55), gridspec_kw={"width_ratios": [0.98, 1.18], "wspace": 0.28})
 
     # Panel (a)
     x = np.arange(len(stages))
     w = 0.37
-    b1 = ax1.bar(x - w / 2, aucs_all, width=w, color=NAVY, alpha=0.92, edgecolor="white", label="All 2025–26 (N=45)")
-    b2 = ax1.bar(x + w / 2, aucs_26, width=w, color=ORANGE, alpha=0.88, edgecolor="white", label="2026 Post-Cutoff (N=17)")
+    b1 = ax1.bar(x - w / 2, aucs_all, width=w, color=NAVY, alpha=0.92, edgecolor="white", label=f"All 2025–26 (N={len(y_aw)})")
+    b2 = ax1.bar(x + w / 2, aucs_26, width=w, color=ORANGE, alpha=0.88, edgecolor="white", label=f"2026 Post-Cutoff (N={is26.sum()})")
     ax1.axhline(0.5, color=SLATE, linestyle="--", linewidth=1.1, zorder=1)
     for idx, (bar1, bar2, pv) in enumerate(zip(b1, b2, pvals)):
         st = _sig_stars(pv)
@@ -833,19 +812,20 @@ def plot_fig6_v25_unfiltered_and_arch() -> None:
         m_val = float(np.mean(vals))
         means_t.append(m_val)
 
-    # Place mean labels cleanly in a dedicated non-overlapping band above all whiskers/points (max point is 86.1%)
+    # Place mean labels cleanly in a dedicated non-overlapping band above whiskers/points
     for idx, (m_val, (_, _, col)) in enumerate(zip(means_t, tier_specs)):
-        ax2.text(idx, 90.0, f"{m_val:.1f}%", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=col)
+        ax2.text(idx, 102.5, f"{m_val:.1f}%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=col)
 
-    ax2.plot(positions, means_t, color="#0f172a", marker="D", markersize=4.8, linewidth=1.6, zorder=5, label="Tier Mean")
-    ax2.axhline(31.7, color=SLATE, linestyle="--", linewidth=1.15, zorder=2, label="Unfiltered Rate (31.7%)")
+    ax2.plot(positions, means_t, color="#0f172a", marker="D", markersize=4.8, linewidth=1.6, zorder=5, label="Oracle Tier Mean")
+    prior = 100 * iclr_venue["venue_accept_rate"]
+    ax2.axhline(prior, color=SLATE, linestyle="--", linewidth=1.15, zorder=2, label=f"Unfiltered Rate ({prior:.1f}%)")
     ax2.set_xticks(positions)
     ax2.set_xticklabels([f"{lbl}\n({len(v)})" for (_, lbl, _), v in zip(tier_specs, tier_vals)], fontsize=8.5)
-    ax2.set_ylim(0, 118)
+    ax2.set_ylim(0, 128)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.set_ylabel("Calibrated P(Accept) (%)")
+    ax2.set_ylabel("Oracle P(Accept) (%)")
     ax2.xaxis.grid(False)
-    ax2.set_title("(b) Unfiltered ICLR 2025 (N=184)", pad=7)
+    ax2.set_title(f"(b) Unfiltered ICLR 2025 Oracle (N={len(all25)})", pad=7)
     ax2.legend(loc="upper center", ncol=2, fontsize=8.3, columnspacing=0.9, handlelength=1.4, borderpad=0.28)
     ax2.text(
         0.98,
@@ -868,6 +848,9 @@ def plot_fig6_v25_unfiltered_and_arch() -> None:
 # Figure 7: Zero-Shot Architecture ROC Curves (N=45) & Per-Venue Breakdown (N=110)
 # ---------------------------------------------------------------------------
 def plot_fig7_arch_zeroshot_detail() -> None:
+    benchmark = _load_v27("v27_benchmark_summary.json")
+    alpha_pw = benchmark["alpha_pw"]
+    noise = benchmark["venue_parameters"]["architecture"]
     cal_lw = PriorAdjustedCalibrator.load(ROOT / "configs" / "calibration_weights.json")
     cal_pw = PriorAdjustedCalibrator.load(ROOT / "configs" / "calibration_weights_v25_pairwise_sol.json")
 
@@ -888,20 +871,20 @@ def plot_fig7_arch_zeroshot_detail() -> None:
     X_ens = np.array([[r["features_v25_ens"][c] for c in FEATURE_COLUMNS_V2] for r in d_v25], dtype=float)
     X_pw = np.array([[r["pw_win_rate"], r["pw_margin_mean"]] for r in d_v25], dtype=float)
 
-    llr_sol = cal_lw.predict_log_likelihood_ratio(X_sol, venue_noise_ratio=2.0, venue_n_reviewers=5.0)
-    llr_ens = cal_lw.predict_log_likelihood_ratio(X_ens, venue_noise_ratio=2.0, venue_n_reviewers=5.0)
-    llr_pw = cal_pw.predict_log_likelihood_ratio(X_pw, venue_noise_ratio=2.0, venue_n_reviewers=5.0)
+    llr_sol = cal_lw.predict_log_likelihood_ratio(X_sol, **noise)
+    llr_ens = cal_lw.predict_log_likelihood_ratio(X_ens, **noise)
+    llr_pw = cal_pw.predict_log_likelihood_ratio(X_pw, **noise)
 
-    s_v25_sol = expit(logit(pi_arr) + 0.65 * llr_sol + 0.35 * llr_pw)
-    s_v25_ens = expit(logit(pi_arr) + 0.65 * llr_ens + 0.35 * llr_pw)
+    s_v27_sol = expit(logit(pi_arr) + (1 - alpha_pw) * llr_sol + alpha_pw * llr_pw)
+    s_v27_ens = expit(logit(pi_arr) + (1 - alpha_pw) * llr_ens + alpha_pw * llr_pw)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.35), gridspec_kw={"width_ratios": [1.0, 1.16], "wspace": 0.28})
 
     # Panel (a): ROC curves
     ax1.plot([0, 1], [0, 1], color="#94a3b8", linestyle="--", linewidth=1.1, label="Chance (0.500)")
     curves = [
-        ("v2.5 Full Sol", s_v25_sol, DARK_NAVY, "-", 2.3),
-        ("v2.5 Sol+Astra Ens", s_v25_ens, GREEN, "--", 2.0),
+        ("v2.7 Full Sol", s_v27_sol, DARK_NAVY, "-", 2.3),
+        ("v2.7 Sol+Astra Ens", s_v27_ens, GREEN, "--", 2.0),
         ("v1 Astra*", s_v1_ast, ORANGE, "-.", 1.9),
         ("v1 Sol", s_v1_sol, LIGHT_BLUE, "-", 1.7),
         ("Naive Sol", s_naive, SLATE, ":", 1.7),

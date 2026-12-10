@@ -740,7 +740,8 @@ def select_reference_pool(
 
     if strategy == "topic_matched":
         docs = [candidate_text] + [
-            (r.get("abstract") or r.get("raw_text", "")[:2500]) for r in eligible
+            (r.get("abstract") or r.get("abstract_snippet") or r.get("raw_text") or r.get("blind_text", ""))[:2500]
+            for r in eligible
         ]
         vec = TfidfVectorizer(max_features=5000, stop_words="english")
         mat = vec.fit_transform(docs)

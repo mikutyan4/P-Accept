@@ -6,9 +6,9 @@
   "year": 2025,
   "pipeline": "v2",
   "calibration": {
-    "p_accept": 0.7166857885012761,
-    "ci_low": 0.6019645718173186,
-    "ci_high": 0.8093056392469653,
+    "p_accept": 0.8917692306925608,
+    "ci_low": 0.7576719394800469,
+    "ci_high": 0.9601299268289096,
     "ci_level": 0.9,
     "venue_accept_rate": 0.317,
     "venue_noise_gamma": 0.958906726658835,
@@ -20,20 +20,32 @@
       "label_zh": "\u5f3a\u70c8\u63a8\u8350\u5f55\u7528",
       "color": "#15803d",
       "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
-      "llr_vs_prior": 1.6957,
-      "lift_vs_prior": 2.261,
-      "odds_ratio_vs_prior": 5.45,
+      "llr_vs_prior": 2.8765,
+      "single_shot_llr_vs_prior": 1.6957,
+      "lift_vs_prior": 2.813,
+      "odds_ratio_vs_prior": 17.753,
       "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.13302727563735323,
+        "borderline_accept": 0.27186460500140225,
+        "accept": 0.5524133077136913,
+        "strong_accept": 0.8236856106048567
+      },
+      "single_shot_cutoffs": {
         "reject": 0.0,
         "borderline_reject": 0.21121902002211224,
         "borderline_accept": 0.3062748197190344,
-        "accept": 0.4212624430445025,
-        "strong_accept": 0.557841612853348
-      }
+        "accept": 0.47063555873250185,
+        "strong_accept": 0.6530350222043947
+      },
+      "veto_capped": false
     },
     "p_oracle": 0.8917692306925608,
     "oracle_ci_low": 0.7576719394800469,
-    "oracle_ci_high": 0.9601299268289096
+    "oracle_ci_high": 0.9601299268289096,
+    "p_single_shot": 0.7166857885012761,
+    "single_shot_ci_low": 0.6019645718173186,
+    "single_shot_ci_high": 0.8093056392469653
   },
   "ranking": {
     "candidate_key": "ICLR2025_zCxGCdzreM",

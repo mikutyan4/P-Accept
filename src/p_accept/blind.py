@@ -92,8 +92,14 @@ _LINE_DROP_PATTERNS: list[re.Pattern[str]] = [
 ]
 
 # Section headers that terminate the main body (everything from here onward is stripped)
+_SPACED_TERMINAL_HEADERS = "|".join(
+    r"[^\S\r\n]+".join(header)
+    for header in ("references", "acknowledgments", "acknowledgements", "appendix", "bibliography")
+)
 _TERMINAL_SECTION_RE = re.compile(
-    r"(?im)^(?:#{1,4}\s*|\*{2}\s*|\d+(?:\.\d+)*\.?\s*|[IVX]+\.?\s*)?"
+    r"(?im)^[^\S\r\n]*(?:(?:\d+(?:\.\d+)*|[IVX]+)\.?[^\S\r\n]*\r?\n[^\S\r\n]*)?"
+    r"(?:#{1,4}[^\S\r\n]*|\*{2}[^\S\r\n]*|(?:\d+(?:\.\d+)*|[IVX]+)\.?[^\S\r\n]*)?"
+    r"(?P<header>"
     r"(?:"
     r"acknowledg(?:e)?ments?|"
     r"references|bibliography|"
@@ -104,8 +110,12 @@ _TERMINAL_SECTION_RE = re.compile(
     r"reproducibility\s+statement|"
     r"broader\s+impact|"
     r"artifact\s+appendix|"
-    r"appendix\b"
-    r")\s*(?:\*{2})?\s*[:.]?\s*$"
+    r"appendix\b|"
+    rf"{_SPACED_TERMINAL_HEADERS}"
+    r")[^\S\r\n]*(?:\*{2})?[^\S\r\n]*[:.]?[^\S\r\n]*)\r?$"
+)
+_INLINE_TERMINAL_SECTION_RE = re.compile(
+    r"(?m)^[^\S\r\n]*(?:REFERENCES|ACKNOWLEDG(?:E)?MENTS)[:.]?[^\S\r\n]+\S"
 )
 
 # Abstract header detector
@@ -412,9 +422,14 @@ def _strip_terminal_sections(text: str) -> str:
     # Only strip if the match appears after the first 20% of the document (avoid TOC false hits)
     min_pos = int(0.20 * len(text))
     earliest = len(text)
-    for m in _TERMINAL_SECTION_RE.finditer(text):
-        if m.start() >= min_pos:
-            earliest = min(earliest, m.start())
+    for match in _TERMINAL_SECTION_RE.finditer(text):
+        if match.start("header") >= min_pos:
+            earliest = match.start()
+            break
+    inline_min_pos = int(0.35 * len(text))
+    for match in _INLINE_TERMINAL_SECTION_RE.finditer(text):
+        if match.start() >= inline_min_pos:
+            earliest = min(earliest, match.start())
             break
     return text[:earliest].strip()
 
@@ -467,8 +482,8 @@ def _sanitize_text_block(
     text = re.sub(r"(?i)(?:github|gitlab|huggingface)\.(?:com|co)/\S+", "[ANONYMIZED_URL]", text)
     text = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[ANONYMIZED_EMAIL]", text)
     text = re.sub(r"(?i)\barxiv\s*:\s*\d{4}\.\d{4,5}(?:v\d+)?\b", "[PREPRINT_ID]", text)
-    text = re.sub(r"(?i)\bdoi\s*[:/]?\s*10\.\d{4,9}/\S+", "[DOI_REDACTED]", text)
-    text = re.sub(r"10\.(?:1145|1109)/\S+", "[DOI_REDACTED]", text)
+    text = re.sub(r"(?i)\bdoi\s*[:/]?\s*10\.\d{4,9}/\s*\S*", "[DOI_REDACTED]", text)
+    text = re.sub(r"10\.(?:1145|1109)/\s*\S*", "[DOI_REDACTED]", text)
     text = re.sub(r"(?i)97[89]-[0-9]-[0-9]{3,5}-[0-9]{3,5}(?:-[0-9X])?", "[ISBN_REDACTED]", text)
     text = re.sub(r"(?i)©\s*\d{4}[^\n]*", "", text)
     text = re.sub(r"(?i)copyright\s*(?:©|\(c\))?\s*\d{4}[^\n]*", "", text)

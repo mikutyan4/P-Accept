@@ -47,6 +47,13 @@ from p_accept.ranking import (
     run_comparative_ranking,
     run_direct_pairwise_verification,
 )
+from p_accept.protocol import (
+    STANDARD_MIN_K,
+    audit_reference_pool,
+    build_protocol_receipt,
+    format_protocol_block_error,
+    validate_protocol_args,
+)
 from p_accept.report import format_report_markdown
 
 DEFAULT_VENUES_YAML = Path(__file__).resolve().parents[2] / "configs" / "venues.yaml"
@@ -264,6 +271,22 @@ def _run_single_model_stages(
 
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
+    override_reason = (getattr(args, "allow_nonstandard_protocol", None) or "").strip()
+    arg_deviations = validate_protocol_args(args)
+    if arg_deviations and not override_reason:
+        print(
+            format_protocol_block_error(
+                title="Non-standard P-Accept evaluation flags detected.",
+                violations=arg_deviations,
+                next_steps=[
+                    "Run with the Standard Protocol defaults (K>=10, M>=3, topic_matched, vision ON, independent aspect forks ON, bidirectional pairwise ON).",
+                    'Or, ONLY after explicit user approval, re-run with: --allow-nonstandard-protocol "<user-approved reason>"',
+                ],
+            ),
+            file=sys.stderr,
+        )
+        return 2
+
     use_v2 = getattr(args, "pipeline", "v2") == "v2"
     prompt_ver = "v3_full_veto" if use_v2 else "v2_forensic"
     max_chars = args.max_chars if args.max_chars is not None else (70000 if use_v2 else 16000)
@@ -276,6 +299,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     cand_query_text = f"{cand.title}\n{cand.abstract or cand.raw_text[:2500]}".strip()
     ref_selection = getattr(args, "ref_selection", "topic_matched")
     prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
+    required_k = max(STANDARD_MIN_K, int(args.k)) if not override_reason else max(3, int(args.k))
 
     auto_fetched = False
     if args.refs_dir:
@@ -288,47 +312,69 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if not eff_topic and ref_selection == "topic_matched":
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
         existing = list(refs_dir.glob("*.pdf")) if refs_dir.exists() else []
-        if len(existing) < args.k:
+        if len(existing) < required_k:
             print(
-                f"[0/4] Auto-fetching {args.k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
+                f"[0/4] Auto-fetching {required_k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
                 f"(subfield: {eff_topic or 'venue-wide'}) via OpenAlex/arXiv into {refs_dir}..."
             )
             fetch_venue_references(
                 venue=args.venue,
                 year=prior_yr,
                 out_dir=refs_dir,
-                count=args.k,
+                count=required_k,
                 topic=eff_topic,
                 candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
                 seed=args.seed,
             )
 
-    refs = load_local_pdf_dir(
+    # Load a small buffer when the local folder has >K papers so rejected duplicates/short PDFs don't underfill K
+    raw_refs = load_local_pdf_dir(
         refs_dir,
         venue=args.venue,
-        limit=args.k,
+        limit=max(required_k + 5, int(args.k) + 5),
         candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
         strategy=ref_selection,
         seed=args.seed,
     )
-    min_needed = min(args.k, 5) if auto_fetched else 3
-    if len(refs) < min_needed:
+    pool_audit = audit_reference_pool(
+        cand,
+        raw_refs,
+        required_k=required_k,
+        ref_selection=ref_selection,
+    )
+    # Trim audited pool down to exact target K (preserving top topic-matched order)
+    target_k = int(args.k)
+    if len(pool_audit.valid_refs) > target_k:
+        pool_audit.valid_refs = pool_audit.valid_refs[:target_k]
+        pool_audit.peer_audits = pool_audit.peer_audits[:target_k]
+        sims_trimmed = [p.topic_similarity for p in pool_audit.peer_audits]
+        pool_audit.mean_topic_similarity = round(float(np.mean(sims_trimmed)), 4) if sims_trimmed else 0.0
+        pool_audit.min_topic_similarity = round(float(np.min(sims_trimmed)), 4) if sims_trimmed else 0.0
+    refs = pool_audit.valid_refs
+
+    pool_blocked = (len(refs) < required_k) or (pool_audit.low_relevance and not override_reason)
+    if pool_blocked:
         eff_topic = (getattr(args, "ref_topic", "") or "").strip() or extract_candidate_topic_query(cand, max_terms=5)
         suggestions = suggest_same_field_papers(
             args.venue,
             prior_yr,
             topic=eff_topic,
             candidate_text=cand_query_text,
-            limit=args.k,
+            limit=max(required_k, 10),
         )
+        violations = list(pool_audit.issues) or [
+            f"Only {len(refs)}/{required_k} valid same-field prior-year accepted peers available for {args.venue} {prior_yr}."
+        ]
+        next_steps = [
+            f"Download at least {required_k} same-field accepted {args.venue} {prior_yr} PDFs into {refs_dir} and re-run with --refs-dir {refs_dir}.",
+            'Or, ONLY if the user explicitly approves a smaller or non-same-field reference pool, re-run with --allow-nonstandard-protocol "<user-approved reason>".',
+        ]
         print(
-            f"\n[ACTION REQUIRED] Only found {len(refs)}/{args.k} open-access same-field papers for "
-            f"{args.venue} {prior_yr} (subfield: '{eff_topic}').\n"
-            f"To avoid an apples-to-pears comparison against unrelated subfields, P-Accept will NOT "
-            f"silently fill the reference pool with off-topic papers.\n"
-            f"Please download ~{args.k} accepted {args.venue} {prior_yr} PDFs in your subfield into:\n"
-            f"  {refs_dir}\n"
-            f"and re-run with: --refs-dir {refs_dir}",
+            format_protocol_block_error(
+                title=f"Reference pool audit failed for {args.venue} {prior_yr} (subfield: '{eff_topic}').",
+                violations=violations,
+                next_steps=next_steps,
+            ),
             file=sys.stderr,
         )
         if suggestions:
@@ -342,7 +388,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             sug_file = refs_dir / "SUGGESTED_PAPERS_TO_DOWNLOAD.md"
             sug_file.write_text("\n".join(sug_md) + "\n", encoding="utf-8")
             print(f"\nSaved download list to: {sug_file}", file=sys.stderr)
-        return 1
+        return 2
 
     # Strict blind sanitization & audit using cryptographically shuffled neutral Paper_01..Paper_N IDs
     # (NEVER expose "Candidate" vs "Ref_01" in blind headers or montage directory names!)
@@ -525,15 +571,40 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         )
 
     # Apply Stage A forensic veto consistency guard to positioning tier
+    eff_v = cal.train_noise_ratio if noise_v is None else float(noise_v)
+    eff_m = cal.train_n_reviewers if n_rev is None else float(n_rev)
     cal_pred["positioning"] = classify_positioning(
         cal_pred["p_accept"],
         pi_v,
         fatal_flaw_severity=primary_dossier.dossier.get("fatal_flaw_severity"),
         champion_strength=primary_dossier.dossier.get("champion_strength"),
+        p_single_shot=cal_pred.get("p_single_shot"),
+        venue_noise_ratio=eff_v,
+        venue_n_reviewers=eff_m,
+        ai_noise_var=cal.ai_noise_var,
     )
 
+    protocol_receipt = build_protocol_receipt(
+        deviations=arg_deviations,
+        override_reason=override_reason or None,
+        k_refs=len(refs),
+        permutations=int(args.permutations),
+        pipeline="v2.5" if pairwise_res is not None else ("v2" if use_v2 else "v1"),
+        ref_selection=ref_selection,
+        ref_source="auto_openalex_arxiv" if auto_fetched else f"local:{refs_dir.name}",
+        ref_year=prior_yr,
+        vision=use_vision,
+        independent_dims=use_indep,
+        pairwise=pairwise_res is not None,
+        bidirectional_pairwise=bool(pairwise_res is not None and not getattr(args, "no_swap_pairwise", False)),
+        noise_scaling=not getattr(args, "no_noise_scaling", False),
+        blinding_audit_passed=True,
+        pool_audit=pool_audit,
+    )
+
+    display_title = cand.title.strip() if (cand.title and cand.title.strip()) else cand_path.name
     report_md = format_report_markdown(
-        cand_path.name,
+        display_title,
         args.venue,
         primary_rank,
         cal_pred,
@@ -541,27 +612,42 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         pairwise_res=pairwise_res,
         ensemble_models=[r.model for _, _, r in per_model_results] if len(per_model_results) > 1 else None,
         venue_noise_info=(noise_v, n_rev),
+        protocol_audit=protocol_receipt,
     )
-    if args.out:
-        out_p = Path(args.out)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(report_md, encoding="utf-8")
-        json_out = out_p.with_suffix(".json")
-        payload: dict[str, Any] = {
-            "candidate": str(cand_path),
-            "venue": args.venue,
-            "year": args.year,
-            "pipeline": "v2.5" if pairwise_res is not None else ("v2" if use_v2 else "v1"),
-            "calibration": cal_pred,
-            "ranking": primary_rank.to_dict(),
-            "dossier": primary_dossier.dossier,
-        }
-        if pairwise_res is not None:
-            payload["pairwise"] = pairwise_res.to_dict()
-        if len(per_model_results) > 1:
-            payload["ensemble_rankings"] = [r.to_dict() for _, _, r in per_model_results]
-        json_out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        print(f"Saved report to {out_p} and JSON to {json_out}")
+    out_raw = Path(args.out) if args.out else Path(f"./{cand_path.stem}_p_accept_report.pdf")
+    out_raw.parent.mkdir(parents=True, exist_ok=True)
+    md_out = out_raw.with_suffix(".md") if out_raw.suffix.lower() in {".pdf", ".json"} else out_raw
+    json_out = md_out.with_suffix(".json")
+    pdf_out = out_raw if out_raw.suffix.lower() == ".pdf" else md_out.with_suffix(".pdf")
+
+    md_out.write_text(report_md, encoding="utf-8")
+    payload: dict[str, Any] = {
+        "candidate": str(cand_path),
+        "candidate_title": display_title,
+        "venue": args.venue,
+        "year": args.year,
+        "ref_year": prior_yr,
+        "pipeline": "v2.5" if pairwise_res is not None else ("v2" if use_v2 else "v1"),
+        "venue_noise_info": {"noise_ratio_v": noise_v, "n_reviewers": n_rev},
+        "protocol_audit": protocol_receipt,
+        "calibration": cal_pred,
+        "ranking": primary_rank.to_dict(),
+        "dossier": primary_dossier.dossier,
+    }
+    if pairwise_res is not None:
+        payload["pairwise"] = pairwise_res.to_dict()
+    if len(per_model_results) > 1:
+        payload["ensemble_rankings"] = [r.to_dict() for _, _, r in per_model_results]
+    json_out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    saved_msg = f"Saved report to {md_out} and JSON to {json_out}"
+    if not getattr(args, "no_pdf", False):
+        from p_accept.pdf_report import render_report_pdf
+
+        pdf_lang = str(getattr(args, "lang", "en") or "en")
+        engine = render_report_pdf(payload, pdf_out, lang=pdf_lang)
+        saved_msg += f" and PDF ({engine}, {pdf_lang}) to {pdf_out}"
+    print(saved_msg)
     print("\n" + report_md)
     return 0
 
@@ -586,10 +672,19 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_ui(args: argparse.Namespace) -> int:
-    from p_accept.ui import launch_ui
+def cmd_render_pdf(args: argparse.Namespace) -> int:
+    from p_accept.pdf_report import render_report_pdf
 
-    launch_ui(host=args.host, port=args.port, open_browser=not args.no_browser)
+    in_path = Path(args.input_json)
+    if not in_path.exists():
+        print(f"Input JSON not found: {in_path}", file=sys.stderr)
+        return 1
+    payload = json.loads(in_path.read_text(encoding="utf-8"))
+    if args.title:
+        payload["candidate_title"] = args.title
+    out_pdf = Path(args.out) if args.out else in_path.with_suffix(".pdf")
+    engine = render_report_pdf(payload, out_pdf, engine=args.engine, lang=args.lang)
+    print(f"Rendered editorial PDF ({engine}, {args.lang}) -> {out_pdf} ({out_pdf.stat().st_size / 1024:.1f} KB)")
     return 0
 
 
@@ -616,7 +711,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
 
     model = input("5. Offline evaluator model (default: codex:gpt-6.2-sol): ").strip() or "codex:gpt-6.2-sol"
     ens = input("6. Optional 2nd model for ensemble (press Enter to skip, e.g. codex:gpt-6.2-astra): ").strip() or None
-    out_p = input("7. Output report path (default: ./p_accept_report.md): ").strip() or "./p_accept_report.md"
+    out_p = input("7. Output report path (default: ./p_accept_report.pdf): ").strip() or "./p_accept_report.pdf"
 
     ns = argparse.Namespace(
         candidate=cand,
@@ -732,20 +827,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--seed", type=int, default=42)
     p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL cache file (default: ~/.cache/p-accept/eval_cache.jsonl)")
     p_eval.add_argument("--no-cache", action="store_true", help="Disable persistent content-hashed dossier/ranking cache")
-    p_eval.add_argument("--out", default=None, help="Optional output Markdown report path")
+    p_eval.add_argument("--no-pdf", action="store_true", help="Skip automatic PDF report generation alongside Markdown/JSON")
+    p_eval.add_argument("--lang", choices=["en", "zh"], default="en", help="PDF report language: en (English, default) or zh (Simplified Chinese)")
+    p_eval.add_argument(
+        "--allow-nonstandard-protocol",
+        default=None,
+        metavar="REASON",
+        help="Explicit user-approved reason required to deviate from Standard Protocol (K>=10, M>=3, topic_matched, vision, independent dims, bidirectional pairwise)",
+    )
+    p_eval.add_argument("--out", default=None, help="Output report path (.md or .pdf; writes .md, .json, and dashboard .pdf)")
     p_eval.set_defaults(func=cmd_evaluate)
+
+    p_pdf = sub.add_parser("render-pdf", help="Render an existing P-Accept evaluation JSON into a dashboard PDF report")
+    p_pdf.add_argument("input_json", help="Path to an evaluation .json report")
+    p_pdf.add_argument("--out", default=None, help="Output PDF path (default: <input_json>.pdf)")
+    p_pdf.add_argument("--title", default=None, help="Optional display title override")
+    p_pdf.add_argument("--engine", choices=["auto", "chrome", "matplotlib"], default="auto", help="PDF rendering engine (default: auto)")
+    p_pdf.add_argument("--lang", choices=["en", "zh"], default="en", help="PDF report language: en (English, default) or zh (Simplified Chinese)")
+    p_pdf.set_defaults(func=cmd_render_pdf)
 
     p_cal = sub.add_parser("calibrate", help="Fit Bayesian prior-odds calibration weights from OpenReview features")
     p_cal.add_argument("--features-json", required=True)
     p_cal.add_argument("--pipeline", choices=["v1", "v2"], default="v2", help="Feature set to fit (default: v2)")
     p_cal.add_argument("--out", required=True)
     p_cal.set_defaults(func=cmd_calibrate)
-
-    p_ui = sub.add_parser("ui", help="Launch local P-Accept Studio Web GUI (zero extra dependencies)")
-    p_ui.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1)")
-    p_ui.add_argument("--port", type=int, default=7860, help="Port to listen on (default: 7860)")
-    p_ui.add_argument("--no-browser", action="store_true", help="Do not auto-open browser tab")
-    p_ui.set_defaults(func=cmd_ui)
 
     p_wiz = sub.add_parser("wizard", help="Interactive terminal wizard for guided P-Accept evaluation")
     p_wiz.set_defaults(func=cmd_wizard)

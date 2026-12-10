@@ -2,7 +2,7 @@
 
 ## Executive Verdict & Positioning
 
-### Positioning: **Accept**  |  $P(\text{Accept}) = \mathbf{36.2\%}$ *(90% CI: [22.9%, 52.5%])*  |  Oracle Merit $P_{\text{oracle}} = \mathbf{39.5\%}$
+### Positioning: **Accept**  |  $P(\text{Accept}) = \mathbf{39.5\%}$ *(90% CI: [21.2%, 62.2%])*  |  Single-Shot Lottery $P_{\text{1-shot}} = \mathbf{36.2\%}$
 
 ```text
 [ Reject ] ── [ Borderline Reject ] ── [ Borderline Accept ] ── [ ★ ACCEPT ★ ] ── [ Strong Accept ]
@@ -12,10 +12,10 @@
 
 | Metric | Value | Interpretation |
 | :--- | :--- | :--- |
-| **Single-Shot $P(\text{Accept})$** | **36.2%** *(90% CI: 22.9%–52.5%)* | **1.72×** the ISCA base rate (21.0%) under a noisy $m$-reviewer lottery |
-| **Oracle Consensus Merit $P_{\text{oracle}}$** | **39.5%** *(90% CI: 21.2%–62.2%)* | De-noised probability of clearing the deterministic infinite-reviewer bar ($s^* > \tau^*$, removing committee noise $v_v/m_v$) |
-| **Positioning Tier** | **Accept** (`+0.76` log-odds lift) | Cutoffs at ISCA: Rej `<13%` · B-Rej `<20%` · B-Acc `<29%` · Acc `<42%` · Strong `≥42%` |
-| **Target Venue** | **ISCA** ($\pi_v = 21.0\%$) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 1$ permutations) |
+| **$P(\text{Accept})$ (Oracle Consensus Merit)** | **39.5%** *(90% CI: 21.2%–62.2%)* | **1.88×** the ISCA base rate (21.0%) — de-noised probability of clearing the consensus bar ($s^* > \tau^*$, removing committee lottery noise $v_v/m_v$) |
+| **Single-Shot Committee Lottery ($P_{\text{1-shot}}$)** | **36.2%** *(90% CI: 22.9%–52.5%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |
+| **Positioning Tier** | **Accept** (`+0.90` log-odds lift) | Cutoffs at ISCA: Rej `<9%` · B-Rej `<18%` · B-Acc `<36%` · Acc `<61%` · Strong `≥61%` |
+| **Target Venue** | **ISCA** ($\pi_v = 21.0\%$ · review noise $v=2.00, m=5.0$ ($\gamma_v=1.000$)) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 1$ permutations) |
 | **Offline Evaluator** | `codex-cli:gpt-6.2-sol` | Strictly blind & offline (zero web search, automated leak audit passed) |
 
 ---
@@ -54,4 +54,4 @@
 
 ---
 
-*Note: Even top-decile papers face ~15–30% single-submission rejection due to peer-review noise (Arbuzov et al., 2026). Interpret this report as a calibrated, peer-anchored diagnostic alongside the 90% confidence interval.*
+*Note: Reported $P(\text{Accept})$ is the de-noised Oracle Consensus Merit probability—removing human $m$-reviewer lottery noise ($v_v/m_v$; Arbuzov et al., 2026) to estimate the probability that your manuscript clears the deterministic infinite-reviewer quality bar ($s^* > \tau^*$) while preserving the exact venue base rate $\mathbb{E}[P(\text{Accept})] = \pi_v$. Single-Shot Committee Lottery $P_{\text{1-shot}}$ shows the attenuated single-submission probability including human committee noise.*

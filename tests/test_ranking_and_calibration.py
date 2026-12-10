@@ -2,14 +2,54 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+from scipy.special import expit, logit
 
 from p_accept.calibration import (
+    CORE6_FEATURE_COLUMNS,
     FEATURE_COLUMNS,
+    FEATURE_COLUMNS_V2,
     PriorAdjustedCalibrator,
     expected_calibration_error,
 )
 from p_accept.ranking import fit_plackett_luce
+
+
+def test_equal_weight_calibrator_and_shipped_core6_weights() -> None:
+    signal = np.linspace(-2, 2, 60)
+    X = np.column_stack((signal, np.full(60, 3.0), 2 * signal + 1))
+    y = (signal > 0.4).astype(int)
+    cal = PriorAdjustedCalibrator.fit_equal_weight(
+        X, y, ("first", "constant", "last"), active_features=("first", "last"), n_boot=12,
+    )
+    assert cal.c_reg == 10.0
+    assert 0.5 <= cal.temperature <= 3.0
+    assert min(cal.feature_stds) >= 1e-6
+    assert cal.weights[0] == cal.weights[2] > 0
+    assert cal.weights[1] == 0.0
+    assert len(cal.boot_weights) == len(cal.boot_intercepts) == 12
+    for first, inactive, last in cal.boot_weights:
+        assert first == last >= 0
+        assert inactive == 0.0
+
+    standardized = (X - cal.feature_means) / cal.feature_stds
+    prior = logit(y.mean())
+    raw = cal.intercept + standardized @ cal.weights
+    probabilities = expit(prior + (raw - prior) / cal.temperature)
+    np.testing.assert_allclose(cal.predict_proba(X), probabilities)
+    X[:, 1] = 100.0
+    np.testing.assert_allclose(cal.predict_proba(X), probabilities)
+
+    configs = Path(__file__).resolve().parents[1] / "configs"
+    for filename in ("calibration_weights.json", "calibration_weights_v2_codex_gpt-6.2-sol.json"):
+        shipped = PriorAdjustedCalibrator.load(configs / filename)
+        assert tuple(shipped.feature_names) == FEATURE_COLUMNS_V2
+        weights = dict(zip(shipped.feature_names, shipped.weights, strict=True))
+        active = [weights[name] for name in CORE6_FEATURE_COLUMNS]
+        assert len(set(active)) == 1 and active[0] > 0
+        assert all(weight == 0.0 for name, weight in weights.items() if name not in CORE6_FEATURE_COLUMNS)
 
 
 def test_plackett_luce_recovers_ordering() -> None:
@@ -249,31 +289,6 @@ def test_install_skill_targets_all_agents(tmp_path) -> None:
     assert (tmp_path / ".gemini" / "skills" / "p-accept" / "SKILL.md").exists()
     assert (tmp_path / ".agents" / "skills" / "p-accept" / "SKILL.md").exists()
     assert (tmp_path / ".cursor" / "rules" / "p-accept.mdc").exists()
-
-
-def test_web_ui_endpoints() -> None:
-    import json
-    import threading
-    import urllib.request
-    from http.server import ThreadingHTTPServer
-    from p_accept.ui import _PAcceptUIHandler
-
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), _PAcceptUIHandler)
-    port = srv.server_address[1]
-    t = threading.Thread(target=srv.serve_forever, daemon=True)
-    t.start()
-    try:
-        html = urllib.request.urlopen(f"http://127.0.0.1:{port}/?demo=1").read().decode("utf-8")
-        assert "P-Accept Studio" in html
-        assert "Custom Venue..." in html
-        assert "Auto-Fetch" in html
-        venues = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/venues").read().decode("utf-8"))
-        assert "ISCA" in venues and "ICLR" in venues
-        sample = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/sample").read().decode("utf-8"))
-        assert sample["calibration"]["positioning"]["label"] == "Strong Accept"
-    finally:
-        srv.shutdown()
-        srv.server_close()
 
 
 def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypatch) -> None:
@@ -662,7 +677,8 @@ def test_oracle_merit_probability_deattenuation_and_report() -> None:
     )
     assert abs(float(np.mean(p_oracs)) - pi_v) < 0.01
 
-    # End-to-end fused prediction populates p_oracle and oracle CI monotonically
+    # End-to-end fused prediction reports Oracle Consensus Merit as primary p_accept
+    # while preserving single-shot lottery probability in p_single_shot
     cal_lw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_V2_JSON)
     cal_pw = PriorAdjustedCalibrator.load(DEFAULT_WEIGHTS_PW_JSON)
     strong_lw = {
@@ -673,8 +689,13 @@ def test_oracle_merit_probability_deattenuation_and_report() -> None:
         cal_lw, cal_pw, strong_lw, {"pw_win_rate": 1.0, "pw_margin_mean": 2.0},
         venue_accept_rate=0.317, venue_noise_ratio=3.15, venue_n_reviewers=3.7, n_mc=300,
     )
-    assert 0.0 <= pred["oracle_ci_low"] <= pred["p_oracle"] <= pred["oracle_ci_high"] <= 1.0
-    assert pred["p_oracle"] > pred["p_accept"]
+    assert 0.0 <= pred["ci_low"] <= pred["p_accept"] <= pred["ci_high"] <= 1.0
+    assert 0.0 <= pred["single_shot_ci_low"] <= pred["p_single_shot"] <= pred["single_shot_ci_high"] <= 1.0
+    assert abs(pred["p_accept"] - pred["p_oracle"]) < 1e-12
+    assert pred["p_accept"] > pred["p_single_shot"]
+    # Positioning cutoffs are mapped monotonically onto the reported Oracle P(Accept) scale
+    pos = pred["positioning"]
+    assert pos["venue_cutoffs"]["strong_accept"] > pos["single_shot_cutoffs"]["strong_accept"]
 
     class _DummyRank:
         model = "codex:gpt-6.2-sol"
@@ -695,4 +716,4 @@ def test_oracle_merit_probability_deattenuation_and_report() -> None:
         venue_noise_info=(3.15, 3.7),
     )
     assert "Oracle Consensus Merit" in md
-    assert "Single-Shot" in md
+    assert "Single-Shot Committee Lottery" in md

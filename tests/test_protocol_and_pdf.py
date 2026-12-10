@@ -1,0 +1,186 @@
+"""Tests for anti-shortcut protocol guards, reference pool audit, and dashboard PDF reporting."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pymupdf
+import pytest
+
+from p_accept.blind import RawPaper
+from p_accept.cli import build_parser, main
+from p_accept.pdf_report import build_report_html, render_report_pdf
+from p_accept.protocol import (
+    audit_reference_pool,
+    build_protocol_receipt,
+    validate_protocol_args,
+)
+
+
+def _make_pdf(path: Path, text: str, n_pages: int = 5) -> Path:
+    doc = pymupdf.open()
+    for i in range(n_pages):
+        pg = doc.new_page()
+        pg.insert_text((72, 72), f"Page {i + 1}\n{text}")
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def test_web_ui_subcommand_removed() -> None:
+    parser = build_parser()
+    with pytest.raises(SystemExit):
+        parser.parse_args(["ui"])
+
+
+def test_validate_protocol_args_flags_every_shortcut() -> None:
+    standard = SimpleNamespace(
+        k=10,
+        permutations=3,
+        pipeline="v2",
+        ref_selection="topic_matched",
+        no_vision=False,
+        no_pairwise=False,
+        no_swap_pairwise=False,
+        joint_dims=False,
+        no_noise_scaling=False,
+    )
+    assert validate_protocol_args(standard) == []
+
+    shortcuts = SimpleNamespace(
+        k=5,
+        permutations=1,
+        pipeline="v1",
+        ref_selection="random",
+        no_vision=True,
+        no_pairwise=True,
+        no_swap_pairwise=True,
+        joint_dims=True,
+        no_noise_scaling=True,
+    )
+    devs = validate_protocol_args(shortcuts)
+    assert len(devs) == 9
+
+
+def test_cli_blocks_nonstandard_flags_without_permission(tmp_path, capsys) -> None:
+    cand = _make_pdf(tmp_path / "cand.pdf", "Transformer attention accelerator quantization SRAM CIM", n_pages=6)
+    rc = main(
+        [
+            "evaluate",
+            "--candidate",
+            str(cand),
+            "--venue",
+            "ISCA",
+            "--year",
+            "2027",
+            "--k",
+            "5",
+            "--no-pairwise",
+        ]
+    )
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "PROTOCOL GUARD" in err
+    assert "--k 5 < 10" in err
+    assert "--no-pairwise" in err
+
+
+def test_reference_pool_audit_catches_duplicates_short_self_and_offtopic(tmp_path) -> None:
+    cand_pdf = _make_pdf(
+        tmp_path / "cand.pdf",
+        "Sparse transformer inference quantization hardware accelerator SRAM CIM dataflow latency energy",
+        n_pages=8,
+    )
+    cand = RawPaper(
+        paper_id="cand",
+        title="Sparse Transformer Accelerator",
+        raw_text="Sparse transformer inference quantization hardware accelerator SRAM CIM dataflow latency energy",
+        source_path=str(cand_pdf),
+    )
+
+    refs: list[RawPaper] = []
+    # 1. Self-match (exact same file)
+    refs.append(RawPaper(paper_id="self_copy", title="Self", raw_text=cand.raw_text, source_path=str(cand_pdf)))
+    # 2. Short 2-page non-paper
+    short_pdf = _make_pdf(tmp_path / "short.pdf", "Workshop copyright frontmatter", n_pages=2)
+    refs.append(RawPaper(paper_id="short_p", title="Short", raw_text="Workshop copyright frontmatter", source_path=str(short_pdf)))
+    # 3. Duplicate pair (same bytes)
+    dup_pdf = _make_pdf(
+        tmp_path / "dup.pdf",
+        "Quantization hardware accelerator for transformer inference SRAM dataflow efficiency",
+        n_pages=6,
+    )
+    refs.append(RawPaper(paper_id="dup_1", title="Dup 1", raw_text="Quantization hardware accelerator for transformer inference SRAM dataflow efficiency", source_path=str(dup_pdf)))
+    refs.append(RawPaper(paper_id="dup_2", title="Dup 2", raw_text="Quantization hardware accelerator for transformer inference SRAM dataflow efficiency", source_path=str(dup_pdf)))
+
+    res = audit_reference_pool(cand, refs, required_k=10, ref_selection="topic_matched")
+    assert len(res.valid_refs) == 1
+    assert len(res.rejected_self_matches) == 1
+    assert len(res.rejected_duplicates) == 1
+    assert len(res.rejected_short_pdfs) == 1
+    assert any("1/10" in i for i in res.issues)
+
+    # Off-topic pool of 10 distinct long PDFs should fail same-field relevance check
+    offtopic_refs = []
+    for i in range(10):
+        txt = f"Medieval botanical taxonomy orchid petal pollination soil agriculture cultivar number {i}"
+        p = _make_pdf(tmp_path / f"off_{i}.pdf", txt, n_pages=6)
+        offtopic_refs.append(RawPaper(paper_id=f"off_{i}", title=f"Botany {i}", raw_text=txt, source_path=str(p)))
+    res_off = audit_reference_pool(cand, offtopic_refs, required_k=10, ref_selection="topic_matched")
+    assert len(res_off.valid_refs) == 10
+    assert res_off.low_relevance is True
+
+
+def test_pdf_report_renderer_chrome_and_matplotlib_and_override_banner(tmp_path) -> None:
+    sample_json = Path("examples/example_report_ICLR2025_Oral.json")
+    payload = json.loads(sample_json.read_text(encoding="utf-8"))
+    payload["protocol_audit"] = build_protocol_receipt(
+        deviations=["--k 6 < 10"],
+        override_reason="User requested quick 6-peer check",
+        k_refs=6,
+        permutations=3,
+        pipeline="v2.5",
+        ref_selection="topic_matched",
+        ref_source="local:refs",
+        ref_year=2025,
+        vision=True,
+        independent_dims=True,
+        pairwise=True,
+        bidirectional_pairwise=True,
+        noise_scaling=True,
+        blinding_audit_passed=True,
+    )
+
+    html = build_report_html(payload)
+    assert "Non-Standard Protocol Override" in html
+    assert "User requested quick 6-peer check" in html
+    assert "89.2%" in html
+
+    # Test pure-Python matplotlib fallback explicitly
+    pdf_mpl = tmp_path / "report_mpl.pdf"
+    eng_mpl = render_report_pdf(payload, pdf_mpl, engine="matplotlib")
+    assert eng_mpl == "matplotlib"
+    assert pdf_mpl.exists() and pdf_mpl.read_bytes().startswith(b"%PDF-")
+
+    # Test CLI render-pdf (auto selects Chrome when installed, else matplotlib)
+    in_json = tmp_path / "in.json"
+    in_json.write_text(json.dumps(payload), encoding="utf-8")
+    out_pdf = tmp_path / "report_auto.pdf"
+    rc = main(["render-pdf", str(in_json), "--out", str(out_pdf)])
+    assert rc == 0
+    assert out_pdf.exists() and out_pdf.read_bytes().startswith(b"%PDF-")
+    doc = pymupdf.open(str(out_pdf))
+    assert len(doc) >= 2
+    doc.close()
+
+    # Test Chinese (--lang zh) PDF rendering
+    html_zh = build_report_html(payload, lang="zh")
+    assert "评审概览卡" in html_zh
+    assert "强烈推荐" in html_zh
+    assert "多维度同行站位" in html_zh
+    out_pdf_zh = tmp_path / "report_zh.pdf"
+    rc_zh = main(["render-pdf", str(in_json), "--lang", "zh", "--out", str(out_pdf_zh)])
+    assert rc_zh == 0
+    assert out_pdf_zh.exists() and out_pdf_zh.read_bytes().startswith(b"%PDF-")

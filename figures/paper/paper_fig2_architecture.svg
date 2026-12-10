@@ -45,9 +45,9 @@
 
   <rect x="8" y="148" width="94" height="74" rx="4" class="box-in"/>
   <text x="55" y="170" class="t-title">K = 10 Peers</text>
-  <text x="55" y="186" class="t-body">Prior-Year</text>
-  <text x="55" y="200" class="t-body">Accepted</text>
-  <text x="55" y="214" class="t-sub">(Target Venue)</text>
+  <text x="55" y="186" class="t-body">Same-Field</text>
+  <text x="55" y="200" class="t-body">Prior-Year</text>
+  <text x="55" y="214" class="t-sub">(Accepted)</text>
 
   <!-- Arrows Inputs -> Box 1 -->
   <path d="M 102 77 L 112 77 L 112 118 L 122 118" class="wire" marker-end="url(#arrow)"/>
@@ -92,19 +92,19 @@
   <rect x="373" y="34" width="121" height="88" rx="4" class="box-stage"/>
   <rect x="373" y="34" width="121" height="22" rx="3" class="hdr-navy"/>
   <text x="433.5" y="49" class="t-hdr">3a. Stage B: Rank</text>
-  <text x="433.5" y="72" class="t-body">M = 3 blind</text>
-  <text x="433.5" y="86" class="t-body">permutations</text>
-  <text x="433.5" y="102" class="t-body">Plackett–Luce</text>
-  <text x="433.5" y="115" class="t-sub">6-dim rank features</text>
+  <text x="433.5" y="72" class="t-body">KV Read-Then-Fork</text>
+  <text x="433.5" y="86" class="t-body">6 indep. aspects</text>
+  <text x="433.5" y="102" class="t-body">M = 3 Plackett–Luce</text>
+  <text x="433.5" y="115" class="t-sub">same-field cohort</text>
 
   <!-- COLUMN 4 (BOTTOM): BOX 4 - STAGE C PAIRWISE -->
   <rect x="373" y="140" width="121" height="96" rx="4" class="box-pair"/>
   <rect x="373" y="140" width="121" height="22" rx="3" class="hdr-orange"/>
   <text x="433.5" y="155" class="t-hdr">3b. Stage C: Duel</text>
-  <text x="433.5" y="178" class="t-body">3-Anchor pairwise</text>
-  <text x="433.5" y="192" class="t-body">(#2, #5, #8 peers)</text>
+  <text x="433.5" y="178" class="t-body">Bidirectional A/B</text>
+  <text x="433.5" y="192" class="t-body">+ B/A (#2,#5,#8)</text>
   <text x="433.5" y="208" class="t-body">Advocate + Skeptic</text>
-  <text x="433.5" y="223" class="t-sub">Win rate &amp; margin</text>
+  <text x="433.5" y="223" class="t-sub">0% position bias</text>
 
   <!-- Merge Arrows Stage B & C -> Box 5 Calibration -->
   <path d="M 494 78 L 508 78 L 508 118 L 519 118" class="wire" marker-end="url(#arrow)"/>
@@ -131,12 +131,12 @@
   <rect x="655" y="44" width="97" height="178" rx="4" class="box-out"/>
   <rect x="655" y="44" width="97" height="24" rx="3" class="hdr-green"/>
   <text x="703.5" y="60" class="t-hdr">Output</text>
-  <text x="703.5" y="92" class="t-title">Calibrated</text>
-  <text x="703.5" y="108" class="t-title">P(Accept)</text>
-  <text x="703.5" y="126" class="t-body">[90% CI]</text>
-  <line x1="667" y1="142" x2="740" y2="142" stroke="#bbf7d0" stroke-width="1.1"/>
-  <text x="703.5" y="162" class="t-body">5-Tier Peer</text>
-  <text x="703.5" y="177" class="t-body">Positioning</text>
-  <text x="703.5" y="195" class="t-sub">&amp; Actionable</text>
-  <text x="703.5" y="208" class="t-sub">Rebuttal Plan</text>
+  <text x="703.5" y="88" class="t-title">Oracle P(Acc)</text>
+  <text x="703.5" y="104" class="t-sub" font-size="9.0">[90% CI] + 1-shot</text>
+  <line x1="667" y1="120" x2="740" y2="120" stroke="#bbf7d0" stroke-width="1.1"/>
+  <text x="703.5" y="140" class="t-body">2-Part Editorial</text>
+  <text x="703.5" y="155" class="t-body">Review PDF</text>
+  <text x="703.5" y="175" class="t-sub">5-Tier Standing</text>
+  <text x="703.5" y="190" class="t-sub">&amp; Priority Fixes</text>
+  <text x="703.5" y="206" class="t-sub">+ Audit Receipt</text>
 </svg>
