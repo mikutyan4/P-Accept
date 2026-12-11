@@ -491,24 +491,24 @@ def plot_fig3_iclr_calibration() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: v2.7 Inter-Model Alignment Before & After P-Accept (N=60 ICLR 2025)
+# Figure 4: Cross-Family Inter-Model Alignment (GPT-6.2-Sol vs. Gemini 4 Neon, N=115)
 # ---------------------------------------------------------------------------
 def plot_fig4_intermodel_alignment() -> None:
-    cm = _load_v27("v27_iclr25_clean_crossmodel_N60.json")
-    sol = _load_v27("v27_iclr25_clean_N60_codex_gpt-6.2-sol.json")
-    naive = sol["metrics_naive"]
-    oracle = sol["metrics_oracle_venue"]
-    one_shot = sol["metrics_1shot_venue"]
-    prior = _load_v27("v27_benchmark_summary.json")["venue_parameters"]["iclr2025"]["venue_accept_rate"]
-    rows = cm["rows"]
+    gem = json.loads((RES_DIR / "gemini_reduced_analysis.json").read_text(encoding="utf-8"))
+    rows = gem["exp2"]["rows"]
 
     y = np.array([int(r["y_accept"]) for r in rows])
-    vp_s = np.array([r["sol_naive_p"] for r in rows], dtype=float)
-    vp_a = np.array([r["astra_naive_p"] for r in rows], dtype=float)
-    cp_s = np.array([r["sol_p_oracle"] for r in rows], dtype=float)
-    cp_a = np.array([r["astra_p_oracle"] for r in rows], dtype=float)
+    vp_s = np.array([r["gpt_naive_p"] for r in rows], dtype=float)
+    vp_g = np.array([r["naive_p"] for r in rows], dtype=float)
+    cp_s = np.array([r["gpt_p_accept"] for r in rows], dtype=float)
+    cp_g = np.array([r["p_accept"] for r in rows], dtype=float)
 
-    r_after = stats.pearsonr(cp_s, cp_a).statistic
+    naive_gap = float(abs(vp_s.mean() - vp_g.mean()))
+    naive_mae = float(np.mean(np.abs(vp_s - vp_g)))
+    pa_gap = float(abs(cp_s.mean() - cp_g.mean()))
+    pa_mae = float(np.mean(np.abs(cp_s - cp_g)))
+    gap_drop = (1.0 - pa_gap / max(naive_gap, 1e-9)) * 100.0
+    mae_drop = (1.0 - pa_mae / max(naive_mae, 1e-9)) * 100.0
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 3.45), gridspec_kw={"wspace": 0.28})
 
@@ -516,31 +516,29 @@ def plot_fig4_intermodel_alignment() -> None:
         (
             ax1,
             vp_s,
-            vp_a,
+            vp_g,
             "(a) Before: Naive Verbalized P",
-            f"Sol AUC = {naive['roc_auc']:.3f} · Brier = {naive['brier']:.3f}\n"
-            f"ρ(rating) = {naive['spearman_rating']:.3f} · Mean {vp_s.mean():.1%} (vs {prior:.1%})",
+            f"Gap = {naive_gap:.3f}\nMAE = {naive_mae:.3f}",
         ),
         (
             ax2,
             cp_s,
-            cp_a,
-            "(b) After: P-Accept v2.7 Oracle P",
-            f"Sol AUC = {oracle['roc_auc']:.3f} · Brier(1s) = {one_shot['brier']:.3f}\n"
-            f"ρ(rating) = {oracle['spearman_rating']:.3f} · r = {r_after:.3f} · Mean {cp_s.mean():.1%}",
+            cp_g,
+            "(b) After: P-Accept Calibrated P",
+            f"Gap = {pa_gap:.3f} (−{gap_drop:.0f}%)\nMAE = {pa_mae:.3f} (−{mae_drop:.0f}%)",
         ),
     ]
 
     for idx, (ax, xv, yv, title, box_txt) in enumerate(panels):
         ax.plot([0, 1], [0, 1], color="#334155", linestyle="--", linewidth=1.2, alpha=0.75, zorder=1, label="Identity (y = x)")
-        ax.scatter(xv[y == 0], yv[y == 0], c=CRIMSON, alpha=0.70, s=34, marker="o", edgecolors="white", linewidths=0.45, zorder=3, label="Reject/Non-Accept")
+        ax.scatter(xv[y == 0], yv[y == 0], c=CRIMSON, alpha=0.68, s=34, marker="o", edgecolors="white", linewidths=0.45, zorder=3, label="Reject")
         ax.scatter(xv[y == 1], yv[y == 1], c=GREEN, alpha=0.86, s=42, marker="^", edgecolors="white", linewidths=0.45, zorder=4, label="Accept")
         ax.set_xlim(-0.02, 1.02)
         ax.set_ylim(-0.02, 1.02)
         ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xlabel("GPT-6.2-Sol P(Accept)")
-        ax.set_ylabel("GPT-6.2-Astra P(Accept)" if idx == 0 else "")
+        ax.set_ylabel("Gemini 4 Neon P(Accept)" if idx == 0 else "")
         ax.set_title(title, pad=7)
         ax.text(
             0.04,
@@ -549,7 +547,7 @@ def plot_fig4_intermodel_alignment() -> None:
             transform=ax.transAxes,
             ha="left",
             va="top",
-            fontsize=7.9,
+            fontsize=8.3,
             fontweight="bold",
             color="#0f172a",
             bbox={"boxstyle": "round,pad=0.28", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1", "linewidth": 0.9, "alpha": 0.92},
