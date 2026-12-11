@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
+from p_accept.protocol import PEER_SOURCE_LABELS, format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2, DirectPairwiseResult
 
 
@@ -113,6 +114,8 @@ def format_report_markdown(
         "",
     ]
     if protocol_audit is not None:
+        sources = format_peer_provenance(protocol_audit.get("provenance_counts") or {})
+        source_note = f" · Peer sources {sources}" if sources else ""
         if protocol_audit.get("compliant", True):
             sim_note = (
                 f" · mean topic similarity `{protocol_audit['mean_topic_similarity']:.3f}`"
@@ -124,7 +127,7 @@ def format_report_markdown(
                     f"> **Protocol Status:** `STANDARD PROTOCOL VERIFIED` · `K={protocol_audit.get('k_refs', rank_res.k_refs)}` "
                     f"`{protocol_audit.get('ref_selection', 'topic_matched')}` peers · `M={protocol_audit.get('permutations', rank_res.n_permutations)}` "
                     f"permutations · vision `{'ON' if protocol_audit.get('vision', True) else 'OFF'}` · "
-                    f"bidirectional A/B+B/A pairwise `{'ON' if protocol_audit.get('bidirectional_pairwise', True) else 'OFF'}`{sim_note}",
+                    f"bidirectional A/B+B/A pairwise `{'ON' if protocol_audit.get('bidirectional_pairwise', True) else 'OFF'}`{sim_note}{source_note}",
                     "",
                 ]
             )
@@ -134,7 +137,7 @@ def format_report_markdown(
             lines.extend(
                 [
                     f"> **[!] NON-STANDARD PROTOCOL OVERRIDE** — User-approved reason: *{reason}*",
-                    f"> Deviations: {devs}",
+                    f"> Deviations: {devs}{source_note}",
                     "",
                 ]
             )
@@ -278,15 +281,16 @@ def format_report_markdown(
                 "",
                 "## Reference Pool & Protocol Receipt",
                 "",
-                "| # | Prior-Year Accepted Peer | Pages | Topic Sim |",
-                "| :---: | :--- | :---: | :---: |",
+                "| # | Prior-Year Accepted Peer | Pages | Topic Sim | Source |",
+                "| :---: | :--- | :---: | :---: | :--- |",
             ]
         )
         for idx_r, ref_info in enumerate(protocol_audit["references"], start=1):
             r_title = str(ref_info.get("title") or ref_info.get("paper_id") or "—").replace("|", "/")
             r_pages = ref_info.get("pages") or "—"
             r_sim = float(ref_info.get("topic_similarity", 0.0))
-            lines.append(f"| {idx_r} | {r_title} | {r_pages} | `{r_sim:.3f}` |")
+            r_source = PEER_SOURCE_LABELS.get(ref_info.get("provenance"), PEER_SOURCE_LABELS["local_pdf"])[0]
+            lines.append(f"| {idx_r} | {r_title} | {r_pages} | `{r_sim:.3f}` | {r_source} |")
 
     lines.extend(
         [

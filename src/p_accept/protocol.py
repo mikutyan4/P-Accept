@@ -8,6 +8,7 @@ user permission via ``--allow-nonstandard-protocol "<reason>"``.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 import hashlib
 from pathlib import Path
@@ -26,6 +27,20 @@ MIN_PEER_PAGES = 4
 MIN_MEAN_TOPIC_SIMILARITY = 0.035
 LOW_PEER_SIM_THRESHOLD = 0.015
 MAX_LOW_SIM_PEERS = 5
+PEER_SOURCE_LABELS = {
+    "official_proceedings": ("Official PDF", "官方录用版"),
+    "arxiv_venue_verified": ("arXiv Verified", "arXiv 录用核验版"),
+    "arxiv_preprint": ("arXiv Preprint", "arXiv 预印本"),
+    "local_pdf": ("Local PDF", "本地 PDF"),
+}
+
+
+def format_peer_provenance(counts: dict[str, int], *, lang: str = "en") -> str:
+    """Format source counts consistently across report renderers."""
+    return " · ".join(
+        f"{labels[lang == 'zh']} {counts[source]}"
+        for source, labels in PEER_SOURCE_LABELS.items() if counts.get(source)
+    )
 
 
 @dataclass
@@ -36,6 +51,8 @@ class ReferencePeerAudit:
     topic_similarity: float
     sha256_short: str
     source_path: str = ""
+    provenance: str = "local_pdf"
+    source_url: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -127,6 +144,7 @@ def audit_reference_pool(
     ref_selection: str = STANDARD_REF_SELECTION,
     min_pages: int = MIN_PEER_PAGES,
     min_mean_similarity: float = MIN_MEAN_TOPIC_SIMILARITY,
+    peer_provenance: dict[str, dict] | None = None,
 ) -> PoolAuditResult:
     """Audit reference peers for self-leakage, duplicates, page validity, and subfield relevance."""
     cand_hash = _paper_content_hash(candidate)
@@ -177,6 +195,8 @@ def audit_reference_pool(
             continue
         filtered_refs.append(r)
         clean_title = (r.title or r.paper_id).strip()
+        source = (peer_provenance or {}).get(Path(r.source_path).name, {}) if r.source_path else {}
+        provenance = source.get("provenance")
         peer_audits.append(
             ReferencePeerAudit(
                 paper_id=r.paper_id,
@@ -185,6 +205,8 @@ def audit_reference_pool(
                 topic_similarity=round(sim, 4),
                 sha256_short=rh_short,
                 source_path=r.source_path,
+                provenance=provenance if isinstance(provenance, str) and provenance in PEER_SOURCE_LABELS else "local_pdf",
+                source_url=source["source_url"] if isinstance(source.get("source_url"), str) else None,
             )
         )
 
@@ -256,6 +278,7 @@ def build_protocol_receipt(
             f"Low same-field peer similarity (mean TF-IDF={pool_audit.mean_topic_similarity:.3f})"
         )
     compliant = len(all_devs) == 0 and not override_reason
+    peers = pool_audit.peer_audits if pool_audit else []
     return {
         "compliant": compliant,
         "status_label": "STANDARD PROTOCOL VERIFIED" if compliant else "NON-STANDARD OVERRIDE",
@@ -276,7 +299,8 @@ def build_protocol_receipt(
         "offline_isolated": True,
         "mean_topic_similarity": pool_audit.mean_topic_similarity if pool_audit else None,
         "min_topic_similarity": pool_audit.min_topic_similarity if pool_audit else None,
-        "references": [p.to_dict() for p in pool_audit.peer_audits] if pool_audit else [],
+        "references": [peer.to_dict() for peer in peers],
+        "provenance_counts": dict(Counter(peer.provenance for peer in peers)),
     }
 
 

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
+from p_accept.protocol import format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2
 
 # Restrained archival print ink palette (pure paper, rich ink, hairline gray, 1 quiet accent)
@@ -518,6 +519,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     ref_section_html = ""
     if audit and audit.get("references"):
         sec_num = "05" if has_pw else "04"
+        sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang_code)
         ref_items = "".join(
             f'<li><span class="ref-n">{i:02d}</span><span>{html.escape(_clean_peer_name(str(r.get("title") or r.get("paper_id") or "")))}</span></li>'
             for i, r in enumerate(audit["references"], start=1)
@@ -530,6 +532,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             <div class="ed-sub">{f"{len(audit['references'])} 篇同领域往年录用论文" if is_zh else f"{len(audit['references'])} same-field accepted papers"}</div>
           </div>
           <div class="ed-right">
+            {f'<p class="ed-sub">{html.escape(sources)}</p>' if sources else ""}
             <ol class="ref-list">{ref_items}</ol>
           </div>
         </section>
@@ -1124,7 +1127,7 @@ def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
         )
 
 
-def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path) -> None:
+def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str = "en") -> None:
     """Pure-Python Matplotlib PdfPages fallback (2-part editorial layout, no Chromium required)."""
     import textwrap
 
@@ -1132,6 +1135,7 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.font_manager import FontProperties, findfont
     from matplotlib.patches import Circle, FancyBboxPatch
 
     vm = _extract_normalized_metrics(payload)
@@ -1191,6 +1195,18 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path) -> None:
             ax.text(6.62, y_cur, f"#{mr:.1f}/{vm['k_refs']+1}", fontsize=9, family="monospace", va="center", color=INK["black"])
             ax.text(7.82, y_cur, f"{int(round(pct*100))}%", fontsize=9, family="monospace", va="center", ha="right", color=INK["muted"])
             y_cur -= 0.48
+
+        audit = payload.get("protocol_audit") or {}
+        sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang)
+        if sources:
+            label = "参考论文来源" if lang == "zh" else "Reference Pool Sources"
+            font = None
+            if lang == "zh":
+                try:
+                    font = FontProperties(fname=findfont("Noto Sans CJK SC", fallback_to_default=False))
+                except ValueError:
+                    pass
+            ax.text(0.68, 1.48, f"{label} · {sources}", fontproperties=font, fontsize=8.5, color=INK["muted"])
 
         ax.plot([0.68, 7.82], [1.15, 1.15], color=INK["rule"], linewidth=0.8)
         ax.text(0.68, 0.90, f"P-Accept Blind Review · Evaluator: {vm['model']}", fontsize=8.5, color=INK["light"])
@@ -1256,7 +1272,12 @@ def render_report_pdf(
         raise RuntimeError("Requested engine='chrome' but no Chrome/Chromium binary was found on PATH.")
     if chrome_bin and engine in ("auto", "chrome"):
         html_str = build_report_html(payload, lang=lang)
-        _render_via_chrome(html_str, out_path, chrome_bin)
-        return "chrome"
-    _render_via_matplotlib(payload, out_path)
+        try:
+            _render_via_chrome(html_str, out_path, chrome_bin)
+        except (OSError, subprocess.SubprocessError):
+            if engine == "chrome":
+                raise
+        else:
+            return "chrome"
+    _render_via_matplotlib(payload, out_path, lang=lang)
     return "matplotlib"

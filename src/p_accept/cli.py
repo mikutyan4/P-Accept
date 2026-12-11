@@ -43,8 +43,11 @@ from p_accept.fetchers import (
 )
 from p_accept.presets import (
     download_preset_peers,
+    is_valid_pdf,
     list_presets,
+    min_pages_for_venue,
     normalize_venue_name,
+    read_peer_provenance,
     search_preset_peers,
 )
 from p_accept.ranking import (
@@ -55,6 +58,7 @@ from p_accept.ranking import (
     run_direct_pairwise_verification,
 )
 from p_accept.protocol import (
+    MIN_PEER_PAGES,
     STANDARD_MIN_K,
     audit_reference_pool,
     build_protocol_receipt,
@@ -379,7 +383,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         eff_topic = (getattr(args, "ref_topic", "") or "").strip()
         if not eff_topic and ref_selection == "topic_matched":
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
-        existing = list(refs_dir.glob("*.pdf")) if refs_dir.exists() else []
+        min_pages = min_pages_for_venue(args.venue)
+        existing = [path for path in refs_dir.glob("*.pdf") if is_valid_pdf(path.read_bytes(), min_pages)]
         if len(existing) < required_k:
             print(
                 f"[0/4] Auto-fetching {required_k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
@@ -396,6 +401,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 seed=args.seed,
             )
 
+    peer_provenance = read_peer_provenance(refs_dir)
     # Load a small buffer when the local folder has >K papers so rejected duplicates/short PDFs don't underfill K
     raw_refs = load_local_pdf_dir(
         refs_dir,
@@ -404,12 +410,15 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
         strategy=ref_selection,
         seed=args.seed,
+        prefer_verified=auto_fetched,
     )
     pool_audit = audit_reference_pool(
         cand,
         raw_refs,
         required_k=required_k,
         ref_selection=ref_selection,
+        min_pages=min_pages_for_venue(args.venue) if auto_fetched else MIN_PEER_PAGES,
+        peer_provenance=peer_provenance,
     )
     # Trim audited pool down to exact target K (preserving top topic-matched order)
     target_k = int(args.k)
@@ -700,6 +709,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         "pipeline": "v2.5" if pairwise_res is not None else ("v2" if use_v2 else "v1"),
         "venue_noise_info": {"noise_ratio_v": noise_v, "n_reviewers": n_rev},
         "protocol_audit": protocol_receipt,
+        "reference_pool": protocol_receipt["references"],
         "calibration": cal_pred,
         "ranking": primary_rank.to_dict(),
         "dossier": primary_dossier.dossier,

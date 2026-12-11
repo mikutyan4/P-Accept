@@ -303,7 +303,7 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
     assert _lookup_venue_full_name("DAC") == "ACM/IEEE Design Automation Conference"
     assert _lookup_venue_full_name("MYCUSTOMCONF") == "MYCUSTOMCONF"
 
-    # 2. Mock OpenAlex /sources (with workshop distractor), /works, and PDF downloads (1-page rejected, 5-page kept)
+    # 2. Mock OpenAlex /sources (with workshop distractor), /works, and PDF downloads (2-page rejected, 8-page kept)
     import pymupdf
 
     def _make_pdf_bytes(n_pages: int) -> bytes:
@@ -316,7 +316,7 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
         return raw
 
     short_pdf = _make_pdf_bytes(2)
-    full_pdf = _make_pdf_bytes(5)
+    full_pdf = _make_pdf_bytes(8)
 
     class _FakeResp:
         def __init__(self, payload: bytes) -> None:
@@ -366,6 +366,7 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
                             },
                             {
                                 "id": "https://openalex.org/W1002",
+                                "title": "Accelerated Memories",
                                 "best_oa_location": {},
                                 "locations": [],
                                 "open_access": {"oa_url": "https://arxiv.org/abs/2501.00001"},
@@ -374,6 +375,10 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
                     }
                 ).encode("utf-8")
             )
+        if url.startswith("https://export.arxiv.org/api/query?"):
+            return _FakeResp(b"""<feed xmlns="http://www.w3.org/2005/Atom">
+                <entry><title>Accelerated Memories</title><id>https://arxiv.org/abs/2501.00001v2</id>
+                <published>2025-01-01T00:00:00Z</published></entry></feed>""")
         if url == "https://example.org/html-paywall":
             return _FakeResp(b"<html><body>Not a PDF</body></html>" * 1000)
         if url == "https://example.org/short_2page.pdf":
@@ -390,7 +395,7 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
     assert len(pdfs) == 2
     assert all(p.exists() and p.read_bytes().startswith(b"%PDF-") for p in pdfs)
     assert "https://arxiv.org/pdf/2501.00001.pdf" in seen_urls
-    # Verify short 2-page PDF was tried and rejected in favor of full 5-page paper1.pdf
+    # Verify short 2-page PDF was tried and rejected in favor of full 8-page paper1.pdf
     assert "https://example.org/short_2page.pdf" in seen_urls
     assert "https://example.org/paper1.pdf" in seen_urls
 

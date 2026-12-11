@@ -27,8 +27,48 @@ _VENUES = {
         "OSDI", "SOSP", "SIGMOD", "CHI", "CCS",
     )
 }
-_VENUES["nips"] = "NeurIPS"
-_ATOM = {"atom": "http://www.w3.org/2005/Atom"}
+_FULL_LENGTH_VENUES = set(_VENUES.values()) - {"DAC"}
+_VENUES.update({"nips": "NeurIPS", "asp-dac": "ASP-DAC", "date": "DATE", "iccad": "ICCAD"})
+_VENUE_NAMES = {
+    "ISCA": "symposium on computer architecture",
+    "ASPLOS": "architectural support for programming languages and operating systems",
+    "MICRO": "symposium on microarchitecture",
+    "HPCA": "high performance computer architecture",
+    "ICLR": "international conference on learning representations",
+    "NeurIPS": "neural information processing systems",
+    "ICML": "international conference on machine learning",
+    "DAC": "design automation conference",
+    "ASP-DAC": "asia and south pacific design automation conference",
+    "DATE": "design automation and test in europe",
+    "ICCAD": "international conference on computer aided design",
+    "CVPR": "computer vision and pattern recognition",
+    "ACL": "annual meeting of the association for computational linguistics",
+    "EMNLP": "empirical methods in natural language processing",
+    "ICCV": "international conference on computer vision",
+    "ECCV": "european conference on computer vision",
+    "COLM": "conference on language modeling",
+    "AAAI": "conference on artificial intelligence",
+    "KDD": "knowledge discovery and data mining",
+    "OSDI": "operating systems design and implementation",
+    "SOSP": "symposium on operating systems principles",
+    "SIGMOD": "international conference on management of data",
+    "CHI": "human factors in computing systems",
+    "CCS": "computer and communications security",
+}
+_STUB = re.compile(
+    r"\b(?:workshops?|extended abstract|short paper|demo paper|poster abstract|tiny paper|[234] pages?)\b"
+)
+_ACCEPTANCE = re.compile(r"\b(?:camera ready|accepted (?:at|to|for|in)|to appear in|main track)\b")
+_NAMED_ACCEPTANCE = re.compile(r"\b(?:accepted (?:at|to|for|in)|to appear in|camera ready (?:for|at)) [a-z]")
+_PEER_SOURCES = {"official_proceedings", "arxiv_venue_verified", "arxiv_preprint"}
+_PEER_SIDECAR = "peer_provenance.json"
+_ATOM = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+_OPENREVIEW_HOSTS = ("openreview.net", "api2.openreview.net")
+_OPENREVIEW_HEADERS = {
+    "Accept": "application/pdf,*/*",
+    "Referer": "https://openreview.net/",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+}
 _FEATURED_TIERS = {"oral", "spotlight"}
 _HTTP_ERRORS = (OSError, ValueError, http.client.HTTPException)
 _HEADERS = {"User-Agent": "P-Accept (academic research tool)"}
@@ -54,6 +94,11 @@ def normalize_venue_name(venue: str) -> str:
     """Return the canonical spelling for known venue acronyms."""
     venue = venue.strip()
     return _VENUES.get(venue.casefold(), venue)
+
+
+def min_pages_for_venue(venue: str) -> int:
+    """Return the minimum page count for a full-length peer."""
+    return 7 if normalize_venue_name(venue) in _FULL_LENGTH_VENUES else 5
 
 
 def resolve_preset(
@@ -148,36 +193,117 @@ def search_preset_peers(
 
 
 def _read_url(url: str, timeout: int) -> bytes:
-    request = urllib.request.Request(url, headers=_HEADERS)
+    headers = _OPENREVIEW_HEADERS if urllib.parse.urlsplit(url).hostname in _OPENREVIEW_HOSTS else _HEADERS
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
 
 
-def resolve_arxiv_pdf_by_title(title: str, *, timeout: int = 12) -> tuple[str | None, str | None]:
-    """Find an arXiv PDF only when its title closely matches the catalog title."""
+def _normalized_words(value: str) -> str:
+    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", value).casefold()))
+
+
+def _short_title_prefix(title: str) -> str:
+    prefix, colon, _ = unicodedata.normalize("NFKC", title).partition(":")
+    prefix = prefix.strip()
+    if colon and len(prefix) <= 28 and len(prefix.split()) <= 3:
+        return _normalized_words(prefix)
+    return ""
+
+
+def _entry_year(date: str) -> int | None:
+    return int(date[:4]) if re.match(r"^\d{4}-\d{2}-\d{2}", date) else None
+
+
+def _mentions_venue(text: str, venue: str) -> bool:
+    names = [venue, _VENUE_NAMES.get(venue, "")]
+    if venue == "NeurIPS":
+        names.append("NIPS")
+    return any(f" {_normalized_words(name)} " in f" {text} " for name in names if name)
+
+
+def _arxiv_venue_confirmation(comment: str, journal_ref: str, venue: str) -> bool | None:
+    """Return venue evidence, or None when the metadata identifies a stub."""
+    # Check clauses independently so a workshop version can coexist with explicit
+    # main-track acceptance of a later version. Keep commas within a clause.
+    clauses = [
+        _normalized_words(clause)
+        for clause in re.split(r"[;.!\n]+|,\s*(?=accepted |to appear )", f"{comment};{journal_ref}", flags=re.I)
+    ]
+    stub = any(_STUB.search(clause) for clause in clauses)
+    conflicting_venue = any(
+        _mentions_venue(clause, other)
+        for clause in clauses for other in _VENUES.values()
+        if other != venue and not _mentions_venue(clause, venue)
+    )
+    confirmed = False
+    for clause in clauses:
+        if _STUB.search(clause):
+            continue
+        target = _mentions_venue(clause, venue)
+        acceptance = _ACCEPTANCE.search(clause)
+        if target and (not stub or acceptance):
+            return True
+        if acceptance and not conflicting_venue and (not venue or not _NAMED_ACCEPTANCE.search(clause)):
+            confirmed = True
+    return None if stub else confirmed
+
+
+def resolve_arxiv_pdf_by_title(
+    title: str, *, venue: str = "", ref_year: int | None = None, timeout: int = 12
+) -> dict | None:
+    """Resolve an accepted catalog title to a guarded latest-version arXiv PDF."""
     tokens = title_tokens(title)
     if not tokens:
-        return None, None
+        return None
+    prefix = _short_title_prefix(title)
+    venue = normalize_venue_name(venue)
     phrase = " ".join(re.findall(r"[^\W_]+", title))
     query = urllib.parse.urlencode({"search_query": f'ti:"{phrase}"', "max_results": 5})
     try:
         root = ET.fromstring(_read_url(f"https://export.arxiv.org/api/query?{query}", timeout))
     except _HTTP_ERRORS + (ET.ParseError,):
-        return None, None
+        return None
 
-    best_score = 0.0
-    result = (None, None)
+    candidates = []
     for entry in root.findall("atom:entry", _ATOM):
-        score = title_jaccard(tokens, title_tokens(entry.findtext("atom:title", "", _ATOM)))
-        arxiv_id = entry.findtext("atom:id", "", _ATOM).strip().partition("/abs/")[2]
-        if arxiv_id and score >= 0.85 and score > best_score:
-            result = (arxiv_id, _arxiv_pdf_url(arxiv_id))
-            best_score = score
-    return result
+        candidate = entry.findtext("atom:title", "", _ATOM)
+        score = title_jaccard(tokens, title_tokens(candidate))
+        if score < 0.90 or (prefix and _short_title_prefix(candidate) != prefix):
+            continue
+        source = _arxiv_entry_source(entry, venue, ref_year)
+        if source:
+            updated = entry.findtext("atom:updated", "", _ATOM).strip()
+            candidates.append(((source["venue_confirmed"], score, updated), source))
+    return max(candidates, key=lambda item: item[0])[1] if candidates else None
 
 
-def _arxiv_pdf_url(arxiv_id: str) -> str:
-    return f"https://arxiv.org/pdf/{arxiv_id.removesuffix('.pdf')}.pdf"
+def _arxiv_entry_source(entry: ET.Element, venue: str, ref_year: int | None) -> dict | None:
+    published = _entry_year(entry.findtext("atom:published", "", _ATOM).strip())
+    updated = _entry_year(entry.findtext("atom:updated", "", _ATOM).strip())
+    if ref_year is not None and not any(
+        year is not None and ref_year - 2 <= year <= ref_year + 1 for year in (published, updated)
+    ):
+        return None
+    comment = entry.findtext("arxiv:comment", "", _ATOM).strip()
+    journal_ref = entry.findtext("arxiv:journal_ref", "", _ATOM).strip()
+    confirmed = _arxiv_venue_confirmation(comment, journal_ref, venue)
+    if confirmed is None:
+        return None
+    identifier = entry.findtext("atom:id", "", _ATOM).strip().partition("/abs/")[2]
+    match = re.fullmatch(r"(\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(v\d+)?", identifier)
+    if not match:
+        return None
+    base_id, version = match.groups()
+    return {
+        "arxiv_id": base_id,
+        "pdf_url": f"https://arxiv.org/pdf/{base_id}.pdf",
+        "provenance": "arxiv_venue_verified" if confirmed else "arxiv_preprint",
+        "venue_confirmed": confirmed,
+        "arxiv_version": version,
+        "comment": comment,
+        "published_year": published,
+    }
 
 
 def _normalize_doi(doi: str) -> str:
@@ -221,33 +347,68 @@ def paper_identity_keys(paper: dict) -> set[tuple[str, str]]:
     return keys
 
 
-def is_valid_pdf(data: bytes) -> bool:
-    """Check the PDF signature and confirm the full paper has at least four pages."""
+def _pdf_page_count(data: bytes) -> int:
     if not data.startswith(b"%PDF-"):
-        return False
+        return 0
     try:
         with pymupdf.open(stream=data, filetype="pdf") as document:
-            return not document.is_repaired and len(document) >= 4
+            return len(document) if not document.is_repaired else 0
     except (RuntimeError, ValueError):
-        return False
+        return 0
 
 
-def _pdf_candidates(paper: dict, timeout: int):
-    arxiv_id = paper.get("arxiv_id")
-    direct = paper.get("pdf_url")
-    if arxiv_id:
-        yield _arxiv_pdf_url(arxiv_id), arxiv_id
-    if direct:
-        yield direct, None
-    host = urllib.parse.urlsplit(direct).hostname if direct else None
-    if not direct or host == "openreview.net" or (host and host.endswith(".openreview.net")):
-        resolved_id, url = resolve_arxiv_pdf_by_title(paper.get("title") or "", timeout=min(timeout, 12))
-        if url:
-            yield url, resolved_id
-        if not direct and paper.get("doi"):
-            url = _openalex_pdf_by_doi(paper["doi"], timeout)
-            if url:
-                yield url, None
+def is_valid_pdf(data: bytes, min_pages: int = 4) -> bool:
+    """Check the PDF signature, integrity and page count."""
+    return _pdf_page_count(data) >= min_pages
+
+
+def read_peer_provenance(directory: Path) -> dict[str, dict]:
+    """Read source metadata keyed by PDF filename."""
+    try:
+        data = json.loads((directory / _PEER_SIDECAR).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {name: info for name, info in data.items() if isinstance(info, dict)} if isinstance(data, dict) else {}
+
+
+def write_peer_provenance(directory: Path, provenance: dict[str, dict]) -> None:
+    """Atomically replace the provenance sidecar."""
+    _cache_pdf(
+        directory / _PEER_SIDECAR,
+        (json.dumps(provenance, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+    )
+
+
+def _official_pdf_urls(direct: str, oid: str | None = None) -> list[str]:
+    parsed = urllib.parse.urlsplit(direct)
+    openreview = (parsed.hostname or "").removeprefix("www.") in _OPENREVIEW_HOSTS
+    if openreview and not oid:
+        oid = (urllib.parse.parse_qs(parsed.query).get("id") or [None])[0]
+    urls = []
+    if oid:
+        query = urllib.parse.urlencode({"id": oid})
+        urls.extend(f"https://{host}/pdf?{query}" for host in _OPENREVIEW_HOSTS)
+    if direct and not (openreview and oid) and not _is_arxiv_url(direct):
+        urls.append(direct)
+    return urls
+
+
+def _pdf_candidates(paper: dict, venue: str, year: int, timeout: int):
+    for url in _official_pdf_urls(paper.get("pdf_url") or "", paper.get("openreview_id")):
+        yield {"source_url": url, "provenance": "official_proceedings"}
+    if paper.get("doi"):
+        url = _openalex_pdf_by_doi(paper["doi"], timeout)
+        if url and not _is_arxiv_url(url):
+            yield {"source_url": url, "provenance": "official_proceedings"}
+
+    resolved = resolve_arxiv_pdf_by_title(paper.get("title") or "", venue=venue, ref_year=year, timeout=min(timeout, 12))
+    if resolved:
+        yield {**resolved, "source_url": resolved["pdf_url"]}
+
+
+def _is_arxiv_url(url: str) -> bool:
+    host = urllib.parse.urlsplit(url).hostname or ""
+    return host == "arxiv.org" or host.endswith(".arxiv.org")
 
 
 def _cache_path(paper: dict, cache_dir: Path) -> Path:
@@ -280,45 +441,93 @@ def download_preset_peers(
     max_attempts: int = 40,
     timeout: int = 25,
 ) -> dict:
-    """Collect up to k unique, verified peer PDFs in descending similarity order."""
+    """Collect up to k unique full-length peers, preferring confirmed sources."""
     if cache_dir is None:
         cache_dir = Path.home() / ".cache" / "p-accept" / "peers" / f"{preset_entry['slug']}_{preset_entry['year']}"
-    paths: list[Path] = []
-    records: list[dict] = []
-    seen: set[tuple[str, str]] = set()
     cache_dir.mkdir(parents=True, exist_ok=True)
+    provenance = read_peer_provenance(cache_dir)
+    venue, year = preset_entry["venue"], int(preset_entry["year"])
+    min_pages = min_pages_for_venue(venue)
+    confirmed = []
+    preprints = []
+    seen_confirmed = set()
+    confirmed_paths = set()
+    seen_preprints = set()
+    preprint_paths = set()
     ranked = sorted(matches, key=lambda paper: paper.get("similarity", 0), reverse=True)
     for paper in ranked[:max(0, max_attempts)]:
-        if len(paths) >= k:
+        if len(confirmed) >= k:
             break
         dest = _cache_path(paper, cache_dir)
-        if dest in paths or paper_identity_keys(paper) & seen:
+        if dest in confirmed_paths or paper_identity_keys(paper) & seen_confirmed:
             continue
-        record = {**paper}
-        try:
-            cached = is_valid_pdf(dest.read_bytes())
-        except FileNotFoundError:
-            cached = False
-        if not cached:
+        metadata = {
+            "paper_id": paper.get("id"), "title": paper.get("title"),
+            "venue": venue, "year": year, "tier": paper.get("tier"),
+            "similarity": paper.get("similarity", 0),
+        }
+        cached = provenance.get(dest.name, {})
+        data = None
+        pages = 0
+        identity = ("paper_id", "title", "venue", "year")
+        if (
+            str(cached.get("provenance")) in _PEER_SOURCES and isinstance(cached.get("source_url"), str)
+            and cached["source_url"]
+            and all(cached.get(key) == metadata[key] for key in identity)
+        ):
+            try:
+                pages = _pdf_page_count(dest.read_bytes())
+            except OSError:
+                pass
+        if pages >= min_pages:
+            source = cached
+        else:
             tried = set()
-            for url, arxiv_id in _pdf_candidates(paper, timeout):
-                source = {**paper, "download_url": url}
-                if arxiv_id:
-                    source["arxiv_id"] = arxiv_id
-                if url in tried or paper_identity_keys(source) & seen:
+            for source in _pdf_candidates(paper, venue, year, timeout):
+                url = source["source_url"]
+                if url in tried or paper_identity_keys({"download_url": url}) & seen_confirmed:
                     continue
                 tried.add(url)
                 try:
                     data = _read_url(url, timeout)
                 except _HTTP_ERRORS:
                     continue
-                if is_valid_pdf(data):
-                    _cache_pdf(dest, data)
-                    record = source
+                pages = _pdf_page_count(data)
+                if pages >= min_pages:
                     break
             else:
                 continue
+
+        metadata.update(
+            provenance=source["provenance"], source_url=source["source_url"],
+            arxiv_version=source.get("arxiv_version"), pages=pages,
+        )
+        record = {**paper, **metadata, "download_url": metadata["source_url"]}
+        if source.get("arxiv_id"):
+            record["arxiv_id"] = source["arxiv_id"]
+        keys = paper_identity_keys(record)
+        if keys & seen_confirmed:
+            continue
+        if metadata["provenance"] == "arxiv_preprint":
+            if len(preprints) < k and dest not in preprint_paths and not keys & seen_preprints:
+                preprints.append((dest, data, metadata, record))
+                seen_preprints.update(keys)
+                preprint_paths.add(dest)
+        else:
+            confirmed.append((dest, data, metadata, record))
+            seen_confirmed.update(keys)
+            confirmed_paths.add(dest)
+
+    backfill = [
+        peer for peer in preprints
+        if peer[0] not in confirmed_paths and not paper_identity_keys(peer[3]) & seen_confirmed
+    ]
+    paths, records = [], []
+    for dest, data, metadata, record in (confirmed + backfill)[:k]:
+        if data is not None:
+            _cache_pdf(dest, data)
+        provenance[dest.name] = metadata
         paths.append(dest)
         records.append(record)
-        seen.update(paper_identity_keys(record))
+    write_peer_provenance(cache_dir, provenance)
     return {"preset": preset_entry, "pdf_paths": paths, "fetched_records": records, "suggestions": matches[:15]}

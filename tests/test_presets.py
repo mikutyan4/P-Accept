@@ -4,6 +4,7 @@ import json
 import urllib.error
 import urllib.request
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import pymupdf
 import pytest
@@ -49,10 +50,16 @@ def make_pdf(pages):
 
 
 def atom(*entries):
-    return ('<feed xmlns="http://www.w3.org/2005/Atom">' + "".join(
-        f"<entry><id>https://arxiv.org/abs/{identifier}</id><title>{title}</title></entry>"
-        for identifier, title in entries
-    ) + "</feed>").encode()
+    xml = ['<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">']
+    for identifier, title, *metadata in entries:
+        published, updated, comment, journal = metadata or ("2025", "2025", "", "")
+        xml.append(
+            f"<entry><id>https://arxiv.org/abs/{identifier}</id><title>{escape(title)}</title>"
+            f"<published>{published}-01-01T00:00:00Z</published><updated>{updated}-02-01T00:00:00Z</updated>"
+            f"<arxiv:comment>{escape(comment)}</arxiv:comment><arxiv:journal_ref>{escape(journal)}</arxiv:journal_ref>"
+            "</entry>"
+        )
+    return ("".join(xml) + "</feed>").encode()
 
 
 def test_bundled_manifest(monkeypatch, tmp_path):
@@ -124,7 +131,7 @@ def test_arxiv_title_lookup_rejects_weak_matches(monkeypatch):
         assert "max_results=5" in req.full_url
         return io.BytesIO(atom(("2501.00001", "Unrelated optical astronomy")))
     monkeypatch.setattr(urllib.request, "urlopen", request)
-    assert presets.resolve_arxiv_pdf_by_title("Sparse Graph Neural Networks") == (None, None)
+    assert presets.resolve_arxiv_pdf_by_title("Sparse Graph Neural Networks") is None
 
 
 def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatch):
@@ -133,7 +140,8 @@ def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatc
     short = "https://example.org/short.pdf"
     corrupt = "https://example.org/corrupt.pdf"
     review = "https://openreview.net/pdf?id=abc"
-    arxiv = "https://arxiv.org/pdf/2501.12345v2.pdf"
+    api2 = "https://api2.openreview.net/pdf?id=abc"
+    arxiv = "https://arxiv.org/pdf/2501.12345.pdf"
     oa = "https://publisher.example/paper.pdf"
     entry = write([])
     matches = [
@@ -148,12 +156,18 @@ def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatc
     def request(req, timeout):
         url = req.full_url
         seen.append(url)
+        if url in {review, api2}:
+            assert req.get_header("Accept") == "application/pdf,*/*"
+            assert req.get_header("Referer") == "https://openreview.net/"
+            assert req.get_header("User-agent").startswith("Mozilla/5.0")
+        if url == api2:
+            return io.BytesIO(b"<html>Forbidden</html>")
         if url == review:
             raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
         if url.startswith("https://export.arxiv.org/"):
             entries = [("2501.00000", "Unrelated title")]
             if "Sparse" in url:
-                entries.append(("2501.12345v2", "Graph Diffusion with Sparse Attention"))
+                entries.append(("2501.12345v2", "Graph Diffusion with Sparse Attention", "2025", "2025", "Accepted at NeurIPS", ""))
             return io.BytesIO(atom(*entries))
         if url == short:
             return io.BytesIO(make_pdf(3))
@@ -162,7 +176,7 @@ def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatc
         if url.startswith("https://api.openalex.org/works/https://doi.org/10.1000/"):
             return io.BytesIO(json.dumps({"best_oa_location": {"pdf_url": oa}}).encode())
         assert url in {direct, arxiv, oa}
-        return io.BytesIO(make_pdf(4))
+        return io.BytesIO(make_pdf(8))
 
     monkeypatch.setattr(urllib.request, "urlopen", request)
     cache = tmp_path / "pdfs"
@@ -171,9 +185,18 @@ def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatc
     assert [p.name for p in result["pdf_paths"]] == ["blocked.pdf", "good.pdf", "doi.pdf"]
     assert [p["id"] for p in result["fetched_records"]] == ["blocked", "good", "doi"]
     assert result["suggestions"] == matches
-    assert seen[:3] == [short, corrupt, review]
+    review_index = seen.index(review)
+    assert seen[review_index:review_index + 2] == [review, api2]
+    assert seen[review_index + 2].startswith("https://export.arxiv.org/")
     assert arxiv in seen
-    assert sorted(cache.iterdir()) == sorted(result["pdf_paths"])
+    sidecar = cache / "peer_provenance.json"
+    assert sorted(cache.iterdir()) == sorted([*result["pdf_paths"], sidecar])
+    assert json.loads(sidecar.read_text())["blocked.pdf"] == {
+        "paper_id": "blocked", "title": "Graph Diffusion with Sparse Attention",
+        "venue": "NeurIPS", "year": 2025, "tier": None, "similarity": .90,
+        "provenance": "arxiv_venue_verified", "source_url": arxiv,
+        "arxiv_version": "v2", "pages": 8,
+    }
 
     def offline(*args, **kwargs):
         pytest.fail("cached matches should not make network requests")
@@ -181,6 +204,9 @@ def test_download_verification_fallbacks_and_cache(tmp_path, catalog, monkeypatc
     cached_matches = [p for p in matches if p["id"] not in {"short", "corrupt"}]
     reused = presets.download_preset_peers(entry, cached_matches, k=3, cache_dir=cache)
     assert reused["pdf_paths"] == result["pdf_paths"]
+    assert [(r["provenance"], r["source_url"]) for r in reused["fetched_records"]] == [
+        (r["provenance"], r["source_url"]) for r in result["fetched_records"]
+    ]
 
 
 def test_preset_suggestions_and_complete_download_are_local_first(tmp_path, catalog, monkeypatch):
@@ -190,7 +216,7 @@ def test_preset_suggestions_and_complete_download_are_local_first(tmp_path, cata
 
     def request(req, timeout):
         assert req.full_url == url
-        return io.BytesIO(make_pdf(4))
+        return io.BytesIO(make_pdf(8))
     monkeypatch.setattr(urllib.request, "urlopen", request)
     suggestions = suggest_same_field_papers("nips", 2025, candidate_text="graph clustering")
     assert suggestions == [{
@@ -215,12 +241,14 @@ def test_preset_download_tops_up_from_fallbacks_without_duplicates(tmp_path, cat
             ]
             return io.BytesIO(json.dumps({"results": works}).encode())
         if "export.arxiv.org" in url:
+            if "max_results=5" in url:
+                return io.BytesIO(atom(("2501.00001", "Graph clustering")))
             return io.BytesIO(atom(("2501.00002", "Tree clustering"), ("2501.00003", "Forest clustering")))
         assert url in {
             "https://arxiv.org/pdf/2501.00001.pdf", "https://example.org/tree.pdf",
             "https://arxiv.org/pdf/2501.00003.pdf",
         }
-        return io.BytesIO(make_pdf(4))
+        return io.BytesIO(make_pdf(8))
     monkeypatch.setattr(urllib.request, "urlopen", request)
     paths = fetch_open_access_peers("nips", 2025, tmp_path, k=3)
     assert [p.name for p in paths] == ["graph.pdf", "NeurIPS_2025_W2.pdf", "NeurIPS_2025_2501.00003.pdf"]
@@ -238,7 +266,7 @@ def test_cli_presets_and_search_json(tmp_path, catalog, capsys, monkeypatch):
 
     def request(req, timeout):
         assert req.full_url == url
-        return io.BytesIO(make_pdf(4))
+        return io.BytesIO(make_pdf(8))
     monkeypatch.setattr(urllib.request, "urlopen", request)
     candidate = tmp_path / "draft.md"
     candidate.write_text("# Graph Neural Networks\n\nSparse graphs for classification.", encoding="utf-8")
@@ -276,3 +304,85 @@ def test_cli_search_extracts_pdf_title_and_abstract(tmp_path, catalog, capsys):
     output = json.loads(capsys.readouterr().out)
     assert [paper["id"] for paper in output["matches"]] == ["related", "unrelated"]
     assert output["matches"][0]["similarity"] > output["matches"][1]["similarity"]
+
+
+@pytest.mark.parametrize(("prefix", "published", "updated", "comment", "journal"), [
+    ("Conservation", "2026", "2026", "Accepted at ISCA", ""),
+    ("ConServe", "2019", "2020", "Accepted at ISCA", ""),
+    ("ConServe", "2026", "2026", "Accepted at the ISCA workshop, 4 pages", ""),
+    ("ConServe", "2026", "2026", "Camera-ready", "Extended abstract, 4 pages"),
+    ("ConServe", "2026", "2026", "4 pages", ""),
+])
+def test_arxiv_rejects_collision_stale_entry_and_stubs(monkeypatch, prefix, published, updated, comment, journal):
+    suffix = "Scheduling Computation Across Multiple Distributed Servers With Predictable Memory Latency Using Adaptive Allocation And Dynamic Workload Batching At Scale"
+    target = f"ConServe: {suffix}"
+    candidate = f"{prefix}: {suffix}"
+    assert presets.title_jaccard(presets.title_tokens(target), presets.title_tokens(candidate)) >= .90
+    monkeypatch.setattr(presets, "_read_url", lambda *_: atom(
+        ("2601.00001v2", candidate, published, updated, comment, journal)
+    ))
+    assert presets.resolve_arxiv_pdf_by_title(target, venue="ISCA", ref_year=2026) is None
+
+
+def test_arxiv_prefers_venue_then_title_then_recency_and_uses_latest_pdf(monkeypatch):
+    title = "ConServe: Scheduling Computation Across Multiple Distributed Servers With Predictable Memory Latency"
+    monkeypatch.setattr(presets, "_read_url", lambda *_: atom(
+        ("2601.00001v1", title, "2026", "2027", "Accepted at ASPLOS", ""),
+        ("2601.00002v3", title + " Efficiently", "2026", "2027", "Accepted at ISCA", ""),
+        ("2601.00003v4", title, "2026", "2026", "Accepted at ISCA", ""),
+        ("2601.00004v2", title, "2019", "2027", "Previously a workshop paper; accepted at ISCA", ""),
+    ))
+    assert presets.resolve_arxiv_pdf_by_title(title, venue="isca", ref_year=2026) == {
+        "arxiv_id": "2601.00004", "pdf_url": "https://arxiv.org/pdf/2601.00004.pdf",
+        "provenance": "arxiv_venue_verified", "venue_confirmed": True, "arxiv_version": "v2",
+        "comment": "Previously a workshop paper; accepted at ISCA", "published_year": 2019,
+    }
+
+
+@pytest.mark.parametrize(("venue", "expected"), [("ISCA", ["full.pdf"]), ("ICLR", ["full.pdf"]),
+                                                  ("DAC", ["short.pdf", "full.pdf"])])
+def test_preset_page_minimum(tmp_path, monkeypatch, venue, expected):
+    monkeypatch.setattr(presets, "_read_url", lambda url, _: make_pdf(5 if "short" in url else 8))
+    peers = [
+        {"id": "short", "title": "Short source", "pdf_url": "https://publisher.example/short.pdf"},
+        {"id": "full", "title": "Full source", "pdf_url": "https://publisher.example/full.pdf"},
+    ]
+    result = presets.download_preset_peers({"venue": venue, "year": 2026}, peers, k=2, cache_dir=tmp_path)
+    assert [path.name for path in result["pdf_paths"]] == expected
+
+
+def test_openreview_id_tries_official_endpoints_even_with_arxiv_id(tmp_path, monkeypatch):
+    seen = []
+
+    def request(req, timeout):
+        seen.append(req.full_url)
+        return io.BytesIO(make_pdf(8) if "api2.openreview.net" in req.full_url else b"<html>blocked</html>")
+
+    monkeypatch.setattr(urllib.request, "urlopen", request)
+    result = presets.download_preset_peers({"venue": "ICLR", "year": 2026}, [
+        {"id": "peer", "title": "A paper", "openreview_id": "peer", "arxiv_id": "2601.00001v1"},
+    ], k=1, cache_dir=tmp_path)
+    assert seen == ["https://openreview.net/pdf?id=peer", "https://api2.openreview.net/pdf?id=peer"]
+    assert result["fetched_records"][0]["provenance"] == "official_proceedings"
+
+
+def test_verified_arxiv_outranks_preprint(tmp_path, monkeypatch):
+    def request(url, timeout):
+        if url.startswith("https://export.arxiv.org/"):
+            if "Higher" in url:
+                return atom(("2601.00001v1", "Higher Match", "2026", "2026", "", ""))
+            return atom(("2601.00002v2", "Lower Match", "2026", "2026", "", "ISCA 2026 Proceedings"))
+        return make_pdf(8)
+
+    monkeypatch.setattr(presets, "_read_url", request)
+    matches = [
+        {"id": "lower", "title": "Lower Match", "similarity": .80},
+        {"id": "higher", "title": "Higher Match", "similarity": .95},
+    ]
+    preset = {"venue": "ISCA", "year": 2026}
+    result = presets.download_preset_peers(preset, matches, k=1, cache_dir=tmp_path)
+    assert [path.name for path in result["pdf_paths"]] == ["lower.pdf"]
+    assert not (tmp_path / "higher.pdf").exists()
+    result = presets.download_preset_peers(preset, matches, k=2, cache_dir=tmp_path)
+    assert [path.name for path in result["pdf_paths"]] == ["lower.pdf", "higher.pdf"]
+    assert [r["provenance"] for r in result["fetched_records"]] == ["arxiv_venue_verified", "arxiv_preprint"]

@@ -184,3 +184,83 @@ def test_pdf_report_renderer_chrome_and_matplotlib_and_override_banner(tmp_path)
     rc_zh = main(["render-pdf", str(in_json), "--lang", "zh", "--out", str(out_pdf_zh)])
     assert rc_zh == 0
     assert out_pdf_zh.exists() and out_pdf_zh.read_bytes().startswith(b"%PDF-")
+
+
+
+def test_peer_sidecar_flows_to_receipt_markdown_and_bilingual_html(tmp_path, monkeypatch):
+    from p_accept.fetchers import load_local_pdf_dir
+    from p_accept.presets import download_preset_peers, read_peer_provenance
+    from p_accept.report import format_report_markdown
+
+    sources = {
+        "official.pdf": ("Official PDF", "官方录用版", "official_proceedings"),
+        "verified.pdf": ("arXiv Verified", "arXiv 录用核验版", "arxiv_venue_verified"),
+        "preprint.pdf": ("arXiv Preprint", "arXiv 预印本", "arxiv_preprint"),
+        "local.pdf": ("Local PDF", "本地 PDF", "local_pdf"),
+    }
+    page_texts = {
+        "official": "Dynamic branch prediction design and hardware pipeline optimization",
+        "verified": "Memory scheduling queues and crossbar synchronization",
+        "preprint": "Microarchitectural power analysis using simulation traces",
+        "local": "Cache coherence directory compression and interconnect routing",
+    }
+    for peer, text in page_texts.items():
+        _make_pdf(tmp_path / f"{peer}.pdf", text, n_pages=8)
+
+    from p_accept import presets
+
+    def request(url, timeout):
+        if url.endswith("official.pdf"):
+            return (tmp_path / "official.pdf").read_bytes()
+        peer = "verified" if url.endswith("2601.00001.pdf") else "preprint"
+        return (tmp_path / f"{peer}.pdf").read_bytes()
+
+    def resolve(title, **kwargs):
+        verified = title == "Verified"
+        return {
+            "pdf_url": f"https://arxiv.org/pdf/2601.0000{1 if verified else 2}.pdf",
+            "provenance": "arxiv_venue_verified" if verified else "arxiv_preprint",
+            "arxiv_version": "v2",
+        }
+
+    monkeypatch.setattr(presets, "_read_url", request)
+    monkeypatch.setattr(presets, "resolve_arxiv_pdf_by_title", resolve)
+    download_preset_peers({"venue": "ISCA", "year": 2026}, [
+        {"id": "official", "title": "Official", "pdf_url": "https://publisher.example/official.pdf"},
+        {"id": "verified", "title": "Verified"},
+        {"id": "preprint", "title": "Preprint"},
+    ], k=3, cache_dir=tmp_path)
+    refs = load_local_pdf_dir(tmp_path, venue="ISCA")
+    pool = audit_reference_pool(
+        RawPaper("draft", "Draft", "A study of parallel data structures"),
+        refs, required_k=4, peer_provenance=read_peer_provenance(tmp_path),
+    )
+    receipt = build_protocol_receipt(
+        deviations=[], override_reason="Four peers for the report test", k_refs=4,
+        permutations=3, pipeline="v2", ref_selection="topic_matched", ref_source="local:refs",
+        ref_year=2026, vision=True, independent_dims=True, pairwise=False,
+        bidirectional_pairwise=False, noise_scaling=True, blinding_audit_passed=True, pool_audit=pool,
+    )
+    assert receipt["provenance_counts"] == {source: 1 for _, _, source in sources.values()}
+    for peer in receipt["references"]:
+        filename = Path(peer["source_path"]).name
+        assert peer["provenance"] == sources[filename][2]
+        if filename == "local.pdf":
+            assert peer["source_url"] is None
+        else:
+            assert peer["source_url"] == read_peer_provenance(tmp_path)[filename]["source_url"]
+
+    payload = json.loads(Path("examples/example_report_ICLR2025_Oral.json").read_text(encoding="utf-8"))
+    payload["protocol_audit"] = receipt
+    markdown = format_report_markdown(
+        "Draft", "ISCA", SimpleNamespace(**payload["ranking"]), payload["calibration"],
+        payload["dossier"], protocol_audit=receipt,
+    )
+    english = build_report_html(payload, lang="en")
+    chinese = build_report_html(payload, lang="zh")
+    assert "| Source |" in markdown
+    for en, zh, _ in sources.values():
+        assert f"| {en} |" in markdown
+        assert f"{en} 1" in markdown
+        assert f"{en} 1" in english
+        assert f"{zh} 1" in chinese
