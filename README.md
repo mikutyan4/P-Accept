@@ -31,7 +31,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 
 ![How P-Accept Works](figures/workflow_overview.png)
 
-- **Automatic Same-Field Reference Gathering:** Just pass your target venue and year—P-Accept automatically extracts your draft's subfield keywords, fetches ~10 **same-field** open-access accepted papers from the previous year via **OpenAlex** + **arXiv** (filtering out unrelated tracks and workshops to avoid apples-to-pears comparisons), and *then* locks into strict offline mode. If fewer than enough open-access same-field PDFs exist online (e.g., paywalled IEEE/ACM venues), P-Accept **prints the closest matching prior-year paper titles & DOI links and asks you to download them** into `--refs-dir` rather than silently substituting off-topic papers.
+- **Built-In Preset Conference Catalog (Preset-First Same-Field Fetching):** Ships a compact, metadata-only catalog of **33 top conferences / 52,739 verified accepted main-track papers** (`data/presets/`: `ICLR`, `NeurIPS`, `ICML`, `COLM`, `AAAI`, `CVPR`, `ICCV`, `ECCV`, `ACL`, `EMNLP`, `KDD`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`). Just pass your target venue and year—P-Accept **searches the preset catalog locally first** via TF-IDF (excluding self-matches and balancing Poster/Spotlight/Oral tiers), downloads the top-10 verified open-access PDFs directly (with exact-title arXiv resolution for ACM/IEEE & OpenReview papers, falling back to OpenAlex only for custom venues), and *then* locks into strict offline mode. If fewer than 10 public PDFs exist for a paywalled venue, P-Accept prints the exact closest preset paper titles & DOIs for `--refs-dir` rather than substituting off-topic papers.
 - **Zero-Leak Blinding & Cohort Equalization:** Cryptographically shuffles candidate and peers into identical opaque slots (`Paper_01..Paper_N`, `doc_01..doc_N/page_m*.jpg`) and automatically equalizes text length & visual page-montage counts to match the target venue's format (so a 13-page draft never gets 2× more text than 6-page DAC/ASP-DAC peers).
 - **Independent Aspects, Bidirectional Duels & Fast Caching:** Ranks all 6 aspects (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`, `overall`) via **KV-cached Read-Then-Fork independent calls** (preventing LLM cross-aspect "balancing" without 6× prefill cost), runs parallel **bidirectional `A/B + B/A` swapped Advocate vs. Skeptic duels** (exact zero position bias), and caches unchanged peer dossiers by SHA-256 content hash (`~/.cache/p-accept/eval_cache.jsonl`) for ~60–90s re-runs after draft edits.
 - **Strict Anti-Shortcut Protocol Lock:** Enforces the full Standard Protocol in code (`K >= 10` unique valid same-field peers, `M >= 3` permutations, vision ON, independent aspect forks ON, bidirectional `A/B + B/A` pairwise ON)—refusing silent degradation by AI agents without explicit user permission (`--allow-nonstandard-protocol`) and stamping a tamper-visible **Protocol Compliance Receipt** onto Page 1 of every report.
@@ -87,7 +87,11 @@ p-accept install-skill --agent all
 # Interactive step-by-step wizard (no flags to remember)
 p-accept wizard
 
-# Or 1-command automatic CLI (auto-fetches 10 same-field prior-year accepted peers, runs offline, and outputs .pdf + .md + .json!):
+# Browse all 33 bundled preset conferences (52,739 verified accepted papers) or preview same-field peers first:
+p-accept presets
+p-accept search-peers --candidate ./my_draft.pdf --venue ICLR --year 2027 --top 15
+
+# Or 1-command automatic CLI (searches presets first -> fetches 10 same-field prior-year peers -> runs offline -> outputs .pdf + .md + .json!):
 p-accept evaluate --candidate ./my_draft.pdf --venue ICLR --year 2027 --out ./p_accept_report.pdf
 
 # Any other venue or custom conference (supply historical acceptance rate pi_v):

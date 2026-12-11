@@ -313,9 +313,6 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
             pg.insert_text((72, 72), f"Synthetic peer paper page {idx + 1} " + ("body text " * 250))
         raw = doc.tobytes()
         doc.close()
-        # Pad PDF comment safely to exceed 20KB size guard while keeping valid PDF structure
-        if len(raw) < 22_000:
-            raw += b"\n%" + (b"x" * (22_500 - len(raw))) + b"\n"
         return raw
 
     short_pdf = _make_pdf_bytes(2)
@@ -387,6 +384,7 @@ def test_auto_fetch_venue_references_mocked_and_cli_defaults(tmp_path, monkeypat
 
     monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
 
+    monkeypatch.setenv("P_ACCEPT_PRESETS_DIR", str(tmp_path / "no_presets"))
     out_dir = tmp_path / "refs_isca_2025"
     pdfs = fetch_venue_references("ISCA", 2025, out_dir, count=2, seed=7)
     assert len(pdfs) == 2

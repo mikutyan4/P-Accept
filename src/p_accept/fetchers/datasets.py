@@ -16,6 +16,15 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from p_accept.blind import RawPaper, blind_pdf_file
+from p_accept.presets import (
+    download_preset_peers,
+    is_valid_pdf,
+    normalize_venue_name,
+    paper_identity_keys,
+    search_preset_peers,
+    title_jaccard,
+    title_tokens,
+)
 
 
 def normalize_iclr_decision(decision_str: str) -> tuple[int | None, str]:
@@ -391,9 +400,26 @@ def suggest_same_field_papers(
     topic: str = "",
     candidate_text: str = "",
     limit: int = 10,
+    candidate_title: str = "",
     venues_yaml: Path | None = None,
-) -> list[dict[str, str]]:
-    """Query OpenAlex (including paywalled works) to suggest closest same-field papers for manual download."""
+) -> list[dict[str, Any]]:
+    """Suggest same-field papers from a preset, or from OpenAlex when unavailable."""
+    preset, matches = search_preset_peers(
+        candidate_text or topic, venue, ref_year=year, top_k=limit, candidate_title=candidate_title
+    )
+    if preset is not None:
+        return [
+            {
+                "title": paper["title"],
+                "year": preset["year"],
+                "doi": paper.get("doi") or "",
+                "url": paper.get("url") or paper.get("pdf_url") or paper.get("doi") or "",
+                "pdf_url": paper.get("pdf_url") or "",
+                "tier": paper.get("tier") or "",
+                "similarity": paper["similarity"],
+            }
+            for paper in matches
+        ]
     headers = {"User-Agent": "P-Accept/0.2.5 (mailto:p-accept-research@users.noreply.github.com)"}
     full_name, src_id = _resolve_primary_openalex_source(venue, headers=headers, venues_yaml=venues_yaml)
     q = topic.strip()
@@ -484,8 +510,8 @@ def load_local_pdf_dir(
     ]
 
 
-def _download_verified_pdf(url: str, dest: Path, timeout: int = 30, min_pages: int = 4) -> bool:
-    """Download a candidate PDF URL and verify %PDF header, size (>=20KB), and full-paper page count."""
+def _download_verified_pdf(url: str, dest: Path, timeout: int = 30) -> bool:
+    """Download a candidate PDF URL and verify its signature and full-paper page count."""
     try:
         req = urllib.request.Request(
             url,
@@ -496,19 +522,8 @@ def _download_verified_pdf(url: str, dest: Path, timeout: int = 30, min_pages: i
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = resp.read()
-        if len(data) < 20_000 or not data[:8].lstrip().startswith(b"%PDF-"):
+        if not is_valid_pdf(data):
             return False
-        # Reject 1-3 page extended abstracts / front-matter / errata that would artificially inflate candidate rank
-        if min_pages > 1:
-            try:
-                import pymupdf
-
-                with pymupdf.open(stream=data, filetype="pdf") as doc:
-                    if len(doc) < min_pages:
-                        return False
-            except Exception:
-                # Allow non-parseable synthetic test stubs; real corrupted PDFs fail blind extraction anyway
-                pass
         dest.write_bytes(data)
         return True
     except Exception:
@@ -529,6 +544,17 @@ def _lookup_venue_full_name(venue: str, venues_yaml: Path | None = None) -> str:
     return venue.strip()
 
 
+def _cached_verified_pdf(path: Path) -> bool:
+    try:
+        return is_valid_pdf(path.read_bytes())
+    except OSError:
+        return False
+
+
+def _matches_candidate(title: str, candidate_title: str) -> bool:
+    return title_jaccard(title_tokens(title), title_tokens(candidate_title)) >= 0.80
+
+
 def fetch_openalex_references(
     venue: str,
     year: int,
@@ -540,6 +566,8 @@ def fetch_openalex_references(
     min_similarity: float = 0.06,
     seed: int = 42,
     venues_yaml: Path | None = None,
+    _seen: set[tuple[str, str]] | None = None,
+    _candidate_title: str = "",
 ) -> list[Path]:
     """Automatically fetch up to `count` open-access same-field accepted PDFs for ANY venue via OpenAlex."""
     out = Path(out_dir)
@@ -595,16 +623,15 @@ def fetch_openalex_references(
         rng = random.Random(seed)
         rng.shuffle(works)
 
-    saved: list[Path] = sorted(out.glob("*.pdf"))[:count]
+    saved: list[Path] = [] if _seen is not None else sorted(out.glob("*.pdf"))[:count]
     safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
     for w in works:
         if len(saved) >= count:
             break
         wid = str(w.get("id", "")).rsplit("/", 1)[-1] or f"work_{len(saved)}"
         dest = out / f"{safe_venue}_{year}_{wid}.pdf"
-        if dest.exists():
-            if dest not in saved:
-                saved.append(dest)
+        title = w.get("title") or ""
+        if _matches_candidate(title, _candidate_title):
             continue
 
         # Collect candidate direct PDF URLs (preferring pdf_url & arXiv PDFs)
@@ -625,9 +652,16 @@ def fetch_openalex_references(
             if u not in cand_urls:
                 cand_urls.append(u)
 
+        keys = paper_identity_keys({"title": title, "doi": w.get("doi")})
+        for url in cand_urls:
+            keys.update(paper_identity_keys({"pdf_url": url}))
+        if _seen is not None and keys & _seen:
+            continue
         for u in cand_urls[:3]:
-            if _download_verified_pdf(u, dest):
+            if dest not in saved and (_cached_verified_pdf(dest) or _download_verified_pdf(u, dest)):
                 saved.append(dest)
+                if _seen is not None:
+                    _seen.update(keys)
                 break
     return saved[:count]
 
@@ -639,6 +673,8 @@ def fetch_arxiv_references(
     *,
     count: int = 10,
     topic: str = "",
+    _seen: set[tuple[str, str]] | None = None,
+    _candidate_title: str = "",
 ) -> list[Path]:
     """Download up to `count` arXiv PDFs matching a venue+year query (preferring comment-verified accepts)."""
     out = Path(out_dir)
@@ -666,24 +702,79 @@ def fetch_arxiv_references(
     ]
     ordered = verified + [e for e in entries if e not in verified]
 
-    saved: list[Path] = sorted(out.glob("*.pdf"))[:count]
+    saved: list[Path] = [] if _seen is not None else sorted(out.glob("*.pdf"))[:count]
     safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
     for entry in ordered:
         if len(saved) >= count:
             break
         id_url = (entry.findtext("atom:id", default="", namespaces=ns) or "").strip()
-        arxiv_id = id_url.rsplit("/", 1)[-1]
+        arxiv_id = id_url.partition("/abs/")[2]
         if not arxiv_id:
             continue
         pdf_url = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
         dest = out / f"{safe_venue}_{year}_{arxiv_id.replace('/', '_')}.pdf"
-        if dest.exists():
-            if dest not in saved:
-                saved.append(dest)
+        title = entry.findtext("atom:title", default="", namespaces=ns)
+        if _matches_candidate(title, _candidate_title):
             continue
-        if _download_verified_pdf(pdf_url, dest, timeout=35):
+        keys = paper_identity_keys({
+            "title": title, "arxiv_id": arxiv_id,
+            "doi": entry.findtext("arxiv:doi", default="", namespaces=ns),
+        })
+        if _seen is not None and keys & _seen:
+            continue
+        if dest not in saved and (_cached_verified_pdf(dest) or _download_verified_pdf(pdf_url, dest, timeout=35)):
             saved.append(dest)
+            if _seen is not None:
+                _seen.update(keys)
     return saved[:count]
+
+
+def fetch_open_access_peers(
+    venue: str,
+    year: int,
+    out_dir: str | Path,
+    *,
+    k: int = 10,
+    topic: str = "",
+    candidate_text: str = "",
+    candidate_title: str = "",
+    min_similarity: float = 0.06,
+    seed: int = 42,
+    venues_yaml: Path | None = None,
+) -> list[Path]:
+    """Fetch preset peers first and fill remaining slots with OpenAlex and arXiv."""
+    if k <= 0:
+        return []
+    venue = normalize_venue_name(venue)
+    seen: set[tuple[str, str]] = set()
+    saved: list[Path] = []
+    preset, matches = search_preset_peers(
+        candidate_text or topic, venue, ref_year=year, top_k=max(40, k),
+        candidate_title=candidate_title,
+    )
+    if preset is not None:
+        result = download_preset_peers(
+            preset, matches, k=k, cache_dir=Path(out_dir), max_attempts=max(40, k)
+        )
+        saved.extend(result["pdf_paths"])
+        for paper in result["fetched_records"]:
+            seen.update(paper_identity_keys(paper))
+    if len(saved) < k:
+        fallback_text = f"{candidate_title} {candidate_text}".strip() if candidate_text else ""
+        saved.extend(fetch_openalex_references(
+            venue, year, out_dir, count=k - len(saved), topic=topic,
+            candidate_text=fallback_text, min_similarity=min_similarity, seed=seed,
+            venues_yaml=venues_yaml, _seen=seen, _candidate_title=candidate_title,
+        ))
+    if len(saved) < k:
+        try:
+            saved.extend(fetch_arxiv_references(
+                venue, year, out_dir, count=k - len(saved), topic=topic,
+                _seen=seen, _candidate_title=candidate_title,
+            ))
+        except (OSError, ValueError, ET.ParseError):
+            pass
+    return saved
 
 
 def fetch_venue_references(
@@ -694,30 +785,17 @@ def fetch_venue_references(
     count: int = 10,
     topic: str = "",
     candidate_text: str = "",
+    candidate_title: str = "",
     min_similarity: float = 0.06,
     seed: int = 42,
     venues_yaml: Path | None = None,
 ) -> list[Path]:
-    """Automatic multi-source same-field fetcher: OpenAlex exact-venue OA PDFs -> arXiv comment-verified fallback."""
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    saved = fetch_openalex_references(
-        venue,
-        year,
-        out,
-        count=count,
-        topic=topic,
-        candidate_text=candidate_text,
-        min_similarity=min_similarity,
-        seed=seed,
+    """Fetch accepted reference PDFs through the preset-first retrieval pipeline."""
+    return fetch_open_access_peers(
+        venue, year, out_dir, k=count, topic=topic, candidate_text=candidate_text,
+        candidate_title=candidate_title, min_similarity=min_similarity, seed=seed,
         venues_yaml=venues_yaml,
     )
-    if len(saved) < count:
-        try:
-            saved = fetch_arxiv_references(venue, year, out, count=count, topic=topic)
-        except Exception:
-            pass
-    return sorted(out.glob("*.pdf"))[:count]
 
 
 def select_reference_pool(

@@ -9,7 +9,7 @@ description: >-
   benchmark a draft against a venue's bar, or run a blind peer-anchored review.
 ---
 
-# P-Accept v2.6: Calibrated Paper Acceptance Verification
+# P-Accept v2.7: Calibrated Paper Acceptance Verification
 
 Estimate a manuscript's **calibrated acceptance probability $P(\text{Accept})$** at any target academic venue by eliminating the three failure modes of naive LLM-as-a-Reviewer:
 1. **Model Scoring Bias** → neutralized via **Peer-Anchored Comparative Ranking** against $K=10$ same-field prior-year accepted papers plus **Direct Full-Paper Advocate + Skeptic Pairwise Verification** against 3 stratified accepted anchors (`#2 / #5 / #8`).
@@ -63,14 +63,17 @@ Ask the user for:
 - **Target venue and year** (e.g., `ICLR 2026`, `ISCA 2026`, `ASPLOS 2026`, `NeurIPS 2025`)
 - **Reference papers source** (choose the cleanest option available):
 
-1. **Option A — Automatic Same-Field Peer Fetching (Zero Manual Setup — Default!):**
-   Simply omit `--refs-dir` when calling `p-accept evaluate`, or run:
-   ```bash
-   p-accept fetch-refs --source auto --venue ICLR --year 2025 \
-     --count 10 --topic "<subfield keywords>" --out-dir ./refs_ICLR_2025
-   ```
-   P-Accept automatically extracts the candidate's subfield keywords, queries **OpenAlex** (primary main conference track only) + **arXiv fallback**, filters by TF-IDF abstract similarity so you get **same-field peers** (never apples-to-pears unrelated subfields), and *then* enters strict offline mode.
-   - **Important:** If fewer than enough open-access same-field PDFs exist online (common for paywalled IEEE/ACM venues like ISCA/MICRO/DAC), P-Accept **stops and asks the user to download them**, printing the exact closest prior-year accepted paper titles & DOI links into `SUGGESTED_PAPERS_TO_DOWNLOAD.md` instead of silently substituting off-topic papers!
+1. **Option A — Preset-First Automatic Same-Field Peer Fetching (Default & Recommended!):**
+   P-Accept ships a verified, metadata-only **Preset Conference Catalog** (`data/presets/`, **33 conferences / 52,739 verified accepted main-track papers** across `ICLR`, `NeurIPS`, `ICML`, `COLM`, `AAAI`, `CVPR`, `ICCV`, `ECCV`, `ACL`, `EMNLP`, `KDD`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`).
+   - Check bundled presets or inspect top-matched verified prior-year peers **before** downloading:
+     ```bash
+     p-accept presets
+     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --top 15
+     # Optionally download the top 10 verified PDFs directly:
+     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --download-dir ./refs_ICLR_2026 --k 10
+     ```
+   - Or simply omit `--refs-dir` when calling `p-accept evaluate` (or run `p-accept fetch-refs --source auto --venue <V> --year <PRIOR_YEAR> --count 10 --out-dir ./refs_<V>_<PRIOR_YEAR>`): P-Accept **searches our local preset catalog first** via TF-IDF (excluding candidate self-matches and balancing Poster/Spotlight/Oral tiers), fetches verified open-access PDFs directly (with automatic exact-title arXiv resolution for IEEE/ACM and 403'd OpenReview papers), falls back to OpenAlex + arXiv only for venues/years outside the preset catalog, and *then* locks into strict offline mode.
+   - **Important:** If fewer than 10 open-access same-field PDFs exist online (e.g., paywalled IEEE/ACM venues), P-Accept **stops and asks the user to download them**, printing the exact top-matched prior-year accepted paper titles & DOI links from the preset catalog into `SUGGESTED_PAPERS_TO_DOWNLOAD.md` instead of silently substituting off-topic papers!
    - *(Pass `--ref-selection random` only if you explicitly want venue-wide random peers instead of same-field peers.)*
 
 2. **Option B — Local PDF folder (for paywalled / closed-proceedings venues with few open-access PDFs):**

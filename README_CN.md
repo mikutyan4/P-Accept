@@ -31,7 +31,7 @@
 
 ![P-Accept 全自动盲审工作流](figures/workflow_overview_zh.png)
 
-- **全自动同领域参考论文匹配：** 只需指定目标会议与年份，P-Accept 会自动从你的草稿中提取细分领域关键词，通过 **OpenAlex + arXiv** 自动拉取前一年**同细分领域** 10 篇开放获取的主会录用论文（过滤掉无关子方向与 Workshop，杜绝“拿苹果比梨”），随后锁定进入严格离线盲审。如果目标会议为付费闭源论文集、线上找不到足够多的同领域开放 PDF，P-Accept **绝不会拿无关领域论文凑数**，而是会直接中止运行并列出最相近的往年录用论文标题与 DOI 链接，提示你下载到本地目录并通过 `--refs-dir` 传入。
+- **内置顶会预设论文目录（预设优先同领域检索）：** 内置轻量级纯元数据**顶会录用论文预设目录**（`data/presets/`，覆盖 **33 届顶会 / 52,739 篇经核验的主会录用论文**：`ICLR`、`NeurIPS`、`ICML`、`COLM`、`AAAI`、`CVPR`、`ICCV`、`ECCV`、`ACL`、`EMNLP`、`KDD`、`ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`DAC`、`OSDI`、`SOSP`、`SIGMOD`、`CHI`、`CCS`）。只需指定目标会议与年份，P-Accept 会**优先在本地预设目录中通过 TF-IDF 毫秒级匹配同细分领域论文**（自动排除自匹配并保持 Poster/Spotlight/Oral 比例均衡），直接拉取对应开放获取 PDF（对 IEEE/ACM 及受限链接自动执行精确标题 arXiv 检索，仅对目录外会议回退到 OpenAlex），随后锁定进入严格离线盲审。若付费会议开放 PDF 不足 10 篇，则直接输出预设目录中最相近的论文标题与 DOI 供 `--refs-dir` 手动补充，绝不拿无关论文凑数。
 - **零泄漏盲审与自动篇幅对齐：** 将草稿与参考论文随机洗牌为完全一致的匿名槽位（`Paper_01..Paper_N`、`doc_01..doc_N/page_m*.jpg`），并自动按目标会议的参考论文篇幅对齐文本与脱敏图页上限（避免 13 页长稿在 6 页制 DAC/ASP-DAC 会议上获得篇幅红利）。
 - **KV 缓存独立分维评审、双向换位对抗与持久化缓存：** 默认采用 **单次读入→KV 缓存分叉（Read-Then-Fork）** 独立评估 6 个维度（杜绝模型跨维度“端水平衡”且复用前缀缓存），阶段 C 并行执行 **双向 `A/B + B/A` 换位正反辩护裁决**（彻底消除顺序偏置），并通过内容哈希持久化缓存参考论文档案（`~/.cache/p-accept/eval_cache.jsonl`），修改草稿后复测仅需 ~60–90 秒。
 - **代码级反偷工减料协议锁（Protocol Guard）：** 从底层代码严格强制执行标准评测流程（至少 `K >= 10` 篇去重有效的同领域参考论文、`M >= 3` 轮置换、视觉审计、独立分维与双向换位对抗全开）——AI Agent 未经用户明确许可（`--allow-nonstandard-protocol`）无法擅自缩减参考论文数量或跳过任何环节，且每份 PDF/Markdown/JSON 报告首页均带有防篡改的**协议合规回执（Protocol Compliance Receipt）**。
@@ -87,7 +87,11 @@ p-accept install-skill --agent all
 # 交互式引导向导（无需记忆参数）
 p-accept wizard
 
-# 一行命令全自动评估（自动拉取 10 篇同领域前一年录用论文，离线盲审并自动输出中文 .pdf + .md + .json）：
+# 查看全部 33 届内置顶会预设目录（52,739 篇录用论文），或预先检索同领域参考论文：
+p-accept presets
+p-accept search-peers --candidate ./my_draft.pdf --venue ICLR --year 2027 --top 15
+
+# 一行命令全自动评估（优先从预设目录匹配并下载 10 篇同领域前一年录用论文，离线盲审并自动输出中文 .pdf + .md + .json）：
 p-accept evaluate --candidate ./my_draft.pdf --venue ICLR --year 2027 --lang zh --out ./p_accept_report.pdf
 
 # 任意其他会议或自定义会议（只需传入历史录用率 --accept-rate）：

@@ -16,6 +16,7 @@ import yaml
 
 from p_accept.blind import (
     RawPaper,
+    _strip_preamble_keep_from_abstract,
     blind_paper,
     blind_pdf_file,
     compute_equalized_cohort_budget,
@@ -39,6 +40,12 @@ from p_accept.fetchers import (
     fetch_venue_references,
     load_local_pdf_dir,
     suggest_same_field_papers,
+)
+from p_accept.presets import (
+    download_preset_peers,
+    list_presets,
+    normalize_venue_name,
+    search_preset_peers,
 )
 from p_accept.ranking import (
     DIMENSIONS,
@@ -133,6 +140,67 @@ def _select_pairwise_anchors(
         if k not in picked:
             picked.append(k)
     return [(k, ref_blind_map[k]) for k in picked[:n_anchors]]
+
+
+def cmd_presets(args: argparse.Namespace) -> int:
+    entries = list_presets()
+    if args.venue:
+        venue = normalize_venue_name(args.venue).casefold()
+        entries = [entry for entry in entries if entry["venue"].casefold() == venue]
+    if args.json:
+        print(json.dumps(entries, ensure_ascii=False, indent=2))
+    else:
+        print(f"{'Venue':<10} {'Year':>4}  {'Domain':<28} {'Papers':>7} {'Direct PDFs':>11}")
+        for entry in entries:
+            print(
+                f"{entry['venue']:<10} {entry['year']:>4}  {entry['domain']:<28} "
+                f"{entry['count']:>7} {entry['direct_pdf_count']:>11}"
+            )
+    return 0
+
+
+def cmd_search_peers(args: argparse.Namespace) -> int:
+    path = Path(args.candidate)
+    candidate = _load_candidate(path)
+    title = candidate.title
+    query_text = candidate.abstract or candidate.raw_text
+    if path.suffix.lower() == ".pdf" and not candidate.abstract:
+        abstract, _, _ = _strip_preamble_keep_from_abstract(candidate.raw_text, title=title)
+        query_text = abstract or candidate.raw_text
+    elif path.suffix.lower() in {".txt", ".md"}:
+        title = next(
+            (line.strip().lstrip("# ").strip()
+             for line in candidate.raw_text.splitlines() if line.strip()),
+            "",
+        )
+    preset, matches = search_preset_peers(
+        query_text, args.venue, target_year=args.year, ref_year=args.ref_year,
+        top_k=args.top, candidate_title=title,
+    )
+    paths = []
+    if preset is not None and args.download_dir is not None:
+        result = download_preset_peers(preset, matches, k=args.k, cache_dir=args.download_dir)
+        paths = result["pdf_paths"]
+
+    if args.json:
+        print(json.dumps({
+            "preset": preset, "matches": matches, "pdf_paths": [str(pdf) for pdf in paths],
+        }, ensure_ascii=False, indent=2))
+    elif preset is None:
+        print(f"No preset catalog found for {args.venue}.")
+    else:
+        print(f"{preset['venue']} {preset['year']} accepted peers")
+        print(f"{'Rank':>4} {'Similarity':>10}  {'Tier':<10}  Title / PDF or DOI")
+        for rank, paper in enumerate(matches, start=1):
+            link = paper.get("pdf_url") or paper.get("doi") or ""
+            print(f"{rank:>4} {paper['similarity']:>10.4f}  {paper.get('tier', ''):<10}  {paper['title']}")
+            if link:
+                print(f"                             {link}")
+        if args.download_dir is not None:
+            print(f"Downloaded or reused {len(paths)} PDF(s)")
+            for pdf in paths:
+                print(pdf)
+    return 0
 
 
 def cmd_fetch_refs(args: argparse.Namespace) -> int:
@@ -315,7 +383,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if len(existing) < required_k:
             print(
                 f"[0/4] Auto-fetching {required_k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
-                f"(subfield: {eff_topic or 'venue-wide'}) via OpenAlex/arXiv into {refs_dir}..."
+                f"(subfield: {eff_topic or 'venue-wide'}) via presets, OpenAlex, or arXiv into {refs_dir}..."
             )
             fetch_venue_references(
                 venue=args.venue,
@@ -323,7 +391,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 out_dir=refs_dir,
                 count=required_k,
                 topic=eff_topic,
-                candidate_text=cand_query_text if ref_selection == "topic_matched" else "",
+                candidate_text=(cand.abstract or cand.raw_text) if ref_selection == "topic_matched" else "",
+                candidate_title=cand.title,
                 seed=args.seed,
             )
 
@@ -359,7 +428,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             args.venue,
             prior_yr,
             topic=eff_topic,
-            candidate_text=cand_query_text,
+            candidate_text=cand.abstract or cand.raw_text,
+            candidate_title=cand.title,
             limit=max(required_k, 10),
         )
         violations = list(pool_audit.issues) or [
@@ -380,7 +450,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if suggestions:
             refs_dir.mkdir(parents=True, exist_ok=True)
             sug_md = [f"# Suggested {args.venue} {prior_yr} Same-Field Papers to Download\n"]
-            print(f"\nClosest same-field {args.venue} {prior_yr} accepted papers found on OpenAlex:", file=sys.stderr)
+            print(f"\nClosest same-field {args.venue} {prior_yr} accepted papers:", file=sys.stderr)
             for idx_s, s in enumerate(suggestions, start=1):
                 line = f"  {idx_s}. {s['title']} — {s['url']}"
                 print(line, file=sys.stderr)
@@ -703,7 +773,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     if not ref_choice.startswith("l"):
         prior_yr = (year - 1) if year else 2025
         refs_dir = Path(f"./refs_{venue}_{prior_yr}")
-        print(f"Auto-fetching 10 prior-year accepted papers for {venue} {prior_yr} via OpenAlex/arXiv into {refs_dir}...")
+        print(f"Auto-fetching 10 prior-year accepted papers for {venue} {prior_yr} via presets, OpenAlex, or arXiv into {refs_dir}...")
         fetch_venue_references(venue=venue, year=prior_yr, out_dir=refs_dir, count=10)
     else:
         refs_s = input("   Path to local folder of prior-year accepted PDFs: ").strip()
@@ -779,6 +849,22 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="p-accept", description="Blind peer-anchored calibrated paper acceptance estimator")
     sub = p.add_subparsers(dest="command", required=True)
 
+    p_presets = sub.add_parser("presets", help="List local accepted-paper catalogs")
+    p_presets.add_argument("--venue", help="Filter by conference acronym")
+    p_presets.add_argument("--json", action="store_true", help="Print JSON")
+    p_presets.set_defaults(func=cmd_presets)
+
+    p_search = sub.add_parser("search-peers", help="Find same-field accepted papers in a local catalog")
+    p_search.add_argument("--candidate", required=True, help="Candidate PDF, text, or Markdown file")
+    p_search.add_argument("--venue", required=True, help="Target conference acronym")
+    p_search.add_argument("--year", type=int, help="Target submission year")
+    p_search.add_argument("--ref-year", type=int, help="Preferred reference year")
+    p_search.add_argument("--top", type=int, default=15, help="Number of ranked matches")
+    p_search.add_argument("--download-dir", type=Path, help="Download verified PDFs into this directory")
+    p_search.add_argument("--k", type=int, default=10, help="Maximum number of PDFs to download")
+    p_search.add_argument("--json", action="store_true", help="Print JSON")
+    p_search.set_defaults(func=cmd_search_peers)
+
     p_fetch = sub.add_parser("fetch-refs", help="Assemble a reference pool of prior-year accepted papers")
     p_fetch.add_argument("--venue", required=True, help="Target conference acronym (e.g., ICLR, ISCA, ASPLOS)")
     p_fetch.add_argument("--year", type=int, required=True, help="Prior year to fetch accepted papers from")
@@ -801,7 +887,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_eval = sub.add_parser("evaluate", help="Run full blind peer-anchored evaluation & calibrated P(Accept)")
     p_eval.add_argument("--candidate", required=True, help="Path to candidate PDF or Markdown")
-    p_eval.add_argument("--refs-dir", default=None, help="Directory of prior-year accepted PDFs (if omitted, auto-fetches via OpenAlex/arXiv!)")
+    p_eval.add_argument("--refs-dir", default=None, help="Directory of prior-year accepted PDFs (if omitted, auto-fetches via presets, OpenAlex, or arXiv!)")
     p_eval.add_argument("--ref-year", type=int, default=None, help="Prior year for auto-fetched references (default: year - 1)")
     p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
     p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
