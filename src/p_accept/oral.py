@@ -169,8 +169,17 @@ def _topic(paper: RawPaper) -> str:
     abstract = paper.metadata.get("topic_abstract") or paper.abstract
     if not abstract:
         abstract = _strip_preamble_keep_from_abstract(paper.raw_text, title=paper.title)[0]
-        if not paper.title or re.match(r"^(figure|table|fig\.)\s*\d", abstract, re.I):
-            abstract = paper.raw_text[:1600]
+        # Geometry-based PDF extraction sometimes places both headings after
+        # the first page, in reverse order. The paragraph after "Abstract"
+        # can then be a caption, plot label or fragment of the introduction.
+        opening = paper.raw_text[:4500]
+        misplaced = re.search(r"(?i)\bintroduction\s+abstract\b", opening)
+        caption = re.compile(r"(?i)^(figure|table|fig\.)\s*\d")
+        if misplaced or len(abstract.split()) < 20 or caption.match(abstract):
+            paragraphs = re.split(r"\n\s*\n", opening[:misplaced.start()] if misplaced else opening)
+            abstract = next((
+                p for p in paragraphs if len(p.split()) >= 35 and not caption.match(p) and "@" not in p
+            ), opening[:1600])
     return f"{paper.title}\n{paper.title}\n{abstract or paper.raw_text[:1600]}"
 
 
@@ -194,8 +203,19 @@ def closest_pool(
         return audit_reference_pool(candidate, [], required_k=k)
     scores = (vectors[0] @ vectors[1:].T).toarray().ravel()
     area = candidate.metadata.get("area")
+    # Raw PDFs often lack area tags. The vectorizer also drops short terms
+    # such as RL. Give the same small bonus for a shared abbreviation the
+    # draft explicitly defines and repeats, never for arbitrary capital letters.
+    terms = set()
+    if not area:
+        terms = {
+            term for term in re.findall(r"\(([A-Z][A-Z0-9]{1,6})\)", corpus[0])
+            if len(re.findall(rf"\b{term}\b", corpus[0])) >= 3
+        }
     for i, paper in enumerate(pool.valid_refs):
-        if area and area == paper.metadata.get("area"):
+        if (area and area == paper.metadata.get("area")) or any(
+            re.search(rf"\b{term}\b", corpus[i + 1]) for term in terms
+        ):
             scores[i] += 0.08
     ranked = sorted(range(len(scores)), key=lambda i: -scores[i])
 

@@ -75,6 +75,29 @@ def test_topic_ranking_uses_abstracts_instead_of_shared_citations():
     assert [p.paper_id for p in pool.valid_refs] == ["target"]
 
 
+def test_pdf_retrieval_handles_headings_after_the_abstract_and_short_acronyms():
+    abstract = (
+        "We study reinforcement learning (RL) in a family of simulated control problems. "
+        "An RL agent observes a sequence of movements and learns to manipulate objects. "
+        "We compare RL algorithms on tasks with changing dynamics and sparse rewards."
+    )
+    candidate = RawPaper(
+        "draft", "", "A title\n\nAuthor Name\n\n" + abstract +
+        "\n\n1\nINTRODUCTION\n\nABSTRACT\n\nFigure 1: Unrelated plot labels.",
+    )
+    assert oral._topic(candidate).strip() == abstract
+    # The text vectorizer ignores two-letter acronyms. With no declared
+    # area, the term defined and repeated in the abstract resolves this tie.
+    refs = [
+        RawPaper(k, f"{key} control problems", f"Simulated control tasks with {word} dynamics.",
+                 abstract="We study different methods for control tasks.")
+        for k, key, word in (("other", "FL", "cellular"), ("target", "RL", "discrete"))
+    ]
+    assert closest_pool(candidate, refs, k=1).valid_refs == [refs[1]]
+    candidate.metadata["area"] = refs[0].metadata["area"] = "control"
+    assert closest_pool(candidate, refs, k=1).valid_refs == [refs[0]]
+
+
 def test_local_pool_rejects_self_reused_pdf_unlabelled_and_wrong_year(tmp_path, monkeypatch):
     monkeypatch.setattr(oral, "download_preset_peers", lambda *a, **kw: pytest.fail("local mode fetched PDFs"))
     candidate = blind_pdf_file(pdf(tmp_path / "draft.pdf", "protein"), paper_id="candidate")
