@@ -36,6 +36,37 @@ def _standing_tag(pct: float) -> str:
     return "Needs strengthening"
 
 
+def oral_summary(oral: dict[str, Any], *, lang: str = "en") -> str:
+    """Shared short description for the Markdown, Chrome and Matplotlib reports."""
+    zh = lang == "zh"
+    status = oral.get("status")
+    if status != "scored":
+        messages = {
+            "disabled": ("Oral comparison disabled", "已关闭口头报告对比"),
+            "failed": ("Oral comparison incomplete", "口头报告对比未能完成"),
+            "unavailable": ("Too few verified oral or award peers", "同领域口头报告或获奖论文不足"),
+        }
+        if status not in messages:
+            return ""
+        return messages[status][zh] + ("，仅采用第一阶段估计。" if zh else ". First estimate only.")
+    details = oral["pairwise"]["anchor_details"]
+    wins, ties, losses = (sum(d["outcome"] == outcome for d in details) for outcome in ("WIN", "TIE", "LOSS"))
+    pct = oral.get("accepted_percentile")
+    raw = oral["raw_score"] * 100
+    if zh:
+        standing = f"录用论文中第 {pct * 100:.0f} 百分位" if pct is not None else "未校准百分位"
+        return f"{standing} · 对比口头报告或获奖论文 {raw:.1f}/100 · {wins} 胜 {ties} 平 {losses} 负"
+    standing = f"Accepted-paper percentile {pct * 100:.0f}" if pct is not None else "No percentile fit"
+    return f"{standing} · Oral / award score {raw:.1f}/100 · {wins}W {ties}T {losses}L"
+
+
+def order_margins(duel: dict[str, Any]) -> str:
+    """Both signed margins are in the draft's frame, even when shown second."""
+    if "margin_cand_first" not in duel or "margin_ref_first" not in duel:
+        return "—"
+    return f"{duel['margin_cand_first']:+.0f} / {duel['margin_ref_first']:+.0f}"
+
+
 def format_report_markdown(
     candidate_name: str,
     venue: str,
@@ -47,6 +78,7 @@ def format_report_markdown(
     ensemble_models: list[str] | None = None,
     venue_noise_info: tuple[float | None, float | None] = (None, None),
     protocol_audit: dict[str, Any] | None = None,
+    oral_comparison: dict[str, Any] | None = None,
 ) -> str:
     """Render an easy-to-scan Markdown report with positioning badge, gauge, and actionable feedback."""
     pi_v = float(cal_pred["venue_accept_rate"])
@@ -142,10 +174,34 @@ def format_report_markdown(
                 ]
             )
 
+    if "p_accept_adjusted" in cal_pred:
+        adj = cal_pred["adjustment"]
+        lines.extend([
+            f"## Adjusted P(accept) · {cal_pred['p_accept_adjusted']:.1%}",
+            "",
+            f"Estimated chance with one review committee. First-stage estimate **{cal_pred['p_first_committee']:.1%}**.",
+            "",
+        ])
+        if adj["model"]:
+            lines.extend([
+                f"Calibrated on {adj['n_decisions']} ICLR 2025 decisions with "
+                f"{adj['n_accepted']} accepted controls. Other venues and years use this fit by transfer.",
+                "",
+            ])
+        elif adj["oral_used"]:
+            lines.extend(["Exploratory adjustment using the raw oral score. No model-specific percentile fit.", ""])
+        else:
+            lines.extend(["The original committee estimate is shown. No separate fit for this configuration.", ""])
+        summary = oral_summary(oral_comparison or {})
+        if summary:
+            lines.extend([f"**{summary}**", ""])
+
     lines.extend(
         [
-            "## Executive Verdict & Positioning",
+            "## Original merit and positioning" if "p_accept_adjusted" in cal_pred else "## Executive Verdict & Positioning",
             "",
+            f"### **{tier_label}**  |  Original merit **{p:.1f}%**  |  Original committee estimate **{p_ss:.1f}%**"
+            if "p_accept_adjusted" in cal_pred else
             f"### Positioning: **{tier_label}**  |  $P(\\text{{Accept}}) = \\mathbf{{{p:.1f}\\%}}$ *(90% CI: [{lo:.1f}%, {hi:.1f}%])*  |  Single-Shot Lottery $P_{{\\text{{1-shot}}}} = \\mathbf{{{p_ss:.1f}\\%}}$",
             "",
             "```text",
@@ -159,7 +215,7 @@ def format_report_markdown(
             f"| **$P(\\text{{Accept}})$ (Oracle Consensus Merit)** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) — de-noised probability of clearing the consensus bar ($s^* > \\tau^*$, removing committee lottery noise $v_v/m_v$) |",
             f"| **Single-Shot Committee Lottery ($P_{{\\text{{1-shot}}}}$)** | **{p_ss:.1f}%** *(90% CI: {ss_lo:.1f}%–{ss_hi:.1f}%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |",
             f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` |",
-            f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ prior-year accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
+            f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
             f"| **Offline Evaluator** | {model_label} | Strictly blind & offline (zero web search, automated leak audit passed) |",
         ]
     )
@@ -237,6 +293,23 @@ def format_report_markdown(
             reason = str(d.get("verdict_reason", "")).replace("\n", " ").replace("|", "/")
             lines.append(f"| `{d['ref_key']}` | **{outcome}** | `{d['cand_margin']:+.1f}` | {reason} |")
 
+    if oral_comparison and oral_comparison.get("status") == "scored":
+        oral_pw = oral_comparison["pairwise"]
+        lines.extend([
+            "",
+            "## Standing against oral and award papers",
+            "",
+            f"Blind comparisons in both orders with `{oral_pw['model']}`. "
+            "The two margins show the draft first and second. Positive values favor the draft. "
+            "Opposite signs count as a tie. The score combines win credit and margins to estimate relative standing.",
+            "",
+            "| Peer | Tier | Draft first / second | Result | Mean margin |",
+            "| :--- | :--- | :---: | :---: | ---: |",
+        ])
+        for ref, duel in zip(oral_comparison["references"], oral_pw["anchor_details"]):
+            title = str(ref.get("title") or ref["paper_id"]).replace("|", "/").replace("\n", " ")
+            lines.append(f"| {title} | {ref['tier']} | {order_margins(duel)} | {duel['outcome']} | {duel['cand_margin']:+.1f} |")
+
     lines.extend(
         [
             "",
@@ -281,7 +354,7 @@ def format_report_markdown(
                 "",
                 "## Reference Pool & Protocol Receipt",
                 "",
-                "| # | Prior-Year Accepted Peer | Pages | Topic Sim | Source |",
+                "| # | Accepted Peer | Pages | Topic Sim | Source |",
                 "| :---: | :--- | :---: | :---: | :--- |",
             ]
         )
@@ -292,6 +365,14 @@ def format_report_markdown(
             r_source = PEER_SOURCE_LABELS.get(ref_info.get("provenance"), PEER_SOURCE_LABELS["local_pdf"])[0]
             lines.append(f"| {idx_r} | {r_title} | {r_pages} | `{r_sim:.3f}` | {r_source} |")
 
+    if "p_accept_adjusted" in cal_pred:
+        lines.extend([
+            "",
+            "*The original merit score measures whether the paper clears the consensus bar. "
+            "Adjusted P(accept) estimates the outcome of one submission. "
+            "The original intervals apply only to the scores beside them.*",
+        ])
+        return "\n".join(lines) + "\n"
     lines.extend(
         [
             "",

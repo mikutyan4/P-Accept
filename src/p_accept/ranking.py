@@ -864,6 +864,7 @@ def run_direct_pairwise_verification(
     prompt_version: str = "v5_pw_mainbody",
     bidirectional: bool = True,
     workers: int = 1,
+    strict: bool = False,
 ) -> DirectPairwiseResult:
     """Run parallel, position-debiased head-to-head Advocate+Skeptic duels against anchor peers.
 
@@ -906,10 +907,23 @@ def run_direct_pairwise_verification(
                 }
             )
 
+    def _validate_duel(parsed: dict[str, Any]) -> None:
+        if not strict:
+            return
+        winner = str(parsed.get("winner", "")).strip().upper()
+        margin = parsed.get("margin_A_minus_B")
+        if (
+            winner not in ("A", "B") or isinstance(margin, bool)
+            or margin not in (-3, -2, -1, 1, 2, 3)
+            or (margin > 0) != (winner == "A")
+        ):
+            raise ValueError("Invalid winner or inconsistent pairwise margin.")
+
     def _run_one_duel(job: dict[str, Any]) -> tuple[dict[str, Any], float]:
         ck = job["cache_key"]
         cached = checkpoint.get(ck) if checkpoint is not None else None
         if cached is not None and isinstance(cached.get("parsed"), dict):
+            _validate_duel(cached["parsed"])
             return cached["parsed"], float(cached.get("latency_s", 0.0))
         text_a, text_b = (cand_ex, job["ref_ex"]) if job["cand_is_a"] else (job["ref_ex"], cand_ex)
         resp = evaluator.complete_json(
@@ -919,6 +933,7 @@ def run_direct_pairwise_verification(
             max_tokens=1000,
         )
         parsed = resp.parsed or {}
+        _validate_duel(parsed)
         lat = resp.latency_s
         if checkpoint is not None:
             checkpoint.put(

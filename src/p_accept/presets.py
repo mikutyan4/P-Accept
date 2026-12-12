@@ -144,12 +144,17 @@ def search_preset_peers(
     top_k: int = 25,
     candidate_title: str = "",
     balanced_tiers: bool = True,
+    allowed_tiers: frozenset[str] | None = None,
 ) -> tuple[dict | None, list[dict]]:
     """Rank the accepted catalog by local TF-IDF cosine similarity."""
     preset = resolve_preset(venue, target_year=target_year, ref_year=ref_year)
     if preset is None or top_k <= 0:
         return preset, []
     papers = load_preset_papers(preset)
+    if allowed_tiers is not None:
+        # Filter before retrieval. Truncating a mostly-poster pool first can
+        # hide all of the closest orals from the second comparison.
+        papers = [paper for paper in papers if paper.get("tier") in allowed_tiers]
     if not papers:
         return preset, []
 

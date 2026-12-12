@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 import html
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +24,7 @@ from typing import Any
 from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
 from p_accept.protocol import format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2
+from p_accept.report import oral_summary, order_margins
 
 # Restrained archival print ink palette (pure paper, rich ink, hairline gray, 1 quiet accent)
 INK = {
@@ -55,6 +57,14 @@ def _find_chrome_binary() -> str | None:
             return found
         if cand.startswith("/") and Path(cand).exists():
             return cand
+    if os.name == "nt":
+        for root in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            if not os.environ.get(root):
+                continue
+            for exe in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
+                path = Path(os.environ[root]) / exe
+                if path.is_file():
+                    return str(path)
     return None
 
 
@@ -130,7 +140,7 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
 
     cand_raw = str(payload.get("candidate_title") or "").strip()
     if not cand_raw:
-        cand_raw = Path(str(payload.get("candidate") or "Manuscript")).name
+        cand_raw = Path(str(payload.get("candidate") or "Manuscript")).name.removesuffix(".pdf")
     if len(cand_raw) > 135:
         cand_raw = cand_raw[:132].rstrip() + "…"
 
@@ -160,6 +170,10 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         "lo_main": lo_main,
         "hi_main": hi_main,
         "p_ss": p_ss,
+        "adjusted": cal.get("p_accept_adjusted"),
+        "first_committee": cal.get("p_first_committee", p_ss),
+        "adjustment": cal.get("adjustment") or {},
+        "oral": payload.get("oral_comparison") or {},
         "ss_lo": ss_lo,
         "ss_hi": ss_hi,
         "pos": pos,
@@ -370,6 +384,57 @@ def _render_mini_margin_svg(margin: float, outcome: str) -> str:
     )
 
 
+def _oral_html(oral: dict[str, Any], *, zh: bool, section: int) -> tuple[str, str]:
+    """First-page standing and a traceable panel in the feedback section."""
+    if oral.get("status") != "scored":
+        message = oral_summary(oral, lang="zh" if zh else "en")
+        return (f'<p class="panel-missing">{html.escape(message)}</p>' if message else ""), ""
+    details = oral["pairwise"]["anchor_details"]
+    counts = [sum(d["outcome"] == outcome for d in details) for outcome in ("WIN", "TIE", "LOSS")]
+    pct = oral.get("accepted_percentile")
+    rank = f"{pct * 100:.0f}" if pct is not None else ("未校准" if zh else "Unfitted")
+    labels = (
+        ("录用论文中的百分位", "口头报告或获奖论文对比得分", "胜 / 平 / 负")
+        if zh else ("Accepted-paper percentile", "Oral / award score", "Wins / ties / losses")
+    )
+    values = [rank, f"{oral['raw_score'] * 100:.1f} / 100", " / ".join(map(str, counts))]
+    cells = "".join(
+        f'<div><div class="panel-label">{label}</div><strong>{value}</strong></div>'
+        for label, value in zip(labels, values)
+    )
+    rows = []
+    columns = ("论文", "类别", "本稿在前 / 在后", "结果") if zh else ("Paper", "Tier", "Draft first / second", "Result")
+    header = "".join(f"<th>{text}</th>" for text in columns)
+    for peer, duel in zip(oral["references"], details):
+        title = html.escape(str(peer.get("title") or peer["paper_id"]))
+        tier = ("口头报告" if peer["tier"] == "oral" else "获奖") if zh else peer["tier"].title()
+        result = {"WIN": "胜", "TIE": "平", "LOSS": "负"}[duel["outcome"]] if zh else duel["outcome"].title()
+        rows.append(
+            f'<tr><td>{title}</td><td>{tier}</td><td>{order_margins(duel)}</td><td>{result}</td></tr>'
+        )
+    heading = "口头及获奖论文" if zh else "Oral and award papers"
+    caption = "正分代表本稿胜出。互换评审顺序后结果相反时计为平局。" if zh else (
+        "Positive margins favor this draft. A split decision across the two orders counts as a tie."
+    )
+    explanation = (
+        "得分综合胜率与胜负幅度，反映相对水平，不代表获得口头报告的概率。"
+        if zh else "The score combines win credit and margins to measure relative standing. Oral invitations depend on other factors."
+    )
+    panel = f"""
+    <section class="ed-row ed-row-keep">
+      <div class="ed-left">
+        <div class="ed-num">{section:02d}</div>
+        <div class="ed-title">{heading}</div>
+        <div class="ed-sub">{caption}</div>
+      </div>
+      <div class="ed-right">
+        <table class="oral-table"><thead><tr>{header}</tr></thead><tbody>{''.join(rows)}</tbody></table>
+        <p class="ed-sub">{explanation}</p>
+      </div>
+    </section>"""
+    return f'<div class="standing-panel">{cells}</div>', panel
+
+
 def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     """Build print-ready 2-part editorial HTML/CSS/SVG (Part I: Review Card, Part II: Review Feedback)."""
     is_zh = str(lang or "en").lower().startswith("zh")
@@ -421,6 +486,11 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     pw_clause = ""
     if has_pw:
         details = pw["anchor_details"]
+        peer_labels = {
+            r["paper_id"]: f"{i:02d} · {_clean_peer_name(r['title'])}"
+            for i, r in enumerate((audit or {}).get("references", []), start=1)
+            if r.get("paper_id") and r.get("title")
+        }
         wins = sum(1 for d in details if d.get("outcome") == "WIN" or (d.get("outcome") is None and d.get("cand_won")))
         ties = sum(1 for d in details if d.get("outcome") == "TIE")
         losses = len(details) - wins - ties
@@ -486,7 +556,8 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             else:
                 out_key, out_lbl, out_c = "LOSS", ("负" if is_zh else "Loss"), INK["crimson"]
             margin = float(d.get("cand_margin", 0.0))
-            peer_lbl = _clean_peer_name(str(d.get("ref_key", f"Peer #{idx_d+1}")))
+            ref_key = str(d.get("ref_key", f"Peer #{idx_d+1}"))
+            peer_lbl = peer_labels.get(ref_key) or _clean_peer_name(ref_key)
             reason = html.escape(str(d.get("verdict_reason", "")).strip())
             mini_svg = _render_mini_margin_svg(margin, out_key)
             vs_prefix = "对比 " if is_zh else "vs. "
@@ -515,10 +586,12 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         </section>
         """
 
+    next_section = 5 if has_pw else 4
+    panel_card, panel_detail = _oral_html(vm["oral"], zh=is_zh, section=next_section)
     # Quiet Reference Pool section (when present in audit)
     ref_section_html = ""
     if audit and audit.get("references"):
-        sec_num = "05" if has_pw else "04"
+        sec_num = f"{next_section + bool(panel_detail):02d}"
         sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang_code)
         ref_items = "".join(
             f'<li><span class="ref-n">{i:02d}</span><span>{html.escape(_clean_peer_name(str(r.get("title") or r.get("paper_id") or "")))}</span></li>'
@@ -529,7 +602,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
           <div class="ed-left">
             <div class="ed-num">{sec_num}</div>
             <div class="ed-title">{"参考论文清单" if is_zh else "Reference Pool"}</div>
-            <div class="ed-sub">{f"{len(audit['references'])} 篇同领域往年录用论文" if is_zh else f"{len(audit['references'])} same-field accepted papers"}</div>
+            <div class="ed-sub">{f"{len(audit['references'])} 篇同领域录用论文" if is_zh else f"{len(audit['references'])} same-field accepted papers"}</div>
           </div>
           <div class="ed-right">
             {f'<p class="ed-sub">{html.escape(sources)}</p>' if sources else ""}
@@ -570,10 +643,10 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             "ss_lbl": "单次抽签：",
             "venue_avg_lbl": "历史录用率：",
             "profile_h2": "多维度同行站位",
-            "profile_sub": f"与 {vm['k_refs']} 篇 {vm['venue']} 往年录用论文匿名对比",
+            "profile_sub": f"与 {vm['k_refs']} 篇 {vm['venue']} 录用论文匿名对比",
             "card_foot": f"P-Accept 盲审评估 · 评审模型：{vm['model']} · {today_str}",
             "s1_t": "相对优势",
-            "s1_s": "领先往年录用论文的亮点",
+            "s1_s": "相对录用论文的亮点",
             "s2_t": "优先修改项",
             "s2_s": "投稿前最值得补强的关键点",
             "s3_t": "委员会讨论预测",
@@ -615,6 +688,45 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         }
     )
 
+    adjusted = vm["adjusted"]
+    show_adjustment = adjusted is not None
+    headline = adjusted * 100 if show_adjustment else p_main
+    prob_meta = (
+        f"{txt['range_lbl']}<strong>{lo_main:.1f}%–{hi_main:.1f}%</strong><br/>"
+        f"{txt['ss_lbl']}<strong>{p_ss:.1f}%</strong> &nbsp;·&nbsp; {txt['venue_avg_lbl']}{pi_pct:.1f}%"
+    )
+    if show_adjustment:
+        txt["prob_eye"] = "调整后录用概率" if is_zh else "Adjusted P(accept)"
+        first = vm["first_committee"]
+        prob_meta = (
+            f"第一阶段估计 <strong>{first:.1%}</strong><br/>会议录用率 {pi_pct:.1f}%" if is_zh else
+            f"First estimate <strong>{first:.1%}</strong><br/>Venue rate {pi_pct:.1f}%"
+        )
+        card_summary = (
+            f"原始共识水平 {p_main:.1f}%（90% 区间 {lo_main:.1f}%–{hi_main:.1f}%） · 原始单次录用概率 {p_ss:.1f}%"
+            if is_zh else
+            f"Original merit {p_main:.1f}% (90% range {lo_main:.1f}%–{hi_main:.1f}%) · Original committee estimate {p_ss:.1f}%"
+        )
+        adj = vm["adjustment"]
+        if adj.get("model"):
+            note = (
+                f"根据 ICLR 2025 的 {adj['n_decisions']} 篇论文的决定校准，其中 {adj['n_accepted']} 篇获录用。"
+                "其他年份和会议沿用该校准。" if is_zh else
+                f"Calibration used {adj['n_decisions']} ICLR 2025 decisions ({adj['n_accepted']} accepted). "
+                "Other years and venues use the same fit."
+            )
+        elif adj.get("oral_used"):
+            note = ("当前配置使用未经校准的原始对比分数，调整结果仅供探索。" if is_zh else
+                    "This exploratory estimate uses the raw oral score without a model-specific fit.")
+        else:
+            note = "当前模型或配置未经单独校准。 " if is_zh else "No separate calibration for this model or configuration. "
+        txt["fb_note"] = (
+            "调整后录用概率估计单次投稿结果。原始共识水平和评级保留不变，90% 区间仅适用于原始共识水平。"
+            if is_zh else "Adjusted P(accept) estimates the chance of acceptance by one review committee. "
+            "The verdict and 90% range describe original merit. "
+        ) + note
+
+    method_note = f'<p class="fb-note">{html.escape(txt["fb_note"])}</p>'
     return f"""<!DOCTYPE html>
 <html lang="{txt['html_lang']}">
 <head>
@@ -624,6 +736,11 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   @page {{
     size: Letter;
     margin: 0.54in 0.66in 0.50in 0.66in;
+    @bottom-right {{
+      content: counter(page, decimal-leading-zero);
+      font: 8.8pt {sans_font};
+      color: {INK["light"]};
+    }}
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
@@ -774,6 +891,26 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     padding-top: 14px;
     border-top: 1px solid {INK['rule_soft']};
   }}
+  .part-one .top-rule {{ margin-bottom: 16px; }}
+  .part-one .paper-title {{ font-size: 17pt; margin-bottom: 16px; overflow-wrap: anywhere; }}
+  .part-one .review-card {{ margin-bottom: 22px; padding: 19px 22px 15px; }}
+  .part-one .card-hero {{ padding-bottom: 14px; margin-bottom: 12px; align-items: center; }}
+  .part-one .verdict-display {{ font-size: 26pt; }}
+  .part-one .card-summary, .panel-missing {{
+    font: 9pt/1.45 {sans_font}; color: {INK["muted"]}; padding-top: 9px;
+  }}
+  .panel-missing {{ padding: 6px 0 10px; }}
+  .standing-panel {{
+    display: grid; grid-template-columns: 1.26fr 1.1fr 1fr; gap: 12px;
+    border-top: 1px solid {INK['rule']}; padding: 12px 0;
+  }}
+  .panel-label {{ color: {INK['muted']}; font-size: 9pt; }}
+  .standing-panel strong {{ font-size: 15pt; color: {INK['navy']}; }}
+  .oral-table {{ width: 100%; font-size: 9.2pt; border-collapse: collapse; margin-bottom: 7px; }}
+  .oral-table th {{ color: {INK['muted']}; font-size: 8.3pt; font-weight: 600; text-align: left; }}
+  .oral-table td, .oral-table th {{ border-bottom: 1px solid {INK['rule_soft']}; padding: 5px 0; }}
+  .oral-table :is(td, th):not(:first-child) {{ white-space: nowrap; padding-left: 10px; text-align: center; }}
+  .oral-table :is(td, th):last-child {{ text-align: right; font-weight: 600; }}
 
   /* Minimalist Tufte Profile Block */
   .profile-head {{
@@ -797,7 +934,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
 
   .card-footer {{
-    margin-top: 28px;
+    margin-top: 16px;
     padding-top: 10px;
     border-top: 1px solid {INK['rule']};
     display: flex;
@@ -980,6 +1117,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
 
   .fb-note {{
+    break-inside: avoid;
     margin-top: 10px;
     padding-top: 8px;
     border-top: 1px solid {INK['rule']};
@@ -1014,16 +1152,14 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
       <div class="card-divider"></div>
       <div class="card-right">
         <div class="eyebrow">{txt['prob_eye']}</div>
-        <div class="prob-display">{p_main:.1f}%</div>
-        <div class="prob-meta">
-          {txt['range_lbl']}<strong>{lo_main:.1f}%–{hi_main:.1f}%</strong><br/>
-          {txt['ss_lbl']}<strong>{p_ss:.1f}%</strong> &nbsp;·&nbsp; {txt['venue_avg_lbl']}{pi_pct:.1f}%
-        </div>
+        <div class="prob-display">{headline:.1f}%</div>
+        <div class="prob-meta">{prob_meta}</div>
       </div>
     </div>
 
     <div class="scale-wrap">{scale_svg}</div>
 
+    {panel_card}
     <p class="card-summary">{html.escape(card_summary)}</p>
   </section>
 
@@ -1035,9 +1171,9 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     {dotplot_svg}
   </section>
 
+  {method_note}
   <footer class="card-footer">
     <span>{html.escape(txt['card_foot'])}</span>
-    <span>01</span>
   </footer>
 </div>
 
@@ -1094,11 +1230,8 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   </section>
 
   {pw_section_html}
+  {panel_detail}
   {ref_section_html}
-
-  <footer class="fb-note">
-    {html.escape(txt['fb_note'])}
-  </footer>
 </div>
 
 </body>
@@ -1111,20 +1244,27 @@ def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
     with tempfile.TemporaryDirectory(prefix="p_accept_pdf_") as td:
         hp = Path(td) / "report.html"
         hp.write_text(html_str, encoding="utf-8")
+        generated = Path(td) / "printed.pdf"
         subprocess.run(
             [
                 chrome_bin,
                 "--headless=new",
                 "--disable-gpu",
-                "--no-sandbox",
+                "--disable-extensions",
+                "--disable-background-networking",
+                f"--user-data-dir={Path(td) / 'profile'}",
                 "--no-pdf-header-footer",
-                f"--print-to-pdf={out_pdf}",
+                f"--print-to-pdf={generated}",
                 hp.as_uri(),
             ],
             check=True,
+            timeout=60,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        if not generated.is_file() or not generated.read_bytes().startswith(b"%PDF-"):
+            raise OSError("Browser did not produce a PDF.")
+        shutil.copyfile(generated, out_pdf)
 
 
 def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str = "en") -> None:
@@ -1135,7 +1275,7 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
-    from matplotlib.font_manager import FontProperties, findfont
+    from matplotlib.font_manager import findfont
     from matplotlib.patches import Circle, FancyBboxPatch
 
     vm = _extract_normalized_metrics(payload)
@@ -1144,7 +1284,20 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
     accent = _verdict_color(tier_idx)
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
 
-    with PdfPages(str(out_pdf)) as pdf:
+    zh = lang == "zh"
+    family = "DejaVu Sans"
+    if zh:
+        for name in ("Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "SimHei", "WenQuanYi Zen Hei"):
+            try:
+                findfont(name, fallback_to_default=False)
+            except ValueError:
+                continue
+            family = name
+            break
+        else:
+            # Keep the fallback legible on machines with no Chinese glyphs.
+            zh = False
+    with matplotlib.rc_context({"font.family": family}), PdfPages(str(out_pdf)) as pdf:
         # Part I: Review Card
         fig = plt.figure(figsize=(8.5, 11.0), facecolor=INK["paper"])
         ax = fig.add_axes([0, 0, 1, 1], facecolor=INK["paper"])
@@ -1153,60 +1306,82 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         ax.axis("off")
 
         ax.plot([0.68, 7.82], [10.35, 10.35], color=INK["black"], linewidth=1.6)
-        ax.text(0.68, 10.12, "PART I  ·  REVIEW CARD", fontsize=8.5, fontweight="bold", color=INK["muted"])
-        ax.text(7.82, 10.12, f"{vm['venue_label']}  ·  {vm['k_refs']} accepted peers", fontsize=9, fontweight="bold", color=INK["black"], ha="right")
+        ax.text(0.68, 10.12, "第一部分  ·  评审概览卡" if zh else "PART I  ·  REVIEW CARD", fontsize=8.5, fontweight="bold", color=INK["muted"])
+        peer_label = f"{vm['k_refs']} 篇录用论文" if zh else f"{vm['k_refs']} accepted peers"
+        ax.text(7.82, 10.12, f"{vm['venue_label']}  ·  {peer_label}", fontsize=9, fontweight="bold", color=INK["black"], ha="right")
 
         title_wrapped = "\n".join(textwrap.wrap(vm["title"], width=54)[:2])
         ax.text(0.68, 9.75, title_wrapped, fontsize=16, fontweight="bold", family="serif", color=INK["black"], va="top")
 
         # Subtle rounded Review Card frame
         ax.add_patch(FancyBboxPatch((0.68, 6.25), 7.14, 2.75, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=INK["tint"], edgecolor=INK["rule"], linewidth=0.9))
-        ax.text(0.95, 8.74, "STANDING VERDICT", fontsize=8, fontweight="bold", color=INK["light"])
-        ax.text(0.95, 8.12, str(pos["label"]), fontsize=26, fontweight="bold", family="serif", color=accent)
+        ax.text(0.95, 8.74, "综合定位" if zh else "STANDING VERDICT", fontsize=8, fontweight="bold", color=INK["light"])
+        label = _ZH_TIER_LABELS.get(pos["label"], pos["label"]) if zh else pos["label"]
+        ax.text(0.95, 8.12, label, fontsize=21 if len(label) > 14 else 25, fontweight="bold", family=family if zh else "serif", color=accent)
         ax.plot([4.55, 4.55], [7.88, 8.82], color=INK["rule"], linewidth=0.9)
-        ax.text(4.82, 8.74, "ACCEPTANCE PROBABILITY", fontsize=8, fontweight="bold", color=INK["light"])
-        ax.text(4.82, 8.15, f"{vm['p_main']*100:.1f}%", fontsize=30, fontweight="bold", color=INK["black"])
-        ax.text(4.82, 7.82, f"90% range: {vm['lo_main']*100:.1f}%–{vm['hi_main']*100:.1f}%  |  Single-shot: {vm['p_ss']*100:.1f}%", fontsize=8.4, color=INK["muted"])
+        adjusted = vm["adjusted"]
+        if adjusted is not None:
+            headline = "调整后录用概率" if zh else "Adjusted P(accept)"
+            meta = (f"第一阶段 {vm['first_committee']:.1%} · 会议录用率 {vm['pi_v']:.1%}" if zh else
+                    f"First estimate {vm['first_committee']:.1%} · Venue rate {vm['pi_v']:.1%}")
+        else:
+            headline = "录用概率" if zh else "ACCEPTANCE PROBABILITY"
+            meta = f"90% range: {vm['lo_main']:.1%}–{vm['hi_main']:.1%}  |  Single-shot: {vm['p_ss']:.1%}"
+        ax.text(4.82, 8.74, headline, fontsize=8, fontweight="bold", color=INK["light"])
+        ax.text(4.82, 8.15, f"{(adjusted if adjusted is not None else vm['p_main']):.1%}", fontsize=30, fontweight="bold", color=INK["black"])
+        ax.text(4.82, 7.82, meta, fontsize=8.1, color=INK["muted"])
         ax.plot([0.95, 7.55], [7.55, 7.55], color=INK["rule_soft"], linewidth=0.8)
 
         summary = textwrap.fill(
             f"{pos['summary']} Ranked #{vm['overall_rank']:.1f} of {vm['k_refs']+1} against accepted {vm['venue']} papers ({pos['lift_vs_prior']:.2f}x the {vm['pi_v']*100:.1f}% venue rate).",
             width=84,
         )
-        ax.text(0.95, 7.34, summary, fontsize=10, family="serif", color=INK["body"], va="top", linespacing=1.45)
+        if adjusted is not None:
+            comparison = oral_summary(vm["oral"], lang="zh" if zh else "en")
+            fit = vm["adjustment"]
+            if fit.get("model"):
+                source = (f"ICLR 2025 校准 · {fit['n_decisions']} 篇论文，{fit['n_accepted']} 篇录用" if zh else
+                          f"ICLR 2025 calibration · {fit['n_decisions']} decisions, {fit['n_accepted']} accepted")
+            else:
+                source = "当前配置未经单独校准" if zh else "No separate calibration for this configuration"
+            merit = "原始共识水平" if zh else "Original merit"
+            committee = "原始单次录用概率" if zh else "Original committee"
+            original = (f"{merit} {vm['p_main']:.1%} (90% · {vm['lo_main']:.1%}–{vm['hi_main']:.1%})"
+                        f"   ·   {committee} {vm['p_ss']:.1%}")
+            ax.text(0.95, 7.23, comparison or source, fontsize=10, fontweight="bold", color=INK["navy"])
+            ax.text(0.95, 6.88, original, fontsize=9, color=INK["body"])
+            if comparison:
+                ax.text(0.95, 6.56, source, fontsize=8.5, color=INK["muted"])
+        else:
+            ax.text(0.95, 7.34, summary, fontsize=10, family="serif", color=INK["body"], va="top", linespacing=1.45)
 
         # Minimalist dot-plot
-        ax.text(0.68, 5.75, "PEER-ANCHORED PROFILE", fontsize=9.2, fontweight="bold", color=INK["black"])
+        ax.text(0.68, 5.75, "多维度同行站位" if zh else "PEER-ANCHORED PROFILE", fontsize=9.2, fontweight="bold", color=INK["black"])
         ax.plot([0.68, 7.82], [5.62, 5.62], color=INK["black"], linewidth=1.0)
         dims = [d for d in vm["active_dims"] if d != "overall"] + (["overall"] if "overall" in vm["active_dims"] else [])
         x0, plen = 2.25, 4.15
         ax.plot([x0 + 0.5 * plen] * 2, [2.15, 5.30], color="#C7C2B8", linestyle="--", linewidth=0.9)
-        ax.text(x0 + 0.5 * plen, 5.38, "Accepted Median", fontsize=8.2, ha="center", color=INK["muted"])
+        ax.text(x0 + 0.5 * plen, 5.38, "录用中位数" if zh else "Accepted Median", fontsize=8.2, ha="center", color=INK["muted"])
         y_cur = 5.02
         for dim in dims:
             pct = max(0.0, min(1.0, float(vm["dim_pcts"][dim])))
             mr = float(vm["dim_ranks"].get(dim, 0.0))
             is_ov = dim == "overall"
             dx = x0 + pct * plen
-            ax.text(0.68, y_cur, dim.replace("_", " ").title(), fontsize=10, fontweight=("bold" if is_ov else "normal"), va="center", color=INK["black"])
+            dim_label = _ZH_DIM_LABELS.get(dim, dim) if zh else dim.replace("_", " ").title()
+            ax.text(0.68, y_cur, dim_label, fontsize=10, fontweight=("bold" if is_ov else "normal"), va="center", color=INK["black"])
             ax.plot([x0, x0 + plen], [y_cur, y_cur], color=INK["rule_soft"], linewidth=2.0)
             ax.plot([x0, dx], [y_cur, y_cur], color=(accent if is_ov else "#57534E"), linewidth=(2.2 if is_ov else 1.5))
-            ax.add_patch(Circle((dx, y_cur), radius=(0.085 if is_ov else 0.065), facecolor=(accent if is_ov else INK["black"]), edgecolor="none"))
+            ax.add_patch(Circle((dx, y_cur), radius=(0.085 if is_ov else 0.065), facecolor=(accent if is_ov else INK["black"]), edgecolor="none", zorder=3))
             ax.text(6.62, y_cur, f"#{mr:.1f}/{vm['k_refs']+1}", fontsize=9, family="monospace", va="center", color=INK["black"])
             ax.text(7.82, y_cur, f"{int(round(pct*100))}%", fontsize=9, family="monospace", va="center", ha="right", color=INK["muted"])
             y_cur -= 0.48
 
         audit = payload.get("protocol_audit") or {}
-        sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang)
+        sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang="zh" if zh else "en")
         if sources:
-            label = "参考论文来源" if lang == "zh" else "Reference Pool Sources"
-            font = None
-            if lang == "zh":
-                try:
-                    font = FontProperties(fname=findfont("Noto Sans CJK SC", fallback_to_default=False))
-                except ValueError:
-                    pass
-            ax.text(0.68, 1.48, f"{label} · {sources}", fontproperties=font, fontsize=8.5, color=INK["muted"])
+            label = "参考论文来源" if zh else "Reference Pool Sources"
+            ax.text(0.68, 1.48, f"{label} · {sources}", fontsize=8.5, color=INK["muted"])
 
         ax.plot([0.68, 7.82], [1.15, 1.15], color=INK["rule"], linewidth=0.8)
         ax.text(0.68, 0.90, f"P-Accept Blind Review · Evaluator: {vm['model']}", fontsize=8.5, color=INK["light"])
@@ -1214,48 +1389,69 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         pdf.savefig(fig, facecolor=INK["paper"])
         plt.close(fig)
 
-        # Part II: Review Feedback
-        fig2 = plt.figure(figsize=(8.5, 11.0), facecolor=INK["paper"])
-        ax2 = fig2.add_axes([0, 0, 1, 1], facecolor=INK["paper"])
-        ax2.set_xlim(0, 8.5)
-        ax2.set_ylim(0, 11.0)
-        ax2.axis("off")
-
-        ax2.plot([0.68, 7.82], [10.35, 10.35], color=INK["black"], linewidth=1.6)
-        ax2.text(0.68, 10.12, "PART II  ·  REVIEW FEEDBACK", fontsize=8.5, fontweight="bold", color=INK["muted"])
-        ax2.text(7.82, 10.12, vm["venue_label"], fontsize=9, fontweight="bold", color=INK["black"], ha="right")
-
+        # Split long reviews at paragraph boundaries; fixed page coordinates
+        # used to hide the committee forecast when the model gave more detail.
         dos = vm["dossier"]
-        y2 = 9.65
-        ax2.plot([0.68, 7.82], [y2, y2], color=INK["black"], linewidth=1.1)
-        y2 -= 0.25
-        ax2.text(0.68, y2, "01  Strengths", fontsize=10.5, fontweight="bold", family="serif", color=INK["black"], va="top")
-        for s in (dos.get("key_strengths") or [])[:4]:
-            st = textwrap.fill(f"—  {s}", width=74)
-            ax2.text(2.35, y2, st, fontsize=9.2, color=INK["body"], va="top")
-            y2 -= 0.21 * (st.count("\n") + 1) + 0.10
+        champ, flaw = ("支持理由", "拒稿风险") if zh else ("Champion case", "Rejection risk")
+        sections = [
+            ("相对优势" if zh else "Strengths",
+             [f"—  {s}" for s in (dos.get("key_strengths") or [])[:4]]),
+            ("优先修改项" if zh else "Priority\nrevisions",
+             [f"{i}.  {s}" for i, s in enumerate((dos.get("key_weaknesses_and_gaps") or [])[:4], 1)]),
+            ("评审预测" if zh else "Committee\nforecast", [
+                f"{champ} ({dos.get('champion_strength', '—')}) · {dos.get('champion_reason', '—')}",
+                f"{flaw} ({dos.get('fatal_flaw_severity', '—')}) · {dos.get('fatal_flaw_reason', '—')}",
+            ]),
+        ]
+        oral = vm["oral"]
+        if oral.get("status") == "scored":
+            entries = [
+                "本稿在前 / 在后。正分代表本稿胜出，交换顺序后结果相反时计为平局。" if zh else
+                "Margins show this draft first / second. Positive values favor this draft. A split decision counts as a tie."
+            ]
+            for r, d in zip(oral["references"], oral["pairwise"]["anchor_details"]):
+                tier = ("口头报告" if r["tier"] == "oral" else "获奖") if zh else r["tier"].title()
+                outcome = {"WIN": "胜", "TIE": "平", "LOSS": "负"}[d["outcome"]] if zh else d["outcome"].title()
+                entries.append(f"{tier} · {order_margins(d)} · {outcome}   {r.get('title') or r['paper_id']}")
+            sections.append(("口头及获奖论文" if zh else "Oral and\naward papers", entries))
 
-        y2 -= 0.14
-        ax2.plot([0.68, 7.82], [y2, y2], color=INK["rule"], linewidth=0.9)
-        y2 -= 0.24
-        ax2.text(0.68, y2, "02  Priority\nRevisions", fontsize=10.5, fontweight="bold", family="serif", color=INK["black"], va="top")
-        for i, w in enumerate((dos.get("key_weaknesses_and_gaps") or [])[:4], start=1):
-            wt = textwrap.fill(f"{i}.  {w}", width=74)
-            ax2.text(2.35, y2, wt, fontsize=9.2, color=INK["body"], va="top")
-            y2 -= 0.21 * (wt.count("\n") + 1) + 0.10
+        def feedback_page(number):
+            page = plt.figure(figsize=(8.5, 11.0), facecolor=INK["paper"])
+            axes = page.add_axes([0, 0, 1, 1], xlim=(0, 8.5), ylim=(0, 11.0))
+            axes.axis("off")
+            axes.plot([0.68, 7.82], [10.35, 10.35], color=INK["black"], linewidth=1.6)
+            heading = "第二部分  ·  详细评审意见" if zh else "PART II  ·  REVIEW FEEDBACK"
+            axes.text(0.68, 10.12, heading, fontsize=8.5, fontweight="bold", color=INK["muted"])
+            axes.text(7.82, 10.12, vm["venue_label"], fontsize=9, fontweight="bold", ha="right")
+            axes.text(7.82, 0.60, f"{number:02d}", fontsize=8.5, color=INK["light"], ha="right")
+            return page, axes
 
-        y2 -= 0.14
-        ax2.plot([0.68, 7.82], [y2, y2], color=INK["rule"], linewidth=0.9)
-        y2 -= 0.24
-        ax2.text(0.68, y2, "03  Committee\nForecast", fontsize=10.5, fontweight="bold", family="serif", color=INK["black"], va="top")
-        ct = textwrap.fill(f"Champion Case ({dos.get('champion_strength', '—')}): {dos.get('champion_reason', '—')}", width=74)
-        ax2.text(2.35, y2, ct, fontsize=9.2, color=INK["body"], va="top")
-        y2 -= 0.21 * (ct.count("\n") + 1) + 0.14
-        ft = textwrap.fill(f"Primary Rejection Risk ({dos.get('fatal_flaw_severity', '—')}): {dos.get('fatal_flaw_reason', '—')}", width=74)
-        ax2.text(2.35, y2, ft, fontsize=9.2, color=INK["body"], va="top")
-
-        pdf.savefig(fig2, facecolor=INK["paper"])
-        plt.close(fig2)
+        number, y = 2, 9.85
+        page, axes = feedback_page(number)
+        for idx, (name, items) in enumerate(sections, 1):
+            new_section = True
+            for item in items:
+                lines = textwrap.wrap(item, width=70)
+                while lines:
+                    count = min(44, len(lines))
+                    height = 0.18 * count + 0.12
+                    if y - height - (0.26 if new_section else 0) < 0.9:
+                        pdf.savefig(page)
+                        plt.close(page)
+                        number += 1
+                        page, axes = feedback_page(number)
+                        new_section, y = True, 9.85
+                    if new_section:
+                        axes.plot([0.68, 7.82], [y, y], color=INK["rule"], linewidth=0.9)
+                        y -= 0.23
+                        axes.text(0.68, y, f"{idx:02d}  {name}", fontsize=10, fontweight="bold", va="top")
+                        new_section = False
+                    axes.text(2.35, y, "\n".join(lines[:count]), fontsize=9.2, color=INK["body"], va="top")
+                    y -= height
+                    lines = lines[count:]
+            y -= 0.12
+        pdf.savefig(page)
+        plt.close(page)
 
 
 def render_report_pdf(

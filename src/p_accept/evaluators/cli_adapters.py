@@ -61,6 +61,12 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     "-o",
                     str(out_file),
                 ]
+                if self.model == "gpt-6.3-astra":
+                    # Keep the calibration and inference environments identical.
+                    # No personal MCP servers, tools or effort overrides in blind reviews.
+                    cmd.extend(["--ignore-user-config", "-c", 'model_reasoning_effort="medium"'])
+                    for feature in ("apps", "plugins", "shell_tool", "unified_exec", "multi_agent"):
+                        cmd.extend(["--disable", feature])
                 if image_paths:
                     for img in image_paths:
                         img_p = Path(img)
@@ -73,7 +79,8 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                         cwd=tmpdir,
                         input=full_prompt,
                         capture_output=True,
-                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
                         timeout=self.timeout,
                         check=False,
                     )

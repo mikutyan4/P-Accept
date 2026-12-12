@@ -9,11 +9,13 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 import yaml
 
+from p_accept.adjusted import apply_adjustment, profile_for_run
 from p_accept.blind import (
     RawPaper,
     _strip_preamble_keep_from_abstract,
@@ -41,6 +43,7 @@ from p_accept.fetchers import (
     load_local_pdf_dir,
     suggest_same_field_papers,
 )
+from p_accept.oral import ORAL_K, eligible, evaluate_oral_pool, oral_references, search_oral_peers
 from p_accept.presets import (
     download_preset_peers,
     is_valid_pdf,
@@ -59,6 +62,7 @@ from p_accept.ranking import (
 )
 from p_accept.protocol import (
     MIN_PEER_PAGES,
+    PoolAuditResult,
     STANDARD_MIN_K,
     audit_reference_pool,
     build_protocol_receipt,
@@ -177,12 +181,17 @@ def cmd_search_peers(args: argparse.Namespace) -> int:
              for line in candidate.raw_text.splitlines() if line.strip()),
             "",
         )
-    preset, matches = search_preset_peers(
-        query_text, args.venue, target_year=args.year, ref_year=args.ref_year,
-        top_k=args.top, candidate_title=title,
-    )
+    if getattr(args, "oral_only", False):
+        preset, matches = search_oral_peers(
+            candidate, args.venue, target_year=args.year, ref_year=args.ref_year, top_k=args.top,
+        )
+    else:
+        preset, matches = search_preset_peers(
+            query_text, args.venue, target_year=args.year, ref_year=args.ref_year,
+            top_k=args.top, candidate_title=title,
+        )
     paths = []
-    if preset is not None and args.download_dir is not None:
+    if preset is not None and matches and args.download_dir is not None:
         result = download_preset_peers(preset, matches, k=args.k, cache_dir=args.download_dir)
         paths = result["pdf_paths"]
 
@@ -192,6 +201,8 @@ def cmd_search_peers(args: argparse.Namespace) -> int:
         }, ensure_ascii=False, indent=2))
     elif preset is None:
         print(f"No preset catalog found for {args.venue}.")
+    elif not matches and getattr(args, "oral_only", False):
+        print(f"No tagged oral or award peers found for {args.venue} {preset['year']}.")
     else:
         print(f"{preset['venue']} {preset['year']} accepted peers")
         print(f"{'Rank':>4} {'Similarity':>10}  {'Tier':<10}  Title / PDF or DOI")
@@ -359,13 +370,6 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         )
         return 2
 
-    use_v2 = getattr(args, "pipeline", "v2") == "v2"
-    prompt_ver = "v3_full_veto" if use_v2 else "v2_forensic"
-    max_chars = args.max_chars if args.max_chars is not None else (70000 if use_v2 else 16000)
-    use_vision = use_v2 and not getattr(args, "no_vision", False)
-    use_pairwise = use_v2 and not getattr(args, "no_pairwise", False)
-    workers = max(1, int(getattr(args, "workers", 6)))
-
     cand_path = Path(args.candidate)
     cand = _load_candidate(cand_path)
     cand_query_text = f"{cand.title}\n{cand.abstract or cand.raw_text[:2500]}".strip()
@@ -469,6 +473,81 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             print(f"\nSaved download list to: {sug_file}", file=sys.stderr)
         return 2
 
+    ckpt = None
+    if not getattr(args, "no_cache", False):
+        ckpt = CheckpointStore(args.checkpoint or Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl")
+    try:
+        payload = evaluate_accepted_pool(
+            args, cand, pool_audit, prior_yr, "auto_openalex_arxiv" if auto_fetched else f"local:{refs_dir.name}", ckpt
+        )
+    except FileNotFoundError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    oral = _oral_comparison(args, cand, refs, refs_dir, prior_yr, ckpt, payload["calibration"])
+    profile = profile_for_run(args, payload["protocol_audit"])
+    apply_adjustment(payload["calibration"], oral, profile)
+    payload["oral_comparison"] = oral
+    return _write_reports(args, payload)
+
+
+def _oral_comparison(
+    args: argparse.Namespace,
+    cand: RawPaper,
+    refs: list[RawPaper],
+    refs_dir: Path,
+    year: int,
+    ckpt: CheckpointStore | None,
+    calibration: dict[str, Any],
+) -> dict[str, Any]:
+    if not eligible(calibration["positioning"]):
+        return {"status": "below_threshold"}
+    if getattr(args, "no_oral", False) or getattr(args, "no_pairwise", False):
+        return {"status": "disabled"}
+
+    explicit = getattr(args, "oral_refs_dir", None)
+    directory = Path(explicit) if explicit else refs_dir / "oral"
+    fetch = not (explicit or getattr(args, "refs_dir", None))
+    print(f"[Oral] Finding {ORAL_K} additional {args.venue} {year} oral or award papers...")
+    try:
+        pool = oral_references(cand, refs, args.venue, year, directory=directory, fetch=fetch)
+        if len(pool.valid_refs) != ORAL_K or pool.low_relevance:
+            print("[Oral] Insufficient relevant anchors. Using the first estimate alone.", file=sys.stderr)
+            return {"status": "unavailable", "n_valid": len(pool.valid_refs), "issues": pool.issues}
+        result = evaluate_oral_pool(
+            cand, pool, model=args.model, workers=args.workers, checkpoint=ckpt, seed=args.seed
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        # A missing PDF, incomplete comparison or unavailable evaluator must
+        # never turn into a fabricated loss or destroy a completed review.
+        print(f"[Oral] Comparison failed ({type(exc).__name__}). Using the first estimate alone.", file=sys.stderr)
+        return {"status": "failed", "error_type": type(exc).__name__}
+    result["source"] = "preset" if fetch else "local_manifest"
+    result["ref_year"] = year
+    return result
+
+
+def evaluate_accepted_pool(
+    args: argparse.Namespace,
+    cand: RawPaper,
+    pool_audit: PoolAuditResult,
+    prior_yr: int,
+    ref_source: str,
+    ckpt: CheckpointStore | None,
+) -> dict[str, Any]:
+    """Score an audited pool identically for live reviews and labelled experiments."""
+    override_reason = (getattr(args, "allow_nonstandard_protocol", None) or "").strip()
+    arg_deviations = validate_protocol_args(args)
+    refs = pool_audit.valid_refs
+    if not override_reason and (arg_deviations or pool_audit.low_relevance or len(refs) < args.k):
+        raise ValueError("The accepted-paper pool or options failed the standard protocol.")
+    use_v2 = getattr(args, "pipeline", "v2") == "v2"
+    prompt_ver = "v3_full_veto" if use_v2 else "v2_forensic"
+    max_chars = args.max_chars if args.max_chars is not None else (70000 if use_v2 else 16000)
+    use_vision = use_v2 and not getattr(args, "no_vision", False)
+    use_pairwise = use_v2 and not getattr(args, "no_pairwise", False)
+    workers = max(1, int(getattr(args, "workers", 6)))
+    cand_path = Path(args.candidate)
+
     # Strict blind sanitization & audit using cryptographically shuffled neutral Paper_01..Paper_N IDs
     # (NEVER expose "Candidate" vs "Ref_01" in blind headers or montage directory names!)
     import secrets as _secrets
@@ -505,12 +584,6 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     ref_blind_texts = [blind_by_pid[r.paper_id] for r in refs]
     ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
 
-    if getattr(args, "no_cache", False):
-        ckpt = None
-    elif args.checkpoint:
-        ckpt = CheckpointStore(args.checkpoint)
-    else:
-        ckpt = CheckpointStore(Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl")
     models_to_run = [args.model]
     if getattr(args, "ensemble_model", None):
         models_to_run.append(args.ensemble_model)
@@ -589,8 +662,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     default_w = DEFAULT_WEIGHTS_V2_JSON if (use_v2 and DEFAULT_WEIGHTS_V2_JSON.exists()) else DEFAULT_WEIGHTS_V1_JSON
     weights_path = Path(args.weights) if args.weights else default_w
     if not weights_path.exists():
-        print(f"Calibration weights not found at {weights_path}. Run calibration first.", file=sys.stderr)
-        return 1
+        raise FileNotFoundError(f"Calibration weights not found at {weights_path}. Run calibration first.")
     cal = PriorAdjustedCalibrator.load(weights_path)
 
     yaml_pi, noise_v, n_rev = lookup_venue_params(args.venue, year=args.year)
@@ -669,8 +741,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         k_refs=len(refs),
         permutations=int(args.permutations),
         pipeline="v2.5" if pairwise_res is not None else ("v2" if use_v2 else "v1"),
-        ref_selection=ref_selection,
-        ref_source="auto_openalex_arxiv" if auto_fetched else f"local:{refs_dir.name}",
+        ref_selection=getattr(args, "ref_selection", "topic_matched"),
+        ref_source=ref_source,
         ref_year=prior_yr,
         vision=use_vision,
         independent_dims=use_indep,
@@ -682,24 +754,6 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     )
 
     display_title = cand.title.strip() if (cand.title and cand.title.strip()) else cand_path.name
-    report_md = format_report_markdown(
-        display_title,
-        args.venue,
-        primary_rank,
-        cal_pred,
-        primary_dossier.dossier,
-        pairwise_res=pairwise_res,
-        ensemble_models=[r.model for _, _, r in per_model_results] if len(per_model_results) > 1 else None,
-        venue_noise_info=(noise_v, n_rev),
-        protocol_audit=protocol_receipt,
-    )
-    out_raw = Path(args.out) if args.out else Path(f"./{cand_path.stem}_p_accept_report.pdf")
-    out_raw.parent.mkdir(parents=True, exist_ok=True)
-    md_out = out_raw.with_suffix(".md") if out_raw.suffix.lower() in {".pdf", ".json"} else out_raw
-    json_out = md_out.with_suffix(".json")
-    pdf_out = out_raw if out_raw.suffix.lower() == ".pdf" else md_out.with_suffix(".pdf")
-
-    md_out.write_text(report_md, encoding="utf-8")
     payload: dict[str, Any] = {
         "candidate": str(cand_path),
         "candidate_title": display_title,
@@ -718,6 +772,31 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         payload["pairwise"] = pairwise_res.to_dict()
     if len(per_model_results) > 1:
         payload["ensemble_rankings"] = [r.to_dict() for _, _, r in per_model_results]
+    return payload
+
+
+def _write_reports(args: argparse.Namespace, payload: dict[str, Any]) -> int:
+    cand_path = Path(args.candidate)
+    venue_noise = payload["venue_noise_info"]
+    report_md = format_report_markdown(
+        payload["candidate_title"],
+        payload["venue"],
+        SimpleNamespace(**payload["ranking"]),
+        payload["calibration"],
+        payload["dossier"],
+        pairwise_res=DirectPairwiseResult(**payload["pairwise"]) if payload.get("pairwise") else None,
+        ensemble_models=[r["model"] for r in payload.get("ensemble_rankings", [])] or None,
+        venue_noise_info=(venue_noise["noise_ratio_v"], venue_noise["n_reviewers"]),
+        protocol_audit=payload["protocol_audit"],
+        oral_comparison=payload.get("oral_comparison"),
+    )
+    out_raw = Path(args.out) if args.out else Path(f"./{cand_path.stem}_p_accept_report.pdf")
+    out_raw.parent.mkdir(parents=True, exist_ok=True)
+    md_out = out_raw.with_suffix(".md") if out_raw.suffix.lower() in {".pdf", ".json"} else out_raw
+    json_out = md_out.with_suffix(".json")
+    pdf_out = out_raw if out_raw.suffix.lower() == ".pdf" else md_out.with_suffix(".pdf")
+
+    md_out.write_text(report_md, encoding="utf-8")
     json_out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     saved_msg = f"Saved report to {md_out} and JSON to {json_out}"
@@ -780,22 +859,22 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     year = int(year_s) if year_s.isdigit() else None
     ref_choice = input("4. Reference source — [A]uto-fetch from arXiv or [L]ocal PDF folder? (A/l, default: A): ").strip().lower()
 
-    if not ref_choice.startswith("l"):
-        prior_yr = (year - 1) if year else 2025
-        refs_dir = Path(f"./refs_{venue}_{prior_yr}")
-        print(f"Auto-fetching 10 prior-year accepted papers for {venue} {prior_yr} via presets, OpenAlex, or arXiv into {refs_dir}...")
-        fetch_venue_references(venue=venue, year=prior_yr, out_dir=refs_dir, count=10)
-    else:
-        refs_s = input("   Path to local folder of prior-year accepted PDFs: ").strip()
-        refs_dir = Path(refs_s)
+    # Keep automatic retrieval in cmd_evaluate so it can use the candidate's
+    # topic and fetch a separate oral panel only after an eligible verdict.
+    refs_dir = None
+    if ref_choice.startswith("l"):
+        refs_dir = input("   Path to local folder of prior-year accepted PDFs: ").strip()
+        if not refs_dir:
+            print("Aborted: local reference path is required.", file=sys.stderr)
+            return 1
 
-    model = input("5. Offline evaluator model (default: codex:gpt-6.2-sol): ").strip() or "codex:gpt-6.2-sol"
+    model = input("5. Offline model (default codex:gpt-6.2-sol, calibrated option codex:gpt-6.3-astra): ").strip() or "codex:gpt-6.2-sol"
     ens = input("6. Optional 2nd model for ensemble (press Enter to skip, e.g. codex:gpt-6.2-astra): ").strip() or None
     out_p = input("7. Output report path (default: ./p_accept_report.pdf): ").strip() or "./p_accept_report.pdf"
 
     ns = argparse.Namespace(
         candidate=cand,
-        refs_dir=str(refs_dir),
+        refs_dir=refs_dir,
         venue=venue,
         year=year,
         accept_rate=None,
@@ -872,6 +951,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--top", type=int, default=15, help="Number of ranked matches")
     p_search.add_argument("--download-dir", type=Path, help="Download verified PDFs into this directory")
     p_search.add_argument("--k", type=int, default=10, help="Maximum number of PDFs to download")
+    p_search.add_argument("--oral-only", action="store_true", help="Restrict results to tagged oral and award papers")
     p_search.add_argument("--json", action="store_true", help="Print JSON")
     p_search.set_defaults(func=cmd_search_peers)
 
@@ -898,6 +978,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval = sub.add_parser("evaluate", help="Run full blind peer-anchored evaluation & calibrated P(Accept)")
     p_eval.add_argument("--candidate", required=True, help="Path to candidate PDF or Markdown")
     p_eval.add_argument("--refs-dir", default=None, help="Directory of prior-year accepted PDFs (if omitted, auto-fetches via presets, OpenAlex, or arXiv!)")
+    oral_options = p_eval.add_mutually_exclusive_group()
+    oral_options.add_argument("--oral-refs-dir", help="Separate local oral/award PDFs with peer_provenance.json (local default: <refs-dir>/oral)")
+    oral_options.add_argument("--no-oral", action="store_true", help="Skip the additional comparison after Accept or Strong Accept")
     p_eval.add_argument("--ref-year", type=int, default=None, help="Prior year for auto-fetched references (default: year - 1)")
     p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
     p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
@@ -906,7 +989,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--accept-rate", type=float, default=None, help="Override historical acceptance rate pi_v in (0,1)")
     p_eval.add_argument("--k", type=int, default=10, help="Reference pool size K (default: 10)")
     p_eval.add_argument("--permutations", type=int, default=3, help="Number of blind permutations M (default: 3)")
-    p_eval.add_argument("--model", default="codex:gpt-6.2-sol", help="Offline evaluator spec, e.g. codex:gpt-6.2-sol, openai:<model>, gemini:<model>, deepseek:<model>")
+    p_eval.add_argument("--model", default="codex:gpt-6.2-sol", help="Offline evaluator spec. Use codex:gpt-6.3-astra for the two-stage calibration. Default codex:gpt-6.2-sol.")
     p_eval.add_argument("--ensemble-model", default=None, help="Optional second offline evaluator for 2-model ensembling (e.g., codex:gpt-6.2-astra)")
     p_eval.add_argument("--pipeline", choices=["v1", "v2"], default="v2", help="Pipeline version: v2 (v2.5 70k + vision + veto + pairwise + noise scaling, default) or v1 (16k text-only)")
     p_eval.add_argument("--no-vision", action="store_true", help="Disable blind-masked PDF page images in v2")
