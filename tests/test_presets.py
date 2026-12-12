@@ -386,3 +386,20 @@ def test_verified_arxiv_outranks_preprint(tmp_path, monkeypatch):
     result = presets.download_preset_peers(preset, matches, k=2, cache_dir=tmp_path)
     assert [path.name for path in result["pdf_paths"]] == ["lower.pdf", "higher.pdf"]
     assert [r["provenance"] for r in result["fetched_records"]] == ["arxiv_venue_verified", "arxiv_preprint"]
+
+
+def test_recovers_multiline_pdf_title_without_metadata(tmp_path):
+    from p_accept.blind import blind_pdf_file
+
+    path = tmp_path / "draft.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 80), "Text-Conditioned Coordinates", fontsize=18)
+        page.insert_text((72, 102), "for Visual Grounding", fontsize=18)
+        page.insert_text((72, 140), "Anonymous Author", fontsize=11)
+        page.insert_text((72, 180), "Abstract", fontsize=12)
+        doc.save(path)
+
+    assert blind_pdf_file(path).title == (
+        "Text-Conditioned Coordinates for Visual Grounding"
+    )

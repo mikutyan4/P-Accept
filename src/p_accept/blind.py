@@ -193,6 +193,28 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -
     doc = pymupdf.open(str(pdf_path))
     meta = doc.metadata or {}
     meta_title = (meta.get("title") or "").strip()
+    if not meta_title and len(doc):
+        lines = []
+        for block in doc[0].get_text("dict", sort=True)["blocks"]:
+            for line in block.get("lines", []):
+                spans = line["spans"]
+                text = "".join(s["text"] for s in spans).strip()
+                if not text:
+                    continue
+                if re.match(r"^(abstract|(?:1\.?\s+)?introduction)\b", text, re.I):
+                    break
+                if not _looks_like_banner_or_venue(text):
+                    lines.append((text, max(s["size"] for s in spans)))
+            else:
+                continue
+            break
+
+        if lines:
+            largest = max(size for _, size in lines)
+            if any(size < largest - 0.5 for _, size in lines):
+                meta_title = " ".join(
+                    text for text, size in lines if size >= largest - 0.5
+                )
     meta_author_str = (meta.get("author") or "").strip()
 
     # Parse author names from PDF metadata (if present) for subsequent scrubbing
