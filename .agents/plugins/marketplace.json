@@ -1,0 +1,20 @@
+{
+  "name": "p-accept-github",
+  "interface": {
+    "displayName": "P-Accept · GitHub preview"
+  },
+  "plugins": [
+    {
+      "name": "p-accept",
+      "source": {
+        "source": "local",
+        "path": "./codex_plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

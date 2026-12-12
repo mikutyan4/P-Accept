@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "p-accept": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-config",
+        "--no-project",
+        "--python",
+        "3.12",
+        "--with",
+        "p-accept @ git+https://github.com/mikutyan4/P-Accept.git@5ac39f12945b0402a7769c51117a3a827d6a8384",
+        "python",
+        "-I",
+        "-B",
+        "-X",
+        "utf8",
+        "server.py"
+      ],
+      "cwd": ".",
+      "startup_timeout_sec": 240,
+      "tool_timeout_sec": 120
+    }
+  }
+}

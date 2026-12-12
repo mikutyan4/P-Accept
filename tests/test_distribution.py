@@ -12,6 +12,19 @@ from p_accept.presets import load_preset_papers
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_github_marketplace_pins_engine_instead_of_developer_paths():
+    catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf8"))
+    entry, = catalog["plugins"]
+    plugin = (ROOT / entry["source"]["path"]).resolve()
+    assert plugin == ROOT / "codex_plugin" and entry["name"] == "p-accept"
+    spec = json.loads((plugin / ".mcp.json").read_text(encoding="utf8"))["mcpServers"]["p-accept"]
+    assert spec["command"] == "uv" and spec["cwd"] == "."
+    args = spec["args"]
+    pin = args[args.index("--with") + 1]
+    assert re.fullmatch(r"p-accept @ git\+https://github\.com/mikutyan4/P-Accept\.git@[0-9a-f]{40}", pin)
+    assert args[-1] == "server.py"
+
+
 def test_versioned_stage_only_copies_plugin_files(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     import install_codex_plugin as install
