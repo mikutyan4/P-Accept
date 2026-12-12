@@ -76,7 +76,7 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Borderline Reject",
         "short": "Borderline Rej.",
         "zh": "边缘拒稿",
-        "min_llr": -0.55,
+        "min_llr": -0.45,
         "color": "#d97706",
         "summary": "Below the typical accepted-peer bar; targeted experiments or stronger technical justification are needed to cross the cutoff.",
     },
@@ -85,7 +85,7 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Borderline Accept",
         "short": "Borderline Acc.",
         "zh": "边缘录用",
-        "min_llr": -0.05,
+        "min_llr": 0.20,
         "color": "#2563eb",
         "summary": "Right around the venue cutoff; outcome will depend heavily on reviewer assignment and rebuttal execution.",
     },
@@ -94,7 +94,7 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Accept",
         "short": "Accept",
         "zh": "建议录用",
-        "min_llr": 0.65,
+        "min_llr": 0.90,
         "color": "#0d9488",
         "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
     },
@@ -103,15 +103,16 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Strong Accept",
         "short": "Strong Accept",
         "zh": "强烈推荐录用",
-        "min_llr": 1.40,
+        "min_llr": 1.65,
         "color": "#15803d",
         "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
     },
 )
 
-# Empirically measured forward-year recency drift when comparing Year T drafts against Year T-1 peers
-# (newer drafts cite newer baselines/models, inflating raw peer percentile by ~+0.08 to +0.11).
-DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.25
+# Forward-year recency-drift penalty when comparing Year T drafts against Year T-1 peers
+# (newer drafts cite newer baselines/models and face annual venue-bar inflation, inflating raw
+# peer percentile by ~+8 to +12 pts; set to 0.0 automatically for same-year peer pools).
+DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.45
 
 
 def classify_positioning(

@@ -194,8 +194,9 @@ def audit_reference_pool(
             rejected_self.append(f"{r.paper_id} (text-sim={sim:.2f})")
             continue
         filtered_refs.append(r)
-        clean_title = (r.title or r.paper_id).strip()
         source = (peer_provenance or {}).get(Path(r.source_path).name, {}) if r.source_path else {}
+        # Catalog titles are often cleaner than embedded PDF metadata (used for reporting only).
+        clean_title = str(source.get("title") or r.title or r.paper_id).strip()
         provenance = source.get("provenance")
         peer_audits.append(
             ReferencePeerAudit(

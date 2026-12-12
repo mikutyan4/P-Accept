@@ -213,28 +213,28 @@ def test_positioning_tiers_and_report_gauge() -> None:
     from p_accept.report import format_report_markdown
 
     # At ISCA (pi_v = 0.21), probabilities progress monotonically across all 5 tiers
-    # (Accept >= 33.7%, Strong Accept >= 51.9% with tightened min_llr=1.40)
+    # (B-Rej >= 14.5%, B-Acc >= 24.5%, Accept >= 39.5%, Strong Accept >= 58.1% with min_llr=1.65)
     expected = [
         (0.08, "Reject"),
-        (0.16, "Borderline Reject"),
-        (0.26, "Borderline Accept"),
-        (0.44, "Accept"),
-        (0.58, "Strong Accept"),
+        (0.18, "Borderline Reject"),
+        (0.30, "Borderline Accept"),
+        (0.48, "Accept"),
+        (0.65, "Strong Accept"),
     ]
     for prob, label in expected:
         pos = classify_positioning(prob, 0.21)
         assert pos["label"] == label
 
-    # At NeurIPS (pi_v = 0.26), sub-50% probability must never be called Strong Accept
-    assert classify_positioning(0.49, 0.26)["label"] == "Accept"
-    assert classify_positioning(0.62, 0.26)["label"] == "Strong Accept"
+    # At NeurIPS (pi_v = 0.26), sub-50% single-shot probability must never be called Strong Accept
+    assert classify_positioning(0.52, 0.26)["label"] == "Accept"
+    assert classify_positioning(0.68, 0.26)["label"] == "Strong Accept"
 
     # Forensic veto consistency guards: fatal flaw caps at Borderline Accept; major+weak caps at Accept
     pos_fatal = classify_positioning(0.75, 0.23, fatal_flaw_severity="fatal", champion_strength="weak")
     assert pos_fatal["label"] == "Borderline Accept" and pos_fatal["veto_capped"] is True
-    pos_major_weak = classify_positioning(0.62, 0.23, fatal_flaw_severity="major", champion_strength="weak")
+    pos_major_weak = classify_positioning(0.68, 0.23, fatal_flaw_severity="major", champion_strength="weak")
     assert pos_major_weak["label"] == "Accept" and pos_major_weak["veto_capped"] is True
-    pos_clean = classify_positioning(0.62, 0.23, fatal_flaw_severity="minor", champion_strength="strong_champion")
+    pos_clean = classify_positioning(0.68, 0.23, fatal_flaw_severity="minor", champion_strength="strong_champion")
     assert pos_clean["label"] == "Strong Accept" and pos_clean["veto_capped"] is False
 
     # Short-format EDA venues (DAC / ASP-DAC) have explicit configs and cohort budget equalization
@@ -265,18 +265,18 @@ def test_positioning_tiers_and_report_gauge() -> None:
         "ISCA",
         _DummyRank(),
         {
-            "p_accept": 0.55,
-            "ci_low": 0.40,
-            "ci_high": 0.69,
+            "p_accept": 0.65,
+            "ci_low": 0.50,
+            "ci_high": 0.78,
             "venue_accept_rate": 0.21,
             "venue_noise_gamma": 1.125,
-            "positioning": classify_positioning(0.55, 0.21),
+            "positioning": classify_positioning(0.65, 0.21),
         },
         {"key_strengths": ["Clear win."], "key_weaknesses_and_gaps": ["Add ablation."]},
         venue_noise_info=(2.0, 5.0),
     )
     assert "[ ★ STRONG ACCEPT ★ ]" in md
-    assert "2.62×" in md
+    assert "3.10×" in md
 
 
 def test_install_skill_targets_all_agents(tmp_path) -> None:

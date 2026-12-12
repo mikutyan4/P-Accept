@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from datetime import date
 import html
+import math
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +25,7 @@ from typing import Any
 from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
 from p_accept.protocol import format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2
+from p_accept.report import oral_summary, order_margins
 
 # Restrained archival print ink palette (pure paper, rich ink, hairline gray, 1 quiet accent)
 INK = {
@@ -55,6 +58,14 @@ def _find_chrome_binary() -> str | None:
             return found
         if cand.startswith("/") and Path(cand).exists():
             return cand
+    if os.name == "nt":
+        for root in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            if not os.environ.get(root):
+                continue
+            for exe in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
+                path = Path(os.environ[root]) / exe
+                if path.is_file():
+                    return str(path)
     return None
 
 
@@ -130,7 +141,7 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
 
     cand_raw = str(payload.get("candidate_title") or "").strip()
     if not cand_raw:
-        cand_raw = Path(str(payload.get("candidate") or "Manuscript")).name
+        cand_raw = Path(str(payload.get("candidate") or "Manuscript")).name.removesuffix(".pdf")
     if len(cand_raw) > 135:
         cand_raw = cand_raw[:132].rstrip() + "…"
 
@@ -173,6 +184,8 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         "pairwise": pw,
         "dossier": dos,
         "audit": audit,
+        "oral": payload.get("oral_comparison") or {},
+        "recency_offset": float(cal.get("recency_logit_offset") or 0.0),
     }
 
 
@@ -226,43 +239,646 @@ _ZH_FLAW_LABELS = {
 }
 
 
-def _render_scale_svg(tier_idx: int, accent: str, *, lang: str = "en") -> str:
-    """Minimalist 5-point editorial axis with crisp vertical ticks and one rounded dot."""
-    w, h = 660, 44
-    pad_l, pad_r = 46, 46
+def _render_positioning_scurve_svg(
+    p_main_pct: float,
+    lo_pct: float,
+    hi_pct: float,
+    pi_pct: float,
+    cutoffs: dict[str, float],
+    accent: str,
+    *,
+    s2_score_pct: float | None = None,
+    lang: str = "en",
+) -> str:
+    """Characteristic 2-stage S-curve: Paper Quality (x) -> P(Accept) (y).
+
+    Clearly separates:
+      - Stage 1 (left brace): red flat Reject floor + steep Borderline cliff -> P(Accept)
+      - Stage 2 (right brace): long flat Saturated Plateau -> Accepted -> Top-Tier -> Best Paper
+    """
+    del lo_pct, hi_pct
+    zh = lang == "zh"
+    w, h = 364, 282
+    x0, x1 = 44.0, 352.0
+    y0, y1 = 44.0, 224.0
+    pw, ph = x1 - x0, y1 - y0
+    font_fam = (
+        "'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Lato',sans-serif"
+        if zh
+        else "'Lato','Liberation Sans',sans-serif"
+    )
+    mono_fam = "'Liberation Mono',Consolas,monospace"
+
+    def _px(u: float) -> float:
+        return x0 + max(0.0, min(1.0, u)) * pw
+
+    def _py(p_01: float) -> float:
+        return y1 - max(0.0, min(1.0, p_01)) * ph
+
+    def _expit(z: float) -> float:
+        return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, z))))
+
+    def _top_brace(xl: float, xr: float, y_bot: float, bh: float = 8.0) -> str:
+        """Smooth horizontal curly brace (⏞) spanning [xl, xr] pointing upward."""
+        xm = (xl + xr) / 2.0
+        ym = y_bot - bh * 0.50
+        yt = y_bot - bh
+        r = min(7.0, (xr - xl) * 0.08)
+        return (
+            f"M {xl:.1f},{y_bot:.1f} "
+            f"Q {xl:.1f},{ym:.1f} {xl + r:.1f},{ym:.1f} "
+            f"L {xm - r:.1f},{ym:.1f} "
+            f"Q {xm:.1f},{ym:.1f} {xm:.1f},{yt:.1f} "
+            f"Q {xm:.1f},{ym:.1f} {xm + r:.1f},{ym:.1f} "
+            f"L {xr - r:.1f},{ym:.1f} "
+            f"Q {xr:.1f},{ym:.1f} {xr:.1f},{y_bot:.1f}"
+        )
+
+    pi_01 = max(0.05, min(0.55, pi_pct / 100.0))
+    p_01 = max(0.01, min(0.99, p_main_pct / 100.0))
+
+    # Characteristic 3-zone x geometry:
+    #   [0.00, 0.22] Red flat Reject floor
+    #   [0.22, 0.44] Steep Borderline cliff (Stage 1)
+    #   [0.44, 1.00] Long flat Saturated Plateau (Stage 2)
+    u_rej = 0.22
+    u_acc = 0.44
+
+    if s2_score_pct is not None:
+        s2_01 = max(0.0, min(1.0, s2_score_pct / 100.0))
+        u_star = u_acc + 0.04 + (0.96 - u_acc - 0.04) * s2_01
+        t_star = (u_star - u_acc) / (1.0 - u_acc)
+        # Higher saturated slope so Best Paper ceiling cleanly reaches ~86-90%
+        y_ceil = max(0.86, min(0.95, p_01 + 0.17 * (1.0 - s2_01)))
+        sat_frac = 1.0 - math.exp(-1.55 * t_star)
+        denom = max(0.18, 1.0 - sat_frac)
+        y_knee = max(pi_01 + 0.22, min(p_01 - 0.03, (p_01 - y_ceil * sat_frac) / denom))
+        y_knee = max(0.48, min(0.76, y_knee))
+    else:
+        acc_cut = float((cutoffs or {}).get("accept") or max(0.56, min(0.72, pi_01 + 0.32)))
+        y_knee = max(pi_01 + 0.18, min(0.74, acc_cut))
+        y_ceil = max(0.86, min(0.93, y_knee + 0.22))
+        u_star = 0.33
+
+    y_floor = 0.025
+    u_mid = 0.325
+    k_steep = 21.0
+    s_0 = _expit(k_steep * (0.0 - u_mid))
+    s_acc = _expit(k_steep * (u_acc - u_mid))
+
+    def _curve_p(u: float) -> float:
+        if u <= u_acc:
+            frac = (_expit(k_steep * (u - u_mid)) - s_0) / max(1e-6, s_acc - s_0)
+            return y_floor + (y_knee - y_floor) * frac
+        t = (u - u_acc) / (1.0 - u_acc)
+        return y_knee + (y_ceil - y_knee) * (1.0 - math.exp(-1.55 * t))
+
+    if s2_score_pct is None:
+        if p_01 <= y_floor + 0.005:
+            u_star = 0.08
+        elif p_01 <= y_knee:
+            frac = max(0.01, min(0.99, (p_01 - y_floor) / max(1e-6, y_knee - y_floor)))
+            s_val = max(1e-5, min(1.0 - 1e-5, s_0 + frac * (s_acc - s_0)))
+            u_star = max(0.04, min(u_acc, u_mid + math.log(s_val / (1.0 - s_val)) / k_steep))
+        else:
+            frac = max(0.0, min(0.96, (p_01 - y_knee) / max(1e-6, y_ceil - y_knee)))
+            t_inv = -math.log(max(0.04, 1.0 - frac)) / 1.55
+            u_star = min(0.96, u_acc + (1.0 - u_acc) * t_inv)
+
+    # Split curve into 3 clean visual segments: Reject (red) -> Borderline (charcoal) -> Plateau (navy)
+    rej_pts = [(_px(u_rej * i / 18), _py(_curve_p(u_rej * i / 18))) for i in range(19)]
+    bor_pts = [(_px(u_rej + (u_acc - u_rej) * i / 24), _py(_curve_p(u_rej + (u_acc - u_rej) * i / 24))) for i in range(25)]
+    s2_pts = [(_px(u_acc + (1.0 - u_acc) * i / 36), _py(_curve_p(u_acc + (1.0 - u_acc) * i / 36))) for i in range(37)]
+    rej_d = "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in rej_pts)
+    bor_d = "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in bor_pts)
+    s2_d = "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in s2_pts)
+    s2_area = s2_d + f" L {x1:.1f},{y1:.1f} L {_px(u_acc):.1f},{y1:.1f} Z"
+
+    x_s = _px(u_star)
+    y_s = _py(p_01)
+    x_rej = _px(u_rej)
+    x_acc = _px(u_acc)
+    y_pi = _py(pi_01)
+
+    rej_color = INK["crimson"]
+    s1_color = "#57534E"
+    s2_color = INK["navy"]
+
+    lbl_s1_top = "第一阶段 · 录用概率" if zh else "Stage 1 · P(Accept)"
+    lbl_s2_top = "第二阶段 · 饱和高分区" if zh else "Stage 2 · Saturated Plateau"
+    lbl_rej = "拒稿区" if zh else "Reject"
+    lbl_bor = "边缘区" if zh else "Borderline"
+    lbl_acc = "录用" if zh else "Accept"
+    lbl_top = "高分" if zh else "Top-Tier"
+    lbl_best = "最佳论文" if zh else "Best Paper"
+    lbl_avg = f"均值 {pi_pct:.0f}%" if zh else f"Avg {pi_pct:.0f}%"
+    lbl_x = "论文质量  →" if zh else "Paper Quality  →"
+    lbl_y = "录用概率" if zh else "P(Accept)"
+
+    s1_tag = f"阶段1 {p_main_pct:.1f}%" if zh else f"Stage 1: {p_main_pct:.1f}%"
+    s2_tag = f"阶段2 {s2_score_pct:.0f}%" if (zh and s2_score_pct is not None) else (
+        f"Stage 2: {s2_score_pct:.0f}%" if s2_score_pct is not None else ""
+    )
+
+    parts = [
+        f'<svg width="100%" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
+        f'style="display:block;font-family:{font_fam};">',
+        # Soft red Reject zone band + soft navy Stage-2 saturated plateau band
+        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x_rej - x0:.1f}" height="{ph:.1f}" '
+        f'fill="{rej_color}" opacity="0.068"/>',
+        f'<rect x="{x_acc:.1f}" y="{y0:.1f}" width="{x1 - x_acc:.1f}" height="{ph:.1f}" '
+        f'fill="{s2_color}" opacity="0.055"/>',
+        # Top curly braces {} clearly grouping Stage 1 and Stage 2
+        f'<path d="{_top_brace(x0 + 2.0, x_acc - 4.0, y0 - 6.0, 9.0)}" fill="none" stroke="{s1_color}" stroke-width="1.4" stroke-linecap="round"/>',
+        f'<text x="{(x0 + x_acc) / 2:.1f}" y="{y0 - 20.5:.1f}" text-anchor="middle" font-size="11.2" '
+        f'font-weight="700" fill="{s1_color}">{html.escape(lbl_s1_top)}</text>',
+        f'<path d="{_top_brace(x_acc + 4.0, x1 - 2.0, y0 - 6.0, 9.0)}" fill="none" stroke="{s2_color}" stroke-width="1.5" stroke-linecap="round"/>',
+        f'<text x="{(x_acc + x1) / 2:.1f}" y="{y0 - 20.5:.1f}" text-anchor="middle" font-size="11.2" '
+        f'font-weight="700" fill="{s2_color}">{html.escape(lbl_s2_top)}</text>',
+        # Subtle horizontal gridlines
+        f'<line x1="{x0:.1f}" y1="{_py(0.5):.1f}" x2="{x1:.1f}" y2="{_py(0.5):.1f}" stroke="{INK["rule_soft"]}" stroke-width="0.9"/>',
+        f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y0:.1f}" stroke="{INK["rule_soft"]}" stroke-width="0.9"/>',
+        # Regime vertical separators
+        f'<line x1="{x_rej:.1f}" y1="{y0:.1f}" x2="{x_rej:.1f}" y2="{y1:.1f}" stroke="{rej_color}" stroke-width="0.9" stroke-dasharray="2.5,3" opacity="0.40"/>',
+        f'<line x1="{x_acc:.1f}" y1="{y0:.1f}" x2="{x_acc:.1f}" y2="{y1:.1f}" stroke="{s2_color}" stroke-width="1.05" stroke-dasharray="3,2.5" opacity="0.48"/>',
+        # Venue average horizontal guide
+        f'<line x1="{x0:.1f}" y1="{y_pi:.1f}" x2="{x1:.1f}" y2="{y_pi:.1f}" stroke="{INK["muted"]}" stroke-width="0.95" stroke-dasharray="2.5,2.5" opacity="0.62"/>',
+        f'<text x="{x0 + 5:.1f}" y="{y_pi - 5.0:.1f}" text-anchor="start" font-size="10.4" font-weight="600" fill="{INK["muted"]}">{html.escape(lbl_avg)}</text>',
+        # Three-segment characteristic S-curve (Red reject floor -> Charcoal borderline cliff -> Navy plateau)
+        f'<path d="{s2_area}" fill="{s2_color}" opacity="0.035"/>',
+        f'<path d="{rej_d}" fill="none" stroke="{rej_color}" stroke-width="2.5" stroke-linecap="round"/>',
+        f'<path d="{bor_d}" fill="none" stroke="{s1_color}" stroke-width="2.5" stroke-linecap="round"/>',
+        f'<path d="{s2_d}" fill="none" stroke="{s2_color}" stroke-width="2.7" stroke-linecap="round"/>',
+        # Axes
+        f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x0:.1f}" y2="{y1:.1f}" stroke="#8C877D" stroke-width="1.2"/>',
+        f'<line x1="{x0:.1f}" y1="{y1:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="#8C877D" stroke-width="1.2"/>',
+        # Y-axis ticks & title (bold, high-legibility typography)
+        f'<text x="{x0 - 6:.1f}" y="{y1 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">0%</text>',
+        f'<text x="{x0 - 6:.1f}" y="{_py(0.5) + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">50%</text>',
+        f'<text x="{x0 - 6:.1f}" y="{y0 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">100%</text>',
+        f'<text x="11" y="{(y0 + y1) / 2:.1f}" text-anchor="middle" font-size="11.8" font-weight="700" '
+        f'fill="{INK["body"]}" transform="rotate(-90 11 {(y0 + y1) / 2:.1f})">{html.escape(lbl_y)}</text>',
+        # X-axis regime labels (larger + bold key zones)
+        f'<text x="{(x0 + x_rej) / 2:.1f}" y="{y1 + 19:.1f}" text-anchor="middle" font-size="11.0" font-weight="700" fill="{rej_color}">{html.escape(lbl_rej)}</text>',
+        f'<text x="{(x_rej + x_acc) / 2:.1f}" y="{y1 + 19:.1f}" text-anchor="middle" font-size="10.8" font-weight="700" fill="{INK["body"]}">{html.escape(lbl_bor)}</text>',
+        f'<text x="{x_acc + 3:.1f}" y="{y1 + 19:.1f}" text-anchor="start" font-size="10.6" font-weight="700" fill="{s2_color}">{html.escape(lbl_acc)}</text>',
+        f'<text x="{(x_acc + x1) / 2:.1f}" y="{y1 + 19:.1f}" text-anchor="middle" font-size="10.4" font-weight="600" fill="{INK["muted"]}">{html.escape(lbl_top)}</text>',
+        f'<text x="{x1:.1f}" y="{y1 + 19:.1f}" text-anchor="end" font-size="10.8" font-weight="700" fill="{s2_color}">{html.escape(lbl_best)}</text>',
+        f'<text x="{(x0 + x1) / 2:.1f}" y="{h - 7:.1f}" text-anchor="middle" font-size="11.8" font-weight="700" fill="{INK["body"]}">{html.escape(lbl_x)}</text>',
+        # Clean crosshairs showing Stage 1 (horizontal -> Y) and Stage 2 (vertical -> X), zero error bar
+        f'<line x1="{x0:.1f}" y1="{y_s:.1f}" x2="{x_s:.1f}" y2="{y_s:.1f}" stroke="{s1_color}" stroke-width="1.15" stroke-dasharray="3,2.5" opacity="0.74"/>',
+        f'<line x1="{x_s:.1f}" y1="{y_s:.1f}" x2="{x_s:.1f}" y2="{y1:.1f}" stroke="{s2_color}" stroke-width="1.2" stroke-dasharray="3,2.5" opacity="0.80"/>',
+    ]
+
+    # Clear separate axis callouts (larger bold font)
+    s1_lbl_x = x0 + 6.0 if x_s > x0 + 124.0 else x_s + 9.0
+    s1_lbl_y = y_s - 7.0 if y_s > y0 + 24.0 else y_s + 15.0
+    parts.append(
+        f'<text x="{s1_lbl_x:.1f}" y="{s1_lbl_y:.1f}" text-anchor="start" font-size="11.0" '
+        f'font-weight="700" fill="{s1_color}" font-family="{mono_fam}" '
+        f'paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">{html.escape(s1_tag)}</text>'
+    )
+    if s2_tag:
+        s2_anc = "end" if x_s > x1 - 96.0 else "start"
+        s2_tx = x_s - 7.0 if s2_anc == "end" else x_s + 7.0
+        parts.append(
+            f'<text x="{s2_tx:.1f}" y="{y1 - 10.0:.1f}" text-anchor="{s2_anc}" font-size="11.0" '
+            f'font-weight="700" fill="{s2_color}" font-family="{mono_fam}" '
+            f'paint-order="stroke" stroke="#F4F6F8" stroke-width="3.6" stroke-linejoin="round">{html.escape(s2_tag)}</text>'
+        )
+
+    # Clean unified marker directly on the curve (no error bar)
+    parts.extend(
+        [
+            f'<circle cx="{x_s:.1f}" cy="{y_s:.1f}" r="8.0" fill="{accent}" opacity="0.18"/>',
+            f'<circle cx="{x_s:.1f}" cy="{y_s:.1f}" r="5.2" fill="{accent}" stroke="#FFFFFF" stroke-width="1.7"/>',
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts)
+
+
+def _render_hex_profile_svg(vm: dict[str, Any], accent: str, *, lang: str = "en") -> str:
+    """Bold, generously sized 6-axis Peer-Anchored Hexagonal Profile with concentric hex-bin bands."""
+    zh = lang == "zh"
+    dim_pcts = vm["dim_pcts"]
+    dim_ranks = vm["dim_ranks"]
+    n_total = vm["k_refs"] + 1
+    hex_dims = [d for d in ("overall", "novelty", "methodology", "experiments", "clarity", "veto_resistance") if d in dim_pcts]
+    n_sides = len(hex_dims)
+    if n_sides < 5:
+        return _render_dotplot_svg(vm, accent, lang=lang, compact=True)
+
+    w, h = 344, 282
+    cx, cy = 172.0, 136.0
+    radius = 86.0
+    font_fam = (
+        "'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Lato',sans-serif"
+        if zh
+        else "'Lato','Liberation Sans',sans-serif"
+    )
+    mono_fam = "'Liberation Mono',Consolas,monospace"
+    short_en = {
+        "overall": "Overall",
+        "novelty": "Novelty",
+        "methodology": "Method",
+        "experiments": "Experiments",
+        "clarity": "Clarity",
+        "veto_resistance": "Veto Resist.",
+    }
+    short_zh = {
+        "overall": "综合评价",
+        "novelty": "创新性",
+        "methodology": "方法严谨",
+        "experiments": "实验验证",
+        "clarity": "写作清晰",
+        "veto_resistance": "抗拒稿力",
+    }
+
+    angles = [math.radians(-90.0 + (360.0 / n_sides) * i) for i in range(n_sides)]
+
+    def _pt(r: float, ang: float) -> tuple[float, float]:
+        return cx + r * math.cos(ang), cy + r * math.sin(ang)
+
+    def _hex_poly(r: float) -> str:
+        return " ".join(f"{_pt(r, a)[0]:.1f},{_pt(r, a)[1]:.1f}" for a in angles)
+
+    parts = [
+        f'<svg width="100%" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
+        f'style="display:block;font-family:{font_fam};">',
+    ]
+
+    ring_specs = [
+        (1.00, "#FAF9F6", "#CFCAC0", "1.15", ""),
+        (0.75, "#F2EFE9", "#DDD8CE", "0.9", ""),
+        (0.50, "#FAF9F6", "#78716C", "1.25", ' stroke-dasharray="3.5,2.5"'),
+        (0.25, "#F2EFE9", "#E5E0D6", "0.8", ""),
+    ]
+    for frac, fill_c, stroke_c, sw, dash in ring_specs:
+        parts.append(
+            f'<polygon points="{_hex_poly(radius * frac)}" fill="{fill_c}" '
+            f'stroke="{stroke_c}" stroke-width="{sw}"{dash}/>'
+        )
+
+    for i in range(n_sides):
+        x_out, y_out = _pt(radius, angles[i])
+        parts.append(
+            f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{x_out:.1f}" y2="{y_out:.1f}" '
+            f'stroke="#DDD8CE" stroke-width="0.9"/>'
+        )
+        mx, my = _pt(radius * 0.50, angles[i])
+        nx, ny = _pt(radius * 0.50, angles[(i + 1) % n_sides])
+        parts.append(
+            f'<line x1="{(mx + nx) / 2:.1f}" y1="{(my + ny) / 2:.1f}" '
+            f'x2="{(_pt(radius, angles[i])[0] + _pt(radius, angles[(i + 1) % n_sides])[0]) / 2:.1f}" '
+            f'y2="{(_pt(radius, angles[i])[1] + _pt(radius, angles[(i + 1) % n_sides])[1]) / 2:.1f}" '
+            f'stroke="#E6E2DA" stroke-width="0.75"/>'
+        )
+
+    x50, y50 = _pt(radius * 0.50, math.radians(-60.0))
+    parts.append(
+        f'<text x="{x50:.1f}" y="{y50 + 3:.1f}" text-anchor="middle" font-size="9.4" font-weight="600" '
+        f'fill="{INK["muted"]}" font-family="{mono_fam}">50%</text>'
+    )
+
+    data_pts: list[tuple[float, float, float, str]] = []
+    for i, dim in enumerate(hex_dims):
+        pct = max(0.0, min(1.0, float(dim_pcts[dim])))
+        r_val = radius * max(0.08, pct)
+        vx, vy = _pt(r_val, angles[i])
+        data_pts.append((vx, vy, pct, dim))
+
+    poly_str = " ".join(f"{x:.1f},{y:.1f}" for x, y, _, _ in data_pts)
+    parts.append(
+        f'<polygon points="{poly_str}" fill="{accent}" fill-opacity="0.16" '
+        f'stroke="{accent}" stroke-width="2.3" stroke-linejoin="round"/>'
+    )
+
+    for vx, vy, pct, dim in data_pts:
+        if pct < 0.25:
+            dc = INK["crimson"]
+        elif pct < 0.40:
+            dc = INK["ochre"]
+        elif dim == "overall" or pct >= 0.70:
+            dc = accent
+        else:
+            dc = INK["black"]
+        parts.append(f'<circle cx="{vx:.1f}" cy="{vy:.1f}" r="4.6" fill="{dc}" stroke="#FFFFFF" stroke-width="1.4"/>')
+
+    for i, dim in enumerate(hex_dims):
+        pct_int = int(round(max(0.0, min(1.0, float(dim_pcts[dim]))) * 100.0))
+        mr = float(dim_ranks.get(dim, 0.0))
+        lbl = short_zh[dim] if zh else short_en[dim]
+        sub_lbl = f"#{mr:.1f} · {pct_int}%"
+        ox, oy = _pt(radius, angles[i])
+        cos_a, sin_a = math.cos(angles[i]), math.sin(angles[i])
+        if abs(cos_a) < 0.20 and sin_a < 0:  # top
+            tx, ty, anc = cx, oy - 24.0, "middle"
+        elif abs(cos_a) < 0.20 and sin_a > 0:  # bottom
+            tx, ty, anc = cx, oy + 18.0, "middle"
+        elif cos_a > 0:  # right
+            tx, ty, anc = ox + 8.5, oy - 3.0, "start"
+        else:  # left
+            tx, ty, anc = ox - 8.5, oy - 3.0, "end"
+
+        is_weak = float(dim_pcts[dim]) < 0.40
+        lbl_col = INK["ochre"] if is_weak else INK["black"]
+        parts.append(
+            f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anc}" font-size="12.2" '
+            f'font-weight="700" fill="{lbl_col}">{html.escape(lbl)}</text>'
+        )
+        parts.append(
+            f'<text x="{tx:.1f}" y="{ty + 14.0:.1f}" text-anchor="{anc}" font-size="10.6" font-weight="600" '
+            f'fill="{INK["muted"]}" font-family="{mono_fam}">{html.escape(sub_lbl)}</text>'
+        )
+
+    leg_txt = (
+        f"虚线六边形 = 录用中位数 (50%) · {n_total - 1} 篇同行"
+        if zh
+        else f"Dashed hex = Accepted Median (50%) · {n_total - 1} peers"
+    )
+    parts.append(
+        f'<text x="{cx:.1f}" y="{h - 7:.1f}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{INK["muted"]}">{html.escape(leg_txt)}</text>'
+    )
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
+def _render_scale_svg(
+    p_main_pct: float,
+    lo_pct: float,
+    hi_pct: float,
+    pi_pct: float,
+    cutoffs: dict[str, float],
+    accent: str,
+    *,
+    lang: str = "en",
+) -> str:
+    """Minimalist 0%-100% number line: endpoints, venue average, soft 90% CI band, and exact draft marker."""
+    del cutoffs
+    w, h = 660, 52
+    pad_l, pad_r = 22, 22
     span = w - pad_l - pad_r
-    y_line = 14
+    y_line = 26.0
     font_fam = (
         "'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Lato',sans-serif"
         if lang == "zh"
         else "'Lato','Liberation Sans',sans-serif"
     )
+    mono_fam = "'Liberation Mono',Consolas,monospace"
+
+    def _x(pct: float) -> float:
+        return pad_l + (max(0.0, min(100.0, pct)) / 100.0) * span
+
+    p_clamped = max(0.0, min(100.0, p_main_pct))
+    lo_clamped = max(0.0, min(100.0, lo_pct))
+    hi_clamped = max(0.0, min(100.0, hi_pct))
+    x_p = _x(p_clamped)
+    x_lo = _x(lo_clamped)
+    x_hi = _x(hi_clamped)
+    x_pi = _x(pi_pct)
+
+    avg_lbl = f"会议均值 {pi_pct:.0f}%" if lang == "zh" else f"Venue avg {pi_pct:.0f}%"
+    avg_x = max(pad_l + 44, min(w - pad_r - 44, x_pi))
+    val_x = max(pad_l + 24, min(w - pad_r - 24, x_p))
+
     parts = [
         f'<svg width="100%" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
         f'style="display:block;font-family:{font_fam};">',
-        f'<line x1="{pad_l}" y1="{y_line}" x2="{w - pad_r}" y2="{y_line}" stroke="{INK["rule"]}" stroke-width="1.4"/>',
+        f'<line x1="{pad_l}" y1="{y_line:.1f}" x2="{w - pad_r}" y2="{y_line:.1f}" stroke="{INK["rule"]}" stroke-width="2" stroke-linecap="round"/>',
+        f'<line x1="{pad_l}" y1="{y_line - 4:.1f}" x2="{pad_l}" y2="{y_line + 4:.1f}" stroke="#B8B3A9" stroke-width="1.2"/>',
+        f'<line x1="{w - pad_r}" y1="{y_line - 4:.1f}" x2="{w - pad_r}" y2="{y_line + 4:.1f}" stroke="#B8B3A9" stroke-width="1.2"/>',
+        f'<text x="{pad_l}" y="{y_line + 18:.1f}" text-anchor="start" font-size="9" fill="{INK["light"]}" font-family="{mono_fam}">0%</text>',
+        f'<text x="{w - pad_r}" y="{y_line + 18:.1f}" text-anchor="end" font-size="9" fill="{INK["light"]}" font-family="{mono_fam}">100%</text>',
+        f'<line x1="{x_pi:.1f}" y1="{y_line - 6.5:.1f}" x2="{x_pi:.1f}" y2="{y_line + 6.5:.1f}" stroke="{INK["muted"]}" stroke-width="1.2" stroke-dasharray="2.2,2.2"/>',
+        f'<text x="{avg_x:.1f}" y="{y_line + 18:.1f}" text-anchor="middle" font-size="8.8" fill="{INK["muted"]}">{avg_lbl}</text>',
     ]
-    for idx, t in enumerate(POSITIONING_TIERS):
-        x = pad_l + (idx / 4.0) * span
-        active = idx == tier_idx
-        raw_lbl = t["label"]
-        lbl = html.escape(_ZH_TIER_LABELS.get(raw_lbl, raw_lbl) if lang == "zh" else raw_lbl)
-        if active:
-            parts.append(f'<circle cx="{x:.1f}" cy="{y_line}" r="7.5" fill="{accent}" opacity="0.16"/>')
-            parts.append(f'<circle cx="{x:.1f}" cy="{y_line}" r="4.5" fill="{accent}"/>')
-            parts.append(
-                f'<text x="{x:.1f}" y="36" text-anchor="middle" font-size="10.2" font-weight="700" fill="{accent}">{lbl}</text>'
-            )
-        else:
-            parts.append(f'<line x1="{x:.1f}" y1="{y_line - 3.5}" x2="{x:.1f}" y2="{y_line + 3.5}" stroke="#B8B3A9" stroke-width="1.2"/>')
-            parts.append(
-                f'<text x="{x:.1f}" y="36" text-anchor="middle" font-size="9.5" font-weight="400" fill="{INK["light"]}">{lbl}</text>'
-            )
+
+    if x_hi - x_lo > 2.0:
+        parts.append(
+            f'<line x1="{x_lo:.1f}" y1="{y_line:.1f}" x2="{x_hi:.1f}" y2="{y_line:.1f}" '
+            f'stroke="{accent}" stroke-width="5.5" stroke-linecap="round" opacity="0.24"/>'
+        )
+
+    parts.append(
+        f'<text x="{val_x:.1f}" y="{y_line - 10.5:.1f}" text-anchor="middle" font-size="10.2" '
+        f'font-weight="700" fill="{accent}" font-family="{mono_fam}">{p_main_pct:.1f}%</text>'
+    )
+    parts.append(f'<circle cx="{x_p:.1f}" cy="{y_line:.1f}" r="5.2" fill="{accent}"/>')
+    parts.append(f'<circle cx="{x_p:.1f}" cy="{y_line:.1f}" r="2.0" fill="#FFFFFF"/>')
     parts.append("</svg>")
     return "\n".join(parts)
 
 
-def _render_dotplot_svg(vm: dict[str, Any], accent: str, *, lang: str = "en") -> str:
+def _render_oral_numberline_svg(pct_0_100: float, accent: str, *, cohort_lbl: str = "", lang: str = "en") -> str:
+    """Minimalist 0%-100% accepted-score number line: endpoints, 50% tick, stem, and exact draft marker."""
+    del cohort_lbl
+    w, h = 440, 44
+    pad_l, pad_r = 16, 16
+    span = w - pad_l - pad_r
+    y_line = 22.0
+    font_fam = (
+        "'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Lato',sans-serif"
+        if lang == "zh"
+        else "'Lato','Liberation Sans',sans-serif"
+    )
+    mono_fam = "'Liberation Mono',Consolas,monospace"
+
+    def _x(val: float) -> float:
+        return pad_l + (max(0.0, min(100.0, val)) / 100.0) * span
+
+    v = max(0.0, min(100.0, pct_0_100))
+    x_v = _x(v)
+    x50 = _x(50.0)
+    val_x = max(pad_l + 18, min(w - pad_r - 18, x_v))
+
+    parts = [
+        f'<svg width="100%" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
+        f'style="display:block;font-family:{font_fam};">',
+        f'<line x1="{pad_l}" y1="{y_line:.1f}" x2="{w - pad_r}" y2="{y_line:.1f}" stroke="{INK["rule"]}" stroke-width="2" stroke-linecap="round"/>',
+        f'<line x1="{pad_l}" y1="{y_line:.1f}" x2="{x_v:.1f}" y2="{y_line:.1f}" stroke="{accent}" stroke-width="2.8" stroke-linecap="round" opacity="0.55"/>',
+        f'<line x1="{pad_l}" y1="{y_line - 3.5:.1f}" x2="{pad_l}" y2="{y_line + 3.5:.1f}" stroke="#B8B3A9" stroke-width="1.1"/>',
+        f'<line x1="{x50:.1f}" y1="{y_line - 3.5:.1f}" x2="{x50:.1f}" y2="{y_line + 3.5:.1f}" stroke="#B8B3A9" stroke-width="1.1"/>',
+        f'<line x1="{w - pad_r}" y1="{y_line - 3.5:.1f}" x2="{w - pad_r}" y2="{y_line + 3.5:.1f}" stroke="#B8B3A9" stroke-width="1.1"/>',
+        f'<text x="{pad_l}" y="{y_line + 16:.1f}" text-anchor="start" font-size="8.6" fill="{INK["light"]}" font-family="{mono_fam}">0%</text>',
+        f'<text x="{x50:.1f}" y="{y_line + 16:.1f}" text-anchor="middle" font-size="8.6" fill="{INK["light"]}" font-family="{mono_fam}">50%</text>',
+        f'<text x="{w - pad_r}" y="{y_line + 16:.1f}" text-anchor="end" font-size="8.6" fill="{INK["light"]}" font-family="{mono_fam}">100%</text>',
+        f'<text x="{val_x:.1f}" y="{y_line - 9:.1f}" text-anchor="middle" font-size="9.6" font-weight="700" fill="{accent}" font-family="{mono_fam}">{v:.0f}%</text>',
+        f'<circle cx="{x_v:.1f}" cy="{y_line:.1f}" r="4.6" fill="{accent}"/>',
+        f'<circle cx="{x_v:.1f}" cy="{y_line:.1f}" r="1.8" fill="#FFFFFF"/>',
+        "</svg>",
+    ]
+    return "\n".join(parts)
+
+
+def _oral_stage2_html(
+    oral: dict[str, Any],
+    *,
+    venue: str,
+    tier_label: str,
+    accent: str,
+    zh: bool,
+    section: int,
+) -> tuple[str, str, float | None, str]:
+    """Render Stage-2 Accepted Score hero block, Part-II breakdown, score pct, and S-curve caption."""
+    if oral.get("status") != "scored":
+        return "", "", None, ""
+
+    cohort_lbl = str(oral.get("cohort_label_zh" if zh else "cohort_label") or ("口头报告" if zh else "Oral"))
+    refs = oral.get("references") or []
+    k_refs = int(oral.get("k_refs") or len(refs) or 10)
+    ref_year = oral.get("ref_year")
+    venue_ref = f"{venue} {ref_year}" if ref_year else venue
+
+    pw = oral.get("pairwise") or {}
+    details = pw.get("anchor_details") or []
+    wins = sum(1 for d in details if d.get("outcome") == "WIN" or (d.get("outcome") is None and d.get("cand_won")))
+    ties = sum(1 for d in details if d.get("outcome") == "TIE")
+    losses = len(details) - wins - ties
+
+    mr = 0.0
+    if oral.get("accepted_score") is not None or oral.get("overall_percentile") is not None:
+        raw_pct = float(oral.get("overall_percentile") if oral.get("overall_percentile") is not None else oral["accepted_score"]) * 100.0
+        pct_100 = float(oral.get("accepted_score") if oral.get("accepted_score") is not None else oral["overall_percentile"]) * 100.0
+        mr = float(oral.get("overall_mean_rank") or 0.0)
+        meta_bits = [f"#{mr:.1f}/{k_refs + 1}"]
+    else:
+        raw_pct = float(oral.get("raw_score") or 0.0) * 100.0
+        pct_100 = raw_pct
+        meta_bits = []
+    if details:
+        meta_bits.append(f"{wins} 胜 {ties} 平 {losses} 负" if zh else f"{wins}W {ties}T {losses}L")
+    meta_str = " · ".join(meta_bits)
+
+    rec_off = float(oral.get("recency_logit_offset") or 0.0)
+    eye = "第二阶段 · 录用论文内得分" if zh else "Stage 2 · Accepted Score"
+    mix = str(oral.get("basket_mix_zh" if zh else "basket_mix") or "")
+    mix_clause = f"（{mix}）" if (zh and mix) else (f" ({mix})" if mix else "")
+    aw_st = oral.get("award_standing") or {}
+    n_aw = int(aw_st.get("n_awards") or 0)
+    aw_beat = int(aw_st.get("beaten") or 0)
+    if n_aw > 0:
+        hero_line1 = f"超过 {aw_beat}/{n_aw} 篇最佳论文" if zh else f"Beat {aw_beat} of {n_aw} Best Papers"
+        hero_line2 = (
+            f"顶档同行排名第 {mr:.1f}/{k_refs + 1}"
+            if zh
+            else f"Rank #{mr:.1f} of {k_refs + 1} top peers"
+        )
+    else:
+        hero_line1 = f"第 {mr:.1f}/{k_refs + 1} 名" if zh else f"Rank #{mr:.1f} of {k_refs + 1}"
+        hero_line2 = f"对比 {k_refs} 篇 {venue_ref} {cohort_lbl}" if zh else f"vs. {k_refs} {venue_ref} {cohort_lbl} peers"
+    cap = (
+        "数据显示 AI 辅助科研拉高了近年投稿质量，第二阶段得分越高越稳健（不改变上方录用概率）。"
+        if zh
+        else "Data shows AI-assisted research has raised recent draft quality — a higher Stage 2 score means a safer margin (Acceptance Probability unchanged)."
+    )
+    card_block = f"""
+      <div class="card-divider"></div>
+      <div class="stage2-box">
+        <div class="stage2-eye">{html.escape(eye)}</div>
+        <div class="stage2-big">{pct_100:.0f}%</div>
+        <div class="stage2-meta">
+          <strong>{html.escape(hero_line1)}</strong><br/>
+          {html.escape(hero_line2)}
+        </div>
+      </div>
+    """
+
+    # Part II — Detailed breakdown (6-aspect table + #2/#5/#8 duels + peer list)
+    rk = oral.get("ranking") or {}
+    dim_pcts = rk.get("dim_percentiles") or {}
+    dim_ranks = rk.get("dim_mean_ranks") or {}
+    dim_html = ""
+    if dim_pcts:
+        o_dims = [d for d in (DIMENSIONS_V2 if "veto_resistance" in dim_pcts else DIMENSIONS) if d in dim_pcts]
+        dim_cells = []
+        for d in o_dims:
+            dlbl = _ZH_DIM_LABELS.get(d, d.replace("_", " ").title()) if zh else d.replace("_", " ").title()
+            dpct = int(round(float(dim_pcts[d]) * 100.0))
+            dmr = float(dim_ranks.get(d, 0.0))
+            dim_cells.append(
+                f'<div class="s2-dim-cell"><span>{html.escape(dlbl)}</span>'
+                f'<strong>#{dmr:.1f}/{k_refs + 1} · {dpct}%</strong></div>'
+            )
+        dim_html = f'<div class="s2-dim-grid">{"".join(dim_cells)}</div>'
+
+    def _peer_tier_badge(rmeta: dict[str, Any]) -> str:
+        t_raw = str(rmeta.get("tier") or cohort_lbl).lower()
+        aw_nm = str(rmeta.get("award_name") or "").strip()
+        if t_raw == "award":
+            if zh:
+                return "最佳/获奖" if not aw_nm else ("荣誉提名" if "mention" in aw_nm.lower() or "runner" in aw_nm.lower() else "最佳论文")
+            return aw_nm or "Best / Award"
+        if zh:
+            return {"oral": "口头报告", "spotlight": "Spotlight"}.get(t_raw, cohort_lbl)
+        return t_raw.title()
+
+    duel_html = ""
+    if details:
+        ref_by_id = {str(r.get("paper_id") or ""): r for r in refs}
+        cols = ("高分对照论文", "类别", "本稿在前 / 在后", "结果") if zh else ("Top-Tier Anchor", "Tier", "Draft first / second", "Result")
+        hdr = "".join(f"<th>{c}</th>" for c in cols)
+        rows = []
+        for idx_o, duel in enumerate(details):
+            rkey = str(duel.get("ref_key") or "")
+            rmeta = ref_by_id.get(rkey) or (refs[idx_o] if idx_o < len(refs) else {})
+            rtitle = html.escape(_clean_peer_name(str(rmeta.get("title") or rkey or f"Peer #{idx_o + 1}")))
+            rtier = _peer_tier_badge(rmeta)
+            out_raw = str(duel.get("outcome") or ("WIN" if duel.get("cand_won") else "LOSS")).upper()
+            res_lbl = {"WIN": "胜", "TIE": "平", "LOSS": "负"}.get(out_raw, out_raw) if zh else out_raw.title()
+            res_col = INK["green"] if out_raw == "WIN" else (INK["crimson"] if out_raw == "LOSS" else INK["ochre"])
+            rows.append(
+                f'<tr><td>{rtitle}</td><td>{html.escape(rtier)}</td>'
+                f'<td>{order_margins(duel)}</td><td style="color:{res_col};">{res_lbl}</td></tr>'
+            )
+        duel_html = f'<table class="oral-table"><thead><tr>{hdr}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+
+    peer_list_html = ""
+    if refs:
+        peer_items = []
+        for i, r in enumerate(refs, start=1):
+            t_badge = _peer_tier_badge(r)
+            is_aw = str(r.get("tier") or "").lower() == "award"
+            rk_str = f" · #{float(r['blind_mean_rank']):.1f}" if r.get("blind_mean_rank") is not None else ""
+            tag_html = (
+                f' <strong style="color:{INK["navy"]};font-size:8pt;">[{html.escape(t_badge)}{rk_str}]</strong>'
+                if is_aw
+                else (f' <span style="color:{INK["light"]};font-size:8pt;">[{html.escape(t_badge)}{rk_str}]</span>')
+            )
+            peer_items.append(
+                f'<li><span class="ref-n">{i:02d}</span><span>{html.escape(_clean_peer_name(str(r.get("title") or r.get("paper_id") or "")))}{tag_html}</span></li>'
+            )
+        peer_hdr = (
+            f"第二阶段 {k_refs} 篇独立高分参考论文{mix_clause}"
+            if zh
+            else f"Stage 2 disjoint top-tier cohort ({mix or f'{k_refs} peers'})"
+        )
+        peer_list_html = f'<div class="s2-peers-head">{html.escape(peer_hdr)}</div><ol class="ref-list">{"".join(peer_items)}</ol>'
+
+    sec_title = f"{cohort_lbl}高分站位" if zh else f"Stage 2 · {cohort_lbl} Standing"
+    sec_sub = (
+        f"并行对比 {k_refs} 篇独立{cohort_lbl}论文<br/>重用第一阶段盲审框架"
+        if zh
+        else f"Benchmarked vs. {k_refs} disjoint {cohort_lbl} peers<br/>Same blind Stage A+B+C protocol"
+    )
+    detail_section = f"""
+    <section class="ed-row">
+      <div class="ed-left">
+        <div class="ed-num">{section:02d}</div>
+        <div class="ed-title">{html.escape(sec_title)}</div>
+        <div class="ed-sub">{sec_sub}</div>
+      </div>
+      <div class="ed-right">
+        {dim_html}
+        {duel_html}
+        {peer_list_html}
+      </div>
+    </section>
+    """
+    return card_block, detail_section, pct_100, cap
+
+
+def _render_dotplot_svg(vm: dict[str, Any], accent: str, *, lang: str = "en", compact: bool = False) -> str:
     """Understated Tufte-style hairline dot plot across 6 dimensions vs. accepted peer median."""
     dims = vm["active_dims"]
     dim_pcts = vm["dim_pcts"]
@@ -270,9 +886,9 @@ def _render_dotplot_svg(vm: dict[str, Any], accent: str, *, lang: str = "en") ->
     n_total = vm["k_refs"] + 1
 
     ordered = [d for d in dims if d != "overall"] + (["overall"] if "overall" in dims else [])
-    row_h = 34
-    top_pad = 26
-    extra_gap = 12 if "overall" in ordered and len(ordered) > 1 else 0
+    row_h = 26 if compact else 33
+    top_pad = 20 if compact else 26
+    extra_gap = (8 if compact else 12) if "overall" in ordered and len(ordered) > 1 else 0
     total_h = top_pad + len(ordered) * row_h + extra_gap + 6
 
     w = 660
@@ -467,6 +1083,11 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     pw_section_html = ""
     if has_pw:
         details = pw["anchor_details"]
+        peer_labels = {
+            str(r["paper_id"]): f"{i:02d} · {_clean_peer_name(str(r['title']))}"
+            for i, r in enumerate((audit or {}).get("references", []), start=1)
+            if r.get("paper_id") and r.get("title")
+        }
         wins = sum(1 for d in details if d.get("outcome") == "WIN" or (d.get("outcome") is None and d.get("cand_won")))
         ties = sum(1 for d in details if d.get("outcome") == "TIE")
         losses = len(details) - wins - ties
@@ -486,7 +1107,8 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             else:
                 out_key, out_lbl, out_c = "LOSS", ("负" if is_zh else "Loss"), INK["crimson"]
             margin = float(d.get("cand_margin", 0.0))
-            peer_lbl = _clean_peer_name(str(d.get("ref_key", f"Peer #{idx_d+1}")))
+            ref_key = str(d.get("ref_key", f"Peer #{idx_d+1}"))
+            peer_lbl = peer_labels.get(ref_key) or _clean_peer_name(ref_key)
             reason = html.escape(str(d.get("verdict_reason", "")).strip())
             mini_svg = _render_mini_margin_svg(margin, out_key)
             vs_prefix = "对比 " if is_zh else "vs. "
@@ -515,17 +1137,27 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         </section>
         """
 
+    next_sec = 5 if has_pw else 4
+    stage2_card_html, stage2_detail_html, s2_score_pct, stage2_cap = _oral_stage2_html(
+        vm["oral"],
+        venue=vm["venue"],
+        tier_label=tier_label,
+        accent=accent,
+        zh=is_zh,
+        section=next_sec,
+    )
+
     # Quiet Reference Pool section (when present in audit)
     ref_section_html = ""
     if audit and audit.get("references"):
-        sec_num = "05" if has_pw else "04"
+        sec_num = f"{next_sec + (1 if stage2_detail_html else 0):02d}"
         sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang_code)
         ref_items = "".join(
             f'<li><span class="ref-n">{i:02d}</span><span>{html.escape(_clean_peer_name(str(r.get("title") or r.get("paper_id") or "")))}</span></li>'
             for i, r in enumerate(audit["references"], start=1)
         )
         ref_section_html = f"""
-        <section class="ed-row">
+        <section class="ed-row ed-row-keep">
           <div class="ed-left">
             <div class="ed-num">{sec_num}</div>
             <div class="ed-title">{"参考论文清单" if is_zh else "Reference Pool"}</div>
@@ -539,8 +1171,29 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         """
 
     today_str = date.today().strftime("%Y-%m-%d") if is_zh else date.today().strftime("%d %b %Y")
-    scale_svg = _render_scale_svg(tier_idx, accent, lang=lang_code)
-    dotplot_svg = _render_dotplot_svg(vm, accent, lang=lang_code)
+    has_stage2 = bool(stage2_card_html)
+    rec_off = float(vm.get("recency_offset") or 0.0)
+    scurve_svg = _render_positioning_scurve_svg(
+        p_main,
+        lo_main,
+        hi_main,
+        pi_pct,
+        pos.get("venue_cutoffs") or {},
+        accent,
+        s2_score_pct=s2_score_pct,
+        lang=lang_code,
+    )
+    hex_profile_svg = _render_hex_profile_svg(vm, accent, lang=lang_code)
+    rec_foot = (
+        (f" · 跨年校正 {rec_off:+.2f}" if is_zh else f" · Prior-yr adj {rec_off:+.2f}")
+        if abs(rec_off) > 1e-6
+        else ""
+    )
+    scurve_cap = stage2_cap or (
+        f"纵轴为第一阶段校准录用概率（{vm['venue']} 均值 {pi_pct:.0f}%）；横轴在跨过录用线后进入饱和高分区。"
+        if is_zh
+        else f"Vertical axis shows Stage-1 calibrated P(Accept) (venue avg {pi_pct:.0f}%); papers above Accept enter the saturated Stage-2 plateau."
+    )
 
     serif_font = (
         "'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', 'Bitstream Charter', Georgia, serif"
@@ -570,8 +1223,10 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             "ss_lbl": "单次抽签：",
             "venue_avg_lbl": "历史录用率：",
             "profile_h2": "多维度同行站位",
-            "profile_sub": f"与 {vm['k_refs']} 篇 {vm['venue']} 往年录用论文匿名对比",
-            "card_foot": f"P-Accept 盲审评估 · 评审模型：{vm['model']} · {today_str}",
+            "profile_sub": f"{vm['k_refs']} 篇往年录用同行",
+            "curve_h2": "综合定位曲线",
+            "curve_sub": "第一 + 第二阶段" if has_stage2 else "第一阶段",
+            "card_foot": f"P-Accept 盲审评估 · 评审模型：{vm['model']}{rec_foot} · {today_str}",
             "s1_t": "相对优势",
             "s1_s": "领先往年录用论文的亮点",
             "s2_t": "优先修改项",
@@ -597,8 +1252,10 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
             "ss_lbl": "Single-shot odds: ",
             "venue_avg_lbl": "Venue avg: ",
             "profile_h2": "Peer-Anchored Profile",
-            "profile_sub": f"Blindly ranked against {vm['k_refs']} accepted {vm['venue']} papers",
-            "card_foot": f"P-Accept Blind Review · Evaluator: {vm['model']} · {today_str}",
+            "profile_sub": f"{vm['k_refs']} accepted peers",
+            "curve_h2": "Positioning Curve",
+            "curve_sub": "Stage 1 + Stage 2" if has_stage2 else "Stage 1",
+            "card_foot": f"P-Accept Blind Review · Evaluator: {vm['model']}{rec_foot} · {today_str}",
             "s1_t": "Strengths",
             "s1_s": "Where this draft outperforms accepted peers",
             "s2_t": "Priority Revisions",
@@ -623,7 +1280,12 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
 <style>
   @page {{
     size: Letter;
-    margin: 0.54in 0.66in 0.50in 0.66in;
+    margin: 0.48in 0.62in 0.48in 0.62in;
+    @bottom-right {{
+      content: counter(page, decimal-leading-zero);
+      font: 8.5pt {sans_font};
+      color: {INK['light']};
+    }}
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
@@ -647,11 +1309,11 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
      ========================================================= */
   .top-rule {{
     border-top: 1.8px solid {INK['black']};
-    padding-top: 10px;
+    padding-top: 8px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: {"12px" if has_stage2 else "22px"};
   }}
   .part-tag {{
     font-size: 8.6pt;
@@ -692,12 +1354,13 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
 
   .paper-title {{
     font-family: {serif_font};
-    font-size: 19pt;
+    font-size: {"16pt" if has_stage2 else "18pt"};
     font-weight: 700;
-    line-height: 1.28;
+    line-height: 1.24;
     letter-spacing: -0.01em;
     color: {INK['black']};
-    margin-bottom: 22px;
+    margin-bottom: {"11px" if has_stage2 else "18px"};
+    overflow-wrap: anywhere;
   }}
 
   /* Single subtle editorial card frame with refined 6px radius */
@@ -705,57 +1368,62 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     background: {INK['tint']};
     border: 1px solid {INK['rule']};
     border-radius: 6px;
-    padding: 24px 26px 22px 26px;
-    margin-bottom: 28px;
+    padding: {"14px 20px 12px 20px" if has_stage2 else "20px 24px 18px 24px"};
+    margin-bottom: {"13px" if has_stage2 else "22px"};
   }}
   .card-hero {{
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 24px;
-    padding-bottom: 20px;
+    gap: 16px;
+    padding-bottom: {"12px" if has_stage2 else "16px"};
     border-bottom: 1px solid {INK['rule']};
-    margin-bottom: 18px;
+    margin-bottom: {"10px" if has_stage2 else "14px"};
   }}
   .card-left {{
-    flex: 1.25;
+    flex: {"0.88" if has_stage2 else "1.25"};
+    min-width: 0;
   }}
   .eyebrow {{
-    font-size: 8.6pt;
+    font-size: 8.1pt;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: {INK['light']};
     margin-bottom: 6px;
   }}
   .verdict-display {{
     font-family: {display_font};
-    font-size: 31pt;
+    font-size: {"29pt" if has_stage2 else "31pt"};
     font-weight: 700;
     line-height: 1.08;
     letter-spacing: -0.02em;
   }}
   .card-divider {{
     width: 1px;
-    height: 74px;
+    align-self: stretch;
+    min-height: 76px;
     background: {INK['rule']};
   }}
   .card-right {{
-    flex: 0.95;
+    flex: {"1.28" if has_stage2 else "0.95"};
+    min-width: 0;
   }}
   .prob-display {{
     font-family: 'Lato', 'Liberation Sans', sans-serif;
-    font-size: 38pt;
+    font-size: {"40pt" if has_stage2 else "44pt"};
     font-weight: 700;
-    line-height: 0.96;
+    line-height: 0.94;
     letter-spacing: -0.03em;
     color: {INK['black']};
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }}
   .prob-meta {{
-    font-size: 9.4pt;
+    font-size: {"8.9pt" if has_stage2 else "9.4pt"};
     color: {INK['muted']};
-    line-height: 1.52;
+    line-height: 1.48;
+    white-space: nowrap;
   }}
   .prob-meta strong {{
     color: {INK['black']};
@@ -763,15 +1431,15 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
 
   .scale-wrap {{
-    margin-bottom: 16px;
+    margin-bottom: {"8px" if has_stage2 else "14px"};
   }}
 
   .card-summary {{
     font-family: {serif_font};
-    font-size: 11pt;
-    line-height: 1.62;
+    font-size: {"9.5pt" if has_stage2 else "10.6pt"};
+    line-height: {"1.42" if has_stage2 else "1.55"};
     color: {INK['body']};
-    padding-top: 14px;
+    padding-top: {"8px" if has_stage2 else "12px"};
     border-top: 1px solid {INK['rule_soft']};
   }}
 
@@ -781,8 +1449,8 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     justify-content: space-between;
     align-items: baseline;
     border-bottom: 1px solid {INK['black']};
-    padding-bottom: 6px;
-    margin-bottom: 14px;
+    padding-bottom: 5px;
+    margin-bottom: {"8px" if has_stage2 else "13px"};
   }}
   .profile-head h2 {{
     font-size: 9.4pt;
@@ -797,12 +1465,12 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
 
   .card-footer {{
-    margin-top: 28px;
-    padding-top: 10px;
+    margin-top: {"9px" if has_stage2 else "22px"};
+    padding-top: 7px;
     border-top: 1px solid {INK['rule']};
     display: flex;
     justify-content: space-between;
-    font-size: 8.8pt;
+    font-size: 8.4pt;
     color: {INK['light']};
   }}
 
@@ -980,12 +1648,118 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
 
   .fb-note {{
+    break-inside: avoid;
     margin-top: 10px;
     padding-top: 8px;
     border-top: 1px solid {INK['rule']};
     font-size: 8.6pt;
     line-height: 1.48;
     color: {INK['light']};
+  }}
+
+  /* Stage 2 Accepted Score inside Hero + Two-Column Page-1 Visual Deck */
+  .stage2-box {{
+    flex: 0.92;
+    min-width: 0;
+  }}
+  .stage2-eye {{
+    font-size: 7.7pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: {INK['navy']};
+    margin-bottom: 5px;
+  }}
+  .stage2-big {{
+    font-family: 'Lato', 'Liberation Sans', sans-serif;
+    font-size: 31pt;
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    color: {INK['navy']};
+    margin-bottom: 6px;
+  }}
+  .stage2-meta {{
+    font-size: 8.8pt;
+    color: {INK['muted']};
+    line-height: 1.45;
+  }}
+  .stage2-meta strong {{
+    color: {INK['black']};
+    font-weight: 600;
+  }}
+  .visual-grid {{
+    display: grid;
+    grid-template-columns: 1.058fr 1fr;
+    gap: 18px;
+    align-items: start;
+    margin-top: 8px;
+  }}
+  .visual-panel {{
+    min-width: 0;
+  }}
+  .scurve-cap {{
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid {INK['rule_soft']};
+    font-size: 9.1pt;
+    line-height: 1.45;
+    color: {INK['muted']};
+  }}
+  .s2-dim-grid {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 22px;
+    margin-bottom: 11px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid {INK['rule_soft']};
+  }}
+  .s2-dim-cell {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 8.8pt;
+    color: {INK['muted']};
+    gap: 6px;
+  }}
+  .s2-dim-cell strong {{
+    font-family: 'Liberation Mono', Consolas, monospace;
+    font-size: 8.5pt;
+    color: {INK['black']};
+    white-space: nowrap;
+  }}
+  .oral-table {{
+    width: 100%;
+    font-size: 9pt;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+  }}
+  .oral-table th {{
+    color: {INK['muted']};
+    font-size: 8.1pt;
+    font-weight: 600;
+    text-align: left;
+  }}
+  .oral-table td, .oral-table th {{
+    border-bottom: 1px solid {INK['rule_soft']};
+    padding: 5px 0;
+  }}
+  .oral-table :is(td, th):not(:first-child) {{
+    white-space: nowrap;
+    padding-left: 10px;
+    text-align: center;
+  }}
+  .oral-table :is(td, th):last-child {{
+    text-align: right;
+    font-weight: 700;
+  }}
+  .s2-peers-head {{
+    font-size: 8.2pt;
+    font-weight: 700;
+    color: {INK['muted']};
+    margin: 8px 0 4px;
+    letter-spacing: 0.03em;
   }}
 </style>
 </head>
@@ -1020,24 +1794,32 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
           {txt['ss_lbl']}<strong>{p_ss:.1f}%</strong> &nbsp;·&nbsp; {txt['venue_avg_lbl']}{pi_pct:.1f}%
         </div>
       </div>
+      {stage2_card_html}
     </div>
-
-    <div class="scale-wrap">{scale_svg}</div>
 
     <p class="card-summary">{html.escape(card_summary)}</p>
   </section>
 
-  <section>
-    <div class="profile-head">
-      <h2>{txt['profile_h2']}</h2>
-      <span>{html.escape(txt['profile_sub'])}</span>
+  <section class="visual-grid">
+    <div class="visual-panel">
+      <div class="profile-head">
+        <h2>{txt['curve_h2']}</h2>
+        <span>{html.escape(txt['curve_sub'])}</span>
+      </div>
+      {scurve_svg}
     </div>
-    {dotplot_svg}
+    <div class="visual-panel">
+      <div class="profile-head">
+        <h2>{txt['profile_h2']}</h2>
+        <span>{html.escape(txt['profile_sub'])}</span>
+      </div>
+      {hex_profile_svg}
+    </div>
   </section>
+  <p class="scurve-cap">{html.escape(scurve_cap)}</p>
 
   <footer class="card-footer">
     <span>{html.escape(txt['card_foot'])}</span>
-    <span>01</span>
   </footer>
 </div>
 
@@ -1094,6 +1876,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   </section>
 
   {pw_section_html}
+  {stage2_detail_html}
   {ref_section_html}
 
   <footer class="fb-note">
@@ -1111,20 +1894,30 @@ def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
     with tempfile.TemporaryDirectory(prefix="p_accept_pdf_") as td:
         hp = Path(td) / "report.html"
         hp.write_text(html_str, encoding="utf-8")
+        generated = Path(td) / "printed.pdf"
+        cmd = [
+            chrome_bin,
+            "--headless=new",
+            "--disable-gpu",
+            "--disable-extensions",
+            "--disable-background-networking",
+            f"--user-data-dir={Path(td) / 'profile'}",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={generated}",
+        ]
+        if os.name != "nt":
+            cmd.insert(3, "--no-sandbox")
+        cmd.append(hp.as_uri())
         subprocess.run(
-            [
-                chrome_bin,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-sandbox",
-                "--no-pdf-header-footer",
-                f"--print-to-pdf={out_pdf}",
-                hp.as_uri(),
-            ],
+            cmd,
             check=True,
+            timeout=60,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        if not generated.is_file() or not generated.read_bytes().startswith(b"%PDF-"):
+            raise OSError("Browser did not produce a valid PDF.")
+        shutil.copyfile(generated, out_pdf)
 
 
 def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str = "en") -> None:

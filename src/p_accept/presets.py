@@ -144,12 +144,17 @@ def search_preset_peers(
     top_k: int = 25,
     candidate_title: str = "",
     balanced_tiers: bool = True,
+    allowed_tiers: frozenset[str] | None = None,
 ) -> tuple[dict | None, list[dict]]:
     """Rank the accepted catalog by local TF-IDF cosine similarity."""
     preset = resolve_preset(venue, target_year=target_year, ref_year=ref_year)
     if preset is None or top_k <= 0:
         return preset, []
     papers = load_preset_papers(preset)
+    if allowed_tiers is not None:
+        # Filter before retrieval so a mostly-poster catalog cannot crowd out
+        # top-tier oral/award/spotlight peers before top_k truncation.
+        papers = [paper for paper in papers if str(paper.get("tier") or "").lower() in allowed_tiers]
     if not papers:
         return preset, []
 
@@ -466,6 +471,8 @@ def download_preset_peers(
             "venue": venue, "year": year, "tier": paper.get("tier"),
             "similarity": paper.get("similarity", 0),
         }
+        if paper.get("award_name"):
+            metadata["award_name"] = paper.get("award_name")
         cached = provenance.get(dest.name, {})
         data = None
         pages = 0

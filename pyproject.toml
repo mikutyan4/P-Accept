@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p-accept"
-version = "0.2.5"
+version = "3.0.0"
 description = "Calibrated paper acceptance probability estimation via blind, peer-anchored comparative ranking"
 readme = "README.md"
 license = {text = "MIT"}

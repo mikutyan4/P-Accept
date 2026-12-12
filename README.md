@@ -1,6 +1,6 @@
 <div align="center">
 
-# P-Accept
+# P-Accept v3.0
 
 ### Know where your AI paper really stands — *before* you wait 6 months for reviews.
 
@@ -8,9 +8,10 @@
 
 [English](README.md) · [简体中文](README_CN.md) · [**Technical Report (PDF)**](docs/P_Accept_Technical_Report.pdf) · [**Example Review Report (PDF)**](examples/example_report_ICLR2025_Oral.pdf)
 
+[![Version](https://img.shields.io/badge/version-v3.0-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/Technical%20Report-16--Page%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/Technical%20Report-v3.0%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini%20%C2%B7%20Cursor-15803d.svg)](#1-use-directly-with-your-ai-agent-recommended)
 
 </div>
@@ -19,7 +20,7 @@
 
 ![P-Accept At-a-Glance Benchmark Results](figures/hero_summary.png)
 
-> *Full methodology, three-verifier Oracle analysis, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[16-Page Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
+> *Full methodology, three-verifier Oracle analysis, v3.0 Stage-2 Best-Paper plateau standing, calibration theory, ablations, and multi-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `GPT-6.3-Astra`, `Gemini 4 Neon`) are in the **[P-Accept v3.0 Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
 
 ---
 
@@ -34,6 +35,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 - **Built-In Preset Conference Catalog (Preset-First Same-Field Fetching):** Ships a compact, metadata-only catalog of **33 top conferences / 52,739 verified accepted main-track papers** (`data/presets/`: `ICLR`, `NeurIPS`, `ICML`, `COLM`, `AAAI`, `CVPR`, `ICCV`, `ECCV`, `ACL`, `EMNLP`, `KDD`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`). Just pass your target venue and year—P-Accept **searches the preset catalog locally first** via TF-IDF (excluding self-matches and balancing Poster/Spotlight/Oral tiers), downloads the top-10 verified open-access PDFs directly (with exact-title arXiv resolution for ACM/IEEE & OpenReview papers, falling back to OpenAlex only for custom venues), and *then* locks into strict offline mode. If fewer than 10 public PDFs exist for a paywalled venue, P-Accept prints the exact closest preset paper titles & DOIs for `--refs-dir` rather than substituting off-topic papers.
 - **Zero-Leak Blinding & Cohort Equalization:** Cryptographically shuffles candidate and peers into identical opaque slots (`Paper_01..Paper_N`, `doc_01..doc_N/page_m*.jpg`) and automatically equalizes text length & visual page-montage counts to match the target venue's format (so a 13-page draft never gets 2× more text than 6-page DAC/ASP-DAC peers).
 - **Independent Aspects, Bidirectional Duels & Fast Caching:** Ranks all 6 aspects (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`, `overall`) via **KV-cached Read-Then-Fork independent calls** (preventing LLM cross-aspect "balancing" without 6× prefill cost), runs parallel **bidirectional `A/B + B/A` swapped Advocate vs. Skeptic duels** (exact zero position bias), and caches unchanged peer dossiers by SHA-256 content hash (`~/.cache/p-accept/eval_cache.jsonl`) for ~60–90s re-runs after draft edits.
+- **Automatic Stage-2 Top-Tier (Best Paper + Oral / Nominees) Standing:** Whenever Stage 1 yields **Accept** or **Strong Accept**, P-Accept informs you that your draft has a strong chance of acceptance and automatically runs the same parallel blind cohort protocol against **10 disjoint top-tier peers** (**3 verified official Best / Outstanding / Honorable Mention papers + 7 same-field Oral/Spotlight peers** on AI venues, or **official Best Papers & Best Paper Nominees topped up from nearest sister venues** on architecture/systems venues like `ISCA`, `MICRO`, `ASPLOS`, `HPCA`, `OSDI`, `SOSP`) with a stronger prior-year bar-inflation penalty—measuring your **Accepted Score** *within* accepted papers without recalibrating or altering Stage 1's headline $P(\text{Accept})$ (pass `--oral-awards` to adjust Best-Paper slots, `--no-oral` to skip, or `--oral-refs-dir` for a custom local folder).
 - **Strict Anti-Shortcut Protocol Lock:** Enforces the full Standard Protocol in code (`K >= 10` unique valid same-field peers, `M >= 3` permutations, vision ON, independent aspect forks ON, bidirectional `A/B + B/A` pairwise ON)—refusing silent degradation by AI agents without explicit user permission (`--allow-nonstandard-protocol`) and stamping a tamper-visible **Protocol Compliance Receipt** onto Page 1 of every report.
 - **Supports Any Venue:** Works out of the box for **18 built-in conferences** (`configs/venues.yaml`: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `ASP-DAC`, `DATE`, `ICCAD`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`) and **any custom conference or journal** (`--accept-rate 0.25`), with forward-year recency-drift correction and forensic veto-consistency guards.
 
@@ -41,7 +43,7 @@ Asking an LLM to *"rate my paper 1–10"* in isolation fails because different m
 
 ## What Your Agent Returns (Editorial Two-Part PDF Review Report — EN & 中文)
 
-Just ask your AI agent to evaluate your manuscript PDF. P-Accept automatically outputs a clean, publication-grade two-part **PDF Review Report** (**Part I: Review Card** + **Part II: Review Feedback**, supporting both English `--lang en` and Simplified Chinese `--lang zh`, alongside `.md` and `.json`):
+Just ask your AI agent to evaluate your manuscript PDF. P-Accept automatically outputs a clean, publication-grade two-part **PDF Review Report** (**Part I: Review Card** featuring a **unified Stage 1 + Stage 2 Positioning S-Curve** (`Paper Quality → P(Accept)`, showing Below Bar → steep Borderline → saturated Top-Tier Plateau against **3 Best/Award + 7 Oral/Spotlight** peers with a prior-year recency penalty) paired side-by-side with a **6-Axis Hexagonal Peer Profile**; and **Part II: Review Feedback**, supporting both English `--lang en` and Simplified Chinese `--lang zh`, alongside `.md` and `.json`):
 
 ![P-Accept Editorial PDF Review Report Preview](figures/report_pdf_preview.png)
 

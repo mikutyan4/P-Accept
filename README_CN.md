@@ -1,6 +1,6 @@
 <div align="center">
 
-# P-Accept
+# P-Accept v3.0
 
 ### 在苦等 6 个月审稿结果之前，先看清你的 AI 论文真实站位。
 
@@ -8,9 +8,10 @@
 
 [English](README.md) · [简体中文](README_CN.md) · [**技术报告 (PDF)**](docs/P_Accept_Technical_Report.pdf) · [**中文评审报告示例 (PDF)**](examples/example_report_ICLR2025_Oral_zh.pdf)
 
+[![Version](https://img.shields.io/badge/版本-v3.0-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
-[![Technical Report](https://img.shields.io/badge/技术报告-16页%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
+[![Technical Report](https://img.shields.io/badge/技术报告-v3.0%20PDF-dc2626.svg)](docs/P_Accept_Technical_Report.pdf)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini%20%C2%B7%20Cursor-15803d.svg)](#1-直接通过你的-ai-agent-使用推荐)
 
 </div>
@@ -19,7 +20,7 @@
 
 ![P-Accept 核心实测效果一览](figures/hero_summary_zh.png)
 
-> *完整算法设计、三验证器 Oracle 理论分析、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[16 页技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
+> *完整算法设计、三验证器 Oracle 理论分析、v3.0 第二阶段最佳论文饱和高分区评估、数学校准推导、消融实验及多款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`GPT-6.3-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[P-Accept v3.0 技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
 
 ---
 
@@ -34,6 +35,7 @@
 - **内置顶会预设论文目录（预设优先同领域检索）：** 内置轻量级纯元数据**顶会录用论文预设目录**（`data/presets/`，覆盖 **33 届顶会 / 52,739 篇经核验的主会录用论文**：`ICLR`、`NeurIPS`、`ICML`、`COLM`、`AAAI`、`CVPR`、`ICCV`、`ECCV`、`ACL`、`EMNLP`、`KDD`、`ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`DAC`、`OSDI`、`SOSP`、`SIGMOD`、`CHI`、`CCS`）。只需指定目标会议与年份，P-Accept 会**优先在本地预设目录中通过 TF-IDF 毫秒级匹配同细分领域论文**（自动排除自匹配并保持 Poster/Spotlight/Oral 比例均衡），直接拉取对应开放获取 PDF（对 IEEE/ACM 及受限链接自动执行精确标题 arXiv 检索，仅对目录外会议回退到 OpenAlex），随后锁定进入严格离线盲审。若付费会议开放 PDF 不足 10 篇，则直接输出预设目录中最相近的论文标题与 DOI 供 `--refs-dir` 手动补充，绝不拿无关论文凑数。
 - **零泄漏盲审与自动篇幅对齐：** 将草稿与参考论文随机洗牌为完全一致的匿名槽位（`Paper_01..Paper_N`、`doc_01..doc_N/page_m*.jpg`），并自动按目标会议的参考论文篇幅对齐文本与脱敏图页上限（避免 13 页长稿在 6 页制 DAC/ASP-DAC 会议上获得篇幅红利）。
 - **KV 缓存独立分维评审、双向换位对抗与持久化缓存：** 默认采用 **单次读入→KV 缓存分叉（Read-Then-Fork）** 独立评估 6 个维度（杜绝模型跨维度“端水平衡”且复用前缀缓存），阶段 C 并行执行 **双向 `A/B + B/A` 换位正反辩护裁决**（彻底消除顺序偏置），并通过内容哈希持久化缓存参考论文档案（`~/.cache/p-accept/eval_cache.jsonl`），修改草稿后复测仅需 ~60–90 秒。
+- **高分论文自动触发第二阶段（最佳论文 + Oral / 提名论文并行对比）：** 当第一阶段达到 **Accept（建议录用）** 或 **Strong Accept（强烈推荐）** 时，P-Accept 会提示该论文具有较高录用机会，并自动复用相同的并行盲审流程，额外对比 **10 篇独立的顶档录用论文（AI 顶会包含 3 篇官方最佳/杰出/提名奖论文 + 7 篇同领域 Oral/Spotlight；无 Oral 档位的体系结构/系统顶会如 `ISCA`、`MICRO`、`ASPLOS`、`HPCA` 则优先汇总本会及最相近姊妹顶会的官方最佳论文与 Best Paper Nominee 凑足 10 篇）**，并施加更强的跨年高分门槛惩罚，给出论文在录用论文中的**录用论文内得分（Accepted Score）**——且**绝不修改第一阶段的录用概率**（可用 `--oral-awards` 调整最佳论文数量、`--no-oral` 跳过，或用 `--oral-refs-dir` 指定本地文件夹）。
 - **代码级反偷工减料协议锁（Protocol Guard）：** 从底层代码严格强制执行标准评测流程（至少 `K >= 10` 篇去重有效的同领域参考论文、`M >= 3` 轮置换、视觉审计、独立分维与双向换位对抗全开）——AI Agent 未经用户明确许可（`--allow-nonstandard-protocol`）无法擅自缩减参考论文数量或跳过任何环节，且每份 PDF/Markdown/JSON 报告首页均带有防篡改的**协议合规回执（Protocol Compliance Receipt）**。
 - **任意会议通用：** 内置 **18 个主流顶会配置**（`configs/venues.yaml`：`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`、`ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`DAC`、`ASP-DAC`、`DATE`、`ICCAD`、`OSDI`、`SOSP`、`SIGMOD`、`CHI`、`CCS`），并支持通过 `--accept-rate` 一键评估任意自定义会议或期刊，内置跨年新近度漂移修正与致命伤档位拦截。
 
@@ -41,7 +43,7 @@
 
 ## Agent 直接输出的出版级两段式 PDF 评审报告（支持中英文）
 
-只需让你的 AI Agent 对论文 PDF 运行盲审，P-Accept 会自动生成一份排版清爽、适合直接阅读与分享的**两段式 PDF 评审报告**（**第一部分：评审概览卡** + **第二部分：详细评审意见**，支持 `--lang zh` 中文版与 `--lang en` 英文版，同时保存 `.md` 与 `.json`）：
+只需让你的 AI Agent 对论文 PDF 运行盲审，P-Accept 会自动生成一份排版清爽、适合直接阅读与分享的**两段式 PDF 评审报告**（**第一部分：评审概览卡**——并排呈现**综合定位 S 型曲线**（横轴论文质量、纵轴录用概率，直观展示“录用线以下 → 边缘竞争区 → 第二阶段饱和高分区”的整体站位，对比 **3 篇最佳/获奖 + 7 篇 Oral/Spotlight** 并内置跨年先验惩罚）与**六边形多维同行画像**；**第二部分：详细评审意见**，支持 `--lang zh` 中文版与 `--lang en` 英文版，同时保存 `.md` 与 `.json`）：
 
 ![P-Accept 中文两段式 PDF 评审报告预览](figures/report_pdf_preview_zh.png)
 

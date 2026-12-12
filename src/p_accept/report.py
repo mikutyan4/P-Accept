@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
+from p_accept.oral import ordinal
 from p_accept.protocol import PEER_SOURCE_LABELS, format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2, DirectPairwiseResult
 
@@ -36,6 +37,69 @@ def _standing_tag(pct: float) -> str:
     return "Needs strengthening"
 
 
+def oral_summary(oral: dict[str, Any], *, lang: str = "en") -> str:
+    """Short human-readable summary of Stage 2 top-tier standing (no recalibration)."""
+    zh = str(lang or "en").lower().startswith("zh")
+    status = oral.get("status")
+    if status != "scored":
+        messages = {
+            "disabled": ("Stage 2 top-tier comparison disabled (--no-oral).", "已关闭第二阶段高分同行对比（--no-oral）。"),
+            "failed": ("Stage 2 top-tier comparison could not complete; Stage 1 result unchanged.", "第二阶段高分同行对比未能完成，保留第一阶段结果。"),
+            "unavailable": ("Too few distinct top-tier peers for Stage 2; Stage 1 result unchanged.", "同领域高分参考论文不足，保留第一阶段结果。"),
+        }
+        if status not in messages:
+            return ""
+        return messages[status][1 if zh else 0]
+
+    tier_lbl = str(oral.get("cohort_label_zh" if zh else "cohort_label") or ("口头报告" if zh else "Oral"))
+    k_refs = int(oral.get("k_refs") or len(oral.get("references") or []) or 10)
+    pw = oral.get("pairwise") or {}
+    details = pw.get("anchor_details") or []
+    wins = sum(1 for d in details if d.get("outcome") == "WIN" or (d.get("outcome") is None and d.get("cand_won")))
+    ties = sum(1 for d in details if d.get("outcome") == "TIE")
+    losses = len(details) - wins - ties
+
+    if oral.get("accepted_score") is not None or oral.get("overall_percentile") is not None:
+        raw_pct = float(oral.get("overall_percentile") if oral.get("overall_percentile") is not None else oral["accepted_score"]) * 100.0
+        adj_pct = float(oral.get("accepted_score") if oral.get("accepted_score") is not None else oral["overall_percentile"]) * 100.0
+        rec_off = float(oral.get("recency_logit_offset") or 0.0)
+        mr = float(oral.get("overall_mean_rank") or 0.0)
+        mix = str(oral.get("basket_mix_zh" if zh else "basket_mix") or "")
+        aw_st = oral.get("award_standing") or {}
+        n_aw = int(aw_st.get("n_awards") or 0)
+        aw_beat = int(aw_st.get("beaten") or 0)
+        duel_part = (
+            f" · {wins} 胜 {ties} 平 {losses} 负" if zh else f" · {wins}W {ties}T {losses}L duels"
+        ) if details else ""
+        aw_part = (
+            (f" · 盲审超过 {aw_beat}/{n_aw} 篇最佳论文" if zh else f" · outranked {aw_beat}/{n_aw} Best/Award")
+            if n_aw > 0
+            else ""
+        )
+        rec_part = (
+            (f" · 原始 {raw_pct:.0f}%，跨年校正 {rec_off:+.2f}" if zh else f" · raw {raw_pct:.0f}%, prior-yr adj {rec_off:+.2f}")
+            if abs(rec_off) > 1e-6 and abs(adj_pct - raw_pct) >= 0.5
+            else ""
+        )
+        cohort_desc = mix or (f"{k_refs} 篇{tier_lbl}同行" if zh else f"{k_refs} {tier_lbl} peers")
+        if zh:
+            return f"录用得分 {adj_pct:.0f}%（{cohort_desc}，#{mr:.1f}/{k_refs + 1}{aw_part}{rec_part}{duel_part}）"
+        return f"Accepted Score {adj_pct:.0f}% ({ordinal(int(round(adj_pct)))} pct among {cohort_desc}, #{mr:.1f}/{k_refs + 1}{aw_part}{rec_part}{duel_part})"
+
+    # Legacy 3-peer pairwise-only fallback
+    raw = float(oral.get("raw_score") or 0.0) * 100.0
+    if zh:
+        return f"对比{tier_lbl}论文得分 {raw:.1f}/100 · {wins} 胜 {ties} 平 {losses} 负"
+    return f"{tier_lbl} duel score {raw:.1f}/100 · {wins}W {ties}T {losses}L"
+
+
+def order_margins(duel: dict[str, Any]) -> str:
+    """Both signed margins in the draft's frame (draft first / draft second)."""
+    if "margin_cand_first" not in duel or "margin_ref_first" not in duel:
+        return "—"
+    return f"{duel['margin_cand_first']:+.0f} / {duel['margin_ref_first']:+.0f}"
+
+
 def format_report_markdown(
     candidate_name: str,
     venue: str,
@@ -47,6 +111,7 @@ def format_report_markdown(
     ensemble_models: list[str] | None = None,
     venue_noise_info: tuple[float | None, float | None] = (None, None),
     protocol_audit: dict[str, Any] | None = None,
+    oral_comparison: dict[str, Any] | None = None,
 ) -> str:
     """Render an easy-to-scan Markdown report with positioning badge, gauge, and actionable feedback."""
     pi_v = float(cal_pred["venue_accept_rate"])
@@ -169,6 +234,11 @@ def format_report_markdown(
             f"| **Signal Breakdown** | Listwise `{cal_pred['p_listwise']*100:.1f}%` · Direct Pairwise `{cal_pred['p_pairwise']*100:.1f}%` | "
             f"Fused with pairwise weight $\\alpha_{{pw}} = {cal_pred.get('alpha_pw', 0.35):.2f}$ |"
         )
+    if oral_comparison and oral_comparison.get("status") == "scored":
+        lines.append(
+            f"| **Stage 2 Top-Tier Standing** | **{oral_summary(oral_comparison)}** | "
+            "Benchmarked in parallel against disjoint top-tier peers (does not recalibrate $P(\\text{Accept})$) |"
+        )
 
     lines.extend(
         [
@@ -236,6 +306,61 @@ def format_report_markdown(
                 outcome = "LOSS"
             reason = str(d.get("verdict_reason", "")).replace("\n", " ").replace("|", "/")
             lines.append(f"| `{d['ref_key']}` | **{outcome}** | `{d['cand_margin']:+.1f}` | {reason} |")
+
+    if oral_comparison and oral_comparison.get("status") == "scored":
+        cohort_lbl = str(oral_comparison.get("cohort_label") or "Oral")
+        oral_refs = oral_comparison.get("references") or []
+        oral_k = int(oral_comparison.get("k_refs") or len(oral_refs) or 10)
+        oral_rk = oral_comparison.get("ranking") or {}
+        oral_pw = oral_comparison.get("pairwise") or {}
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                f"## Stage 2: Standing Among {oral_k} Top-Tier {venue} {cohort_lbl} Peers",
+                "",
+                f"> **Summary:** {oral_summary(oral_comparison)} *(Stage 1 $P(\\text{{Accept}})$ is untouched — Stage 2 evaluates relative standing within accepted papers.)*",
+                "",
+            ]
+        )
+        oral_dim_pcts = oral_rk.get("dim_percentiles") or {}
+        oral_dim_ranks = oral_rk.get("dim_mean_ranks") or {}
+        if oral_dim_pcts:
+            lines.extend(
+                [
+                    f"| Dimension (vs. {oral_k} {cohort_lbl} Peers) | Percentile | Visual Standing | Mean Rank (of {oral_k + 1}) |",
+                    "| :--- | :---: | :--- | :---: |",
+                ]
+            )
+            o_dims = [d for d in (DIMENSIONS_V2 if "veto_resistance" in oral_dim_pcts else DIMENSIONS) if d in oral_dim_pcts]
+            for dim in o_dims:
+                pct_d = float(oral_dim_pcts[dim])
+                mr_d = float(oral_dim_ranks.get(dim, 0.0))
+                lines.append(
+                    f"| **{dim.replace('_', ' ').title()}** | **{pct_d*100:.1f}%** | `{_unicode_bar(pct_d)}` | {mr_d:.2f} |"
+                )
+            lines.append("")
+
+        oral_details = oral_pw.get("anchor_details") or []
+        if oral_details:
+            ref_by_id = {str(r.get("paper_id") or ""): r for r in oral_refs}
+            lines.extend(
+                [
+                    "### Top-Tier Head-to-Head Duels (`#2 / #5 / #8` Stratified Anchors)",
+                    "",
+                    "| Peer | Tier | Draft first / second | Result | Mean margin |",
+                    "| :--- | :---: | :---: | :---: | ---: |",
+                ]
+            )
+            for idx_o, duel in enumerate(oral_details):
+                ref_key = str(duel.get("ref_key") or "")
+                ref_meta = ref_by_id.get(ref_key) or (oral_refs[idx_o] if idx_o < len(oral_refs) else {})
+                title_o = str(ref_meta.get("title") or ref_key or f"Peer #{idx_o + 1}").replace("|", "/").replace("\n", " ")
+                tier_o = str(ref_meta.get("tier") or cohort_lbl).title()
+                lines.append(
+                    f"| {title_o} | {tier_o} | {order_margins(duel)} | **{duel.get('outcome', '')}** | `{float(duel.get('cand_margin', 0.0)):+.1f}` |"
+                )
 
     lines.extend(
         [

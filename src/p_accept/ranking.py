@@ -258,6 +258,7 @@ class ComparativeRankResult:
     per_perm_overall_pct: list[float] = field(default_factory=list)
     candidate_rationales: list[str] = field(default_factory=list)
     ref_ordered_keys: list[str] = field(default_factory=list)
+    ref_mean_ranks_overall: dict[str, float] = field(default_factory=dict)
     champion_delta: float = 0.0
     veto_delta: float = 0.0
     total_prompt_tokens: int = 0
@@ -671,6 +672,12 @@ def run_comparative_ranking(
     pl_margin = float(theta[0] - np.mean(theta[1:])) if k_refs > 0 else 0.0
     ref_order_idx = sorted(range(1, n_items), key=lambda i: float(theta[i]), reverse=True)
     ref_ordered_keys = [references[i - 1].paper_key for i in ref_order_idx]
+    ref_mean_ranks_overall = {
+        references[i - 1].paper_key: round(
+            float(np.mean([rk.index(i) + 1 for rk in dim_rankings_idx["overall"]])), 3
+        )
+        for i in range(1, n_items)
+    }
 
     # Peer-anchored Stage A champion & veto deltas (model-bias invariant)
     cand_champ = candidate.champion_score()
@@ -707,6 +714,7 @@ def run_comparative_ranking(
         per_perm_overall_pct=per_perm_overall_pct,
         candidate_rationales=cand_rationales,
         ref_ordered_keys=ref_ordered_keys,
+        ref_mean_ranks_overall=ref_mean_ranks_overall,
         champion_delta=champion_delta,
         veto_delta=veto_delta,
         total_prompt_tokens=total_pt,
@@ -864,6 +872,7 @@ def run_direct_pairwise_verification(
     prompt_version: str = "v5_pw_mainbody",
     bidirectional: bool = True,
     workers: int = 1,
+    strict: bool = False,
 ) -> DirectPairwiseResult:
     """Run parallel, position-debiased head-to-head Advocate+Skeptic duels against anchor peers.
 
@@ -906,10 +915,24 @@ def run_direct_pairwise_verification(
                 }
             )
 
+    def _validate_duel(parsed: dict[str, Any]) -> None:
+        if not strict:
+            return
+        winner = str(parsed.get("winner", "")).strip().upper()
+        margin = parsed.get("margin_A_minus_B")
+        if (
+            winner not in ("A", "B")
+            or isinstance(margin, bool)
+            or margin not in (-3, -2, -1, 1, 2, 3)
+            or (margin > 0) != (winner == "A")
+        ):
+            raise ValueError("Invalid winner or inconsistent pairwise margin.")
+
     def _run_one_duel(job: dict[str, Any]) -> tuple[dict[str, Any], float]:
         ck = job["cache_key"]
         cached = checkpoint.get(ck) if checkpoint is not None else None
         if cached is not None and isinstance(cached.get("parsed"), dict):
+            _validate_duel(cached["parsed"])
             return cached["parsed"], float(cached.get("latency_s", 0.0))
         text_a, text_b = (cand_ex, job["ref_ex"]) if job["cand_is_a"] else (job["ref_ex"], cand_ex)
         resp = evaluator.complete_json(
@@ -919,6 +942,7 @@ def run_direct_pairwise_verification(
             max_tokens=1000,
         )
         parsed = resp.parsed or {}
+        _validate_duel(parsed)
         lat = resp.latency_s
         if checkpoint is not None:
             checkpoint.put(
