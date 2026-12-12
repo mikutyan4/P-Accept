@@ -484,7 +484,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         print(str(exc), file=sys.stderr)
         return 1
     oral = _oral_comparison(args, cand, refs, refs_dir, prior_yr, ckpt, payload["calibration"])
-    profile = profile_for_run(args, payload["protocol_audit"])
+    profile = profile_for_run(args, payload)
     apply_adjustment(payload["calibration"], oral, profile)
     payload["oral_comparison"] = oral
     return _write_reports(args, payload)

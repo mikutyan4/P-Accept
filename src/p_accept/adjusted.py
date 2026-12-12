@@ -67,16 +67,25 @@ class AcceptanceProfile:
         return cls(**json.loads(path.read_text(encoding="utf-8")))
 
 
-def profile_for_run(args: Any, receipt: dict[str, Any]) -> AcceptanceProfile | None:
+def profile_for_run(args: Any, payload: dict[str, Any]) -> AcceptanceProfile | None:
     """Do not silently reuse the Astra fit for another model or a custom score."""
     model = args.model.replace("codex-cli:", "codex:", 1)
+    receipt = payload["protocol_audit"]
+    evaluator = ASTRA.replace("codex:", "codex-cli:")
     if (
         model != ASTRA or getattr(args, "ensemble_model", None)
         or getattr(args, "weights", None) or getattr(args, "pairwise_weights", None)
-        or getattr(args, "pairwise_alpha", 0.35) != 0.35
+        # The legacy CLI falls back to its listwise weights if the pairwise
+        # weight file is missing. Check the actual run, not just the options.
+        or payload["calibration"].get("alpha_pw") != 0.35
+        or payload["ranking"].get("model") != evaluator
+        or payload.get("pairwise", {}).get("model") != evaluator
         or getattr(args, "max_chars", None) not in (None, 70_000)
-        or receipt.get("k_refs", 10) != 10 or receipt.get("permutations", 3) != 3
-        or not receipt["compliant"] or not receipt["vision"]
+        or receipt.get("k_refs") != 10 or receipt.get("permutations") != 3
+        or not all(receipt.get(k) for k in (
+            "compliant", "vision", "independent_dims", "pairwise",
+            "bidirectional_pairwise", "blinding_audit_passed", "noise_scaling",
+        ))
         or not ASTRA_PROFILE.exists()
     ):
         return None

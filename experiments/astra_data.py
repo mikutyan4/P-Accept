@@ -13,6 +13,8 @@ import math
 from pathlib import Path
 import time
 
+from p_accept.ranking import ComparativeRankResult
+
 if __package__:
     from .fit_astra import ASTRA, OUT, PRIOR, write_json
 else:
@@ -66,6 +68,22 @@ def prepare(folder, manifest):
         write_json(folder / f"{role}.json", pool)
 
 
+def _margins(pw):
+    """Recover all signed comparisons in anchor order, without publishing critiques."""
+    pairs = [[d["margin_cand_first"], d["margin_ref_first"]] for d in pw["anchor_details"]]
+    signed = [m for pair in pairs for m in pair]
+    if len(signed) != 6 or not all(
+        not isinstance(m, bool) and m in (-3, -2, -1, 1, 2, 3) for m in signed
+    ):
+        raise ValueError(f"Invalid pairwise margins for {pw['candidate_key']}")
+    if (
+        not math.isclose(sum(m > 0 for m in signed) / 6, pw["pw_win_rate"], abs_tol=1e-8)
+        or not math.isclose(sum(signed) / 6, pw["pw_margin_mean"], abs_tol=1e-8)
+    ):
+        raise ValueError(f"Pairwise summaries and margins disagree for {pw['candidate_key']}")
+    return pairs
+
+
 def export(folder, manifest):
     """Check all panel identities, models and protocol flags before fitting."""
     groups = {role: {r["paper_id"]: r for r in pool} for role, pool in manifest.items()}
@@ -95,7 +113,7 @@ def export(folder, manifest):
                                           "blinding_audit_passed", "noise_scaling"))
             or len(refs) != 10 or len(set(refs)) != 10 or not set(refs) <= groups["refs"].keys()
             or len(upper) != 3 or len(set(upper)) != 3 or not set(upper) <= groups["oral"].keys()
-            or oral["status"] != "scored"
+            or oral["status"] != "scored" or upper != oral["pairwise"]["anchor_keys"]
         ):
             raise ValueError(f"Unexpected provenance or protocol for {pid}")
         for panel, role in ((first["reference_pool"], "refs"), (oral["references"], "oral")):
@@ -110,17 +128,18 @@ def export(folder, manifest):
                 or [d["ref_key"] for d in pw["anchor_details"]] != pw["anchor_keys"]
             ):
                 raise ValueError(f"Invalid duels for {pid}")
-        margins = [[d["margin_cand_first"], d["margin_ref_first"]] for d in oral["pairwise"]["anchor_details"]]
-        signed = [m for pair in margins for m in pair]
-        if not all(m in (-3, -2, -1, 1, 2, 3) for m in signed):
-            raise ValueError(f"Invalid oral margins for {pid}")
-        reconstructed = sum((int(m > 0) + (m + 3) / 6) / 2 for m in signed) / 6
+        first_margins = _margins(first["pairwise"])
+        margins = _margins(oral["pairwise"])
+        reconstructed = sum((int(m > 0) + (m + 3) / 6) / 2 for pair in margins for m in pair) / 6
         if not math.isclose(reconstructed, oral["raw_score"], abs_tol=1e-8):
             raise ValueError(f"Oral margins and score disagree for {pid}")
         rows.append({
             "paper_id": pid, "tier": record["tier"], "y_accept": int(record["tier"] != "reject"),
             "p_single_shot": cal["p_single_shot"], "p_oracle": cal["p_accept"],
             "overall_percentile": rank["dim_percentiles"]["overall"],
+            "first_features": ComparativeRankResult(**rank).feature_dict_v2(),
+            "first_anchor_ids": first["pairwise"]["anchor_keys"],
+            "first_margins": first_margins,
             "first_win_rate": first["pairwise"]["pw_win_rate"],
             "positioning": {k: cal["positioning"][k] for k in ("tier_key", "veto_capped")},
             "ref_ids": refs, "oral_ids": upper,

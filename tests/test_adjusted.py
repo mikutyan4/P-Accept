@@ -83,19 +83,27 @@ def test_profile_never_leaks_between_models_or_custom_weights(tmp_path, monkeypa
     path = tmp_path / "model.json"
     profile.save(path)
     monkeypatch.setattr(adjusted, "ASTRA_PROFILE", path)
-    protocol = {"compliant": True, "vision": True}
+    protocol = dict(
+        compliant=True, vision=True, independent_dims=True, pairwise=True, bidirectional_pairwise=True,
+        blinding_audit_passed=True, noise_scaling=True, k_refs=10, permutations=3,
+    )
+    evaluator = {"model": "codex-cli:gpt-6.3-astra"}
+    payload = dict(protocol_audit=protocol, calibration={"alpha_pw": 0.35}, ranking=evaluator, pairwise=evaluator)
     for model in [ASTRA, "codex-cli:gpt-6.3-astra"]:
-        assert adjusted.profile_for_run(SimpleNamespace(model=model), protocol) == profile
+        assert adjusted.profile_for_run(SimpleNamespace(model=model), payload) == profile
     for settings in [
         {"model": "codex:gpt-6.2-sol"}, {"model": "openai:gpt-6.3-astra"},
         {"weights": "custom.json"}, {"pairwise_weights": "custom.json"},
-        {"ensemble_model": ASTRA}, {"pairwise_alpha": 0.9}, {"max_chars": 1500},
+        {"ensemble_model": ASTRA}, {"max_chars": 1500},
     ]:
-        assert adjusted.profile_for_run(SimpleNamespace(**({"model": ASTRA} | settings)), protocol) is None
+        assert adjusted.profile_for_run(SimpleNamespace(**({"model": ASTRA} | settings)), payload) is None
+    args = SimpleNamespace(model=ASTRA)
     for key in protocol:
-        assert adjusted.profile_for_run(SimpleNamespace(model=ASTRA), protocol | {key: False}) is None
-    for key in ["k_refs", "permutations"]:
-        assert adjusted.profile_for_run(SimpleNamespace(model=ASTRA), protocol | {key: 16}) is None
+        value = 16 if key in ("k_refs", "permutations") else False
+        assert adjusted.profile_for_run(args, payload | {"protocol_audit": protocol | {key: value}}) is None
+    for missing in ({"calibration": {}}, {"calibration": {"alpha_pw": 0.9}},
+                    {"pairwise": {}}, {"ranking": {"model": "codex-cli:gpt-6.2-sol"}}):
+        assert adjusted.profile_for_run(args, payload | missing) is None
 
 
 def test_veto_and_no_retrieval_below_gate(monkeypatch, tmp_path):

@@ -109,6 +109,26 @@ def test_refuse_corrupt_inputs(calibration, rows):
             calibration.fit([rows[0] | {field: value}, *rows[1:]])
 
 
+def test_export_requires_six_margins_matching_the_saved_judgments(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.astra_data import _margins
+
+    pairs = [[1, 2], [-1, 2], [-3, -1]]
+    pw = {
+        "candidate_key": "draft", "pw_win_rate": 0.5, "pw_margin_mean": 0,
+        "anchor_details": [{"margin_cand_first": x, "margin_ref_first": y} for x, y in pairs],
+    }
+    assert _margins(pw) == pairs
+    for key in ("pw_win_rate", "pw_margin_mean"):
+        with pytest.raises(ValueError, match="disagree"):
+            _margins(pw | {key: 1})
+    for bad in [True, None, -4, 0, 0.5]:
+        invalid = deepcopy(pw)
+        invalid["anchor_details"][0]["margin_cand_first"] = bad
+        with pytest.raises(ValueError, match="Invalid"):
+            _margins(invalid)
+
+
 def test_plot_uses_the_fitted_model(tmp_path, calibration, rows):
     figure = tmp_path / "forecast.png"
     calibration.plot_curves(calibration.fit(rows), figure)
