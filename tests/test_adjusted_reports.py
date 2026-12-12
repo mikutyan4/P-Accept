@@ -12,7 +12,8 @@ from p_accept.pdf_report import build_report_html, render_report_pdf
 
 
 def example():
-    return json.loads(Path("examples/example_report_ICLR2025_Oral.json").read_text(encoding="utf-8"))
+    sample = Path(__file__).resolve().parents[1] / "examples/example_report_ICLR2025_Oral.json"
+    return json.loads(sample.read_text(encoding="utf-8"))
 
 
 def scored_report(status="scored", fitted=True):

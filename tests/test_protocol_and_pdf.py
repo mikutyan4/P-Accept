@@ -19,6 +19,9 @@ from p_accept.protocol import (
 )
 
 
+SAMPLE = Path(__file__).resolve().parents[1] / "examples/example_report_ICLR2025_Oral.json"
+
+
 def _make_pdf(path: Path, text: str, n_pages: int = 5) -> Path:
     doc = pymupdf.open()
     for i in range(n_pages):
@@ -134,8 +137,7 @@ def test_reference_pool_audit_catches_duplicates_short_self_and_offtopic(tmp_pat
 
 
 def test_pdf_report_renderer_chrome_and_matplotlib_and_override_banner(tmp_path) -> None:
-    sample_json = Path("examples/example_report_ICLR2025_Oral.json")
-    payload = json.loads(sample_json.read_text(encoding="utf-8"))
+    payload = json.loads(SAMPLE.read_text(encoding="utf-8"))
     payload["protocol_audit"] = build_protocol_receipt(
         deviations=["--k 6 < 10"],
         override_reason="User requested quick 6-peer check",
@@ -250,7 +252,7 @@ def test_peer_sidecar_flows_to_receipt_markdown_and_bilingual_html(tmp_path, mon
         else:
             assert peer["source_url"] == read_peer_provenance(tmp_path)[filename]["source_url"]
 
-    payload = json.loads(Path("examples/example_report_ICLR2025_Oral.json").read_text(encoding="utf-8"))
+    payload = json.loads(SAMPLE.read_text(encoding="utf-8"))
     payload["protocol_audit"] = receipt
     markdown = format_report_markdown(
         "Draft", "ISCA", SimpleNamespace(**payload["ranking"]), payload["calibration"],

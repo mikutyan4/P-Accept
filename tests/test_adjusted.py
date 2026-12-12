@@ -172,7 +172,8 @@ def test_additive_output_preserves_legacy_fields(profile, status):
 
 
 def test_cli_routes_high_scores_after_verdict_and_writes_all_fields(tmp_path, monkeypatch, profile):
-    payload = json.loads(Path("examples/example_report_ICLR2025_Oral.json").read_text(encoding="utf-8"))
+    sample = Path(__file__).resolve().parents[1] / "examples/example_report_ICLR2025_Oral.json"
+    payload = json.loads(sample.read_text(encoding="utf-8"))
     payload.update(venue="ICLR", year=2026, candidate_title="Test draft",
                    venue_noise_info={"noise_ratio_v": 3.15, "n_reviewers": 3.7},
                    protocol_audit={"compliant": True, "vision": True})
