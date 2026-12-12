@@ -184,8 +184,9 @@ def format_report_markdown(
         ])
         if adj["model"]:
             lines.extend([
-                f"Calibrated on {adj['n_decisions']} ICLR 2025 decisions with "
-                f"{adj['n_accepted']} accepted controls. Other venues and years use this fit by transfer.",
+                f"Experimental fit using {adj['n_decisions']} ICLR 2025 decisions, including "
+                f"{adj['n_accepted']} accepted controls. Other venues and years use the same fit. "
+                "The adjusted estimate has yet to demonstrate better predictive accuracy than the original.",
                 "",
             ])
         elif adj["oral_used"]:
@@ -301,7 +302,9 @@ def format_report_markdown(
             "",
             f"Blind comparisons in both orders with `{oral_pw['model']}`. "
             "The two margins show the draft first and second. Positive values favor the draft. "
-            "Opposite signs count as a tie. The score combines win credit and margins to estimate relative standing.",
+            "Opposite signs count as a tie. The score combines win credit and margins to estimate relative standing. "
+            "Above Accept, the forecast limits how fast the probability rises. Even three wins can leave it "
+            "below the first estimate.",
             "",
             "| Peer | Tier | Draft first / second | Result | Mean margin |",
             "| :--- | :--- | :---: | :---: | ---: |",

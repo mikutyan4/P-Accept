@@ -156,6 +156,7 @@ def test_additive_output_preserves_legacy_fields(profile, status):
     for key, value in original.items():
         assert prediction[key] == value
     assert prediction["adjustment"]["oral_used"] == (status == "scored")
+    assert prediction["adjustment"]["experimental"]
     assert prediction["adjustment"]["method"] == ("accepted_midrank" if status == "scored" else "first_only")
     if status == "scored":
         assert prediction["p_first_committee"] > prediction["p_accept_adjusted"]
@@ -165,6 +166,7 @@ def test_additive_output_preserves_legacy_fields(profile, status):
         assert "accepted_percentile" not in oral
     apply_adjustment(prediction, oral, None)
     assert prediction["adjustment"]["method"] == ("raw_oral" if status == "scored" else "first_only")
+    assert prediction["adjustment"]["experimental"] == (status == "scored")
     assert prediction["p_first_committee"] == 0.75
     assert oral.get("accepted_percentile") is None
 

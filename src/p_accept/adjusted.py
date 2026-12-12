@@ -148,6 +148,7 @@ def apply_adjustment(
         p_accept_adjusted=adjusted,
         adjustment={
             "model": profile.model if profile else None,
+            "experimental": profile is not None or quality is not None,
             "n_decisions": profile.n_decisions if profile else 0,
             "n_accepted": profile.n_accepted if profile else 0,
             "oral_used": quality is not None,

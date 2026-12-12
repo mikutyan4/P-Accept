@@ -48,8 +48,9 @@ def test_bilingual_reports_show_standing_and_original_numbers():
     p = scored_report()
     cal = p["calibration"]
     for lang, labels in [
-        ("en", ["Adjusted P(accept)", "Accepted-paper percentile", "Oral / award score", "Draft first / second", "Award"]),
-        ("zh", ["调整后录用概率", "录用论文中的百分位", "口头报告或获奖论文对比得分", "本稿在前 / 在后", "获奖"]),
+        ("en", ["Adjusted P(accept) · Experimental", "Accepted-paper percentile", "Oral / award score",
+                "Draft first / second", "Award", "even three wins"]),
+        ("zh", ["调整后录用概率 · 实验性估计", "录用论文中的百分位", "口头报告或获奖论文对比得分", "本稿在前 / 在后", "获奖", "即使全胜"]),
     ]:
         page = build_report_html(p, lang=lang)
         for label in labels:
@@ -83,3 +84,18 @@ def test_python_pdf_fallback_carries_the_new_result(tmp_path):
         assert f"{payload['calibration']['p_accept_adjusted']:.1%}" in card
         assert "Accepted-paper percentile 50" in card and "1W 1T 1L" in card
         assert "Network geometry" in " ".join(page.get_text() for page in report)
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_python_fallback_wraps_wide_peer_titles_and_explanations(tmp_path, lang):
+    payload = scored_report()
+    payload["oral_comparison"]["references"][0]["title"] = "W" * 96
+    path = tmp_path / "wide.pdf"
+    render_report_pdf(payload, path, lang=lang, engine="matplotlib")
+    with pymupdf.open(path) as report:
+        pages = list(report)[1:]
+        text = "".join("".join(page.get_text().split()) for page in pages)
+        assert text.count("W") >= 96
+        assert "即使全胜" in text or "eventhreewins" in text
+        for page in pages:
+            assert all(w[0] >= 0 and w[2] <= page.rect.width - 30 for w in page.get_text("words"))

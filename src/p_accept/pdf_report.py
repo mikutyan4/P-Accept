@@ -384,6 +384,14 @@ def _render_mini_margin_svg(margin: float, outcome: str) -> str:
     )
 
 
+def _oral_explanation(zh: bool) -> str:
+    if zh:
+        return ("对比得分取决于三篇参考论文及胜负幅度。超过录用门槛后，概率增幅受限，"
+                "即使全胜，调整后的概率也可能低于第一阶段。")
+    return ("Standing depends on the three peers and the margins. Above Accept, the forecast limits "
+            "the gain in probability, so even three wins can leave it below the first estimate.")
+
+
 def _oral_html(oral: dict[str, Any], *, zh: bool, section: int) -> tuple[str, str]:
     """First-page standing and a traceable panel in the feedback section."""
     if oral.get("status") != "scored":
@@ -416,10 +424,7 @@ def _oral_html(oral: dict[str, Any], *, zh: bool, section: int) -> tuple[str, st
     caption = "正分代表本稿胜出。互换评审顺序后结果相反时计为平局。" if zh else (
         "Positive margins favor this draft. A split decision across the two orders counts as a tie."
     )
-    explanation = (
-        "得分综合胜率与胜负幅度，反映相对水平，不代表获得口头报告的概率。"
-        if zh else "The score combines win credit and margins to measure relative standing. Oral invitations depend on other factors."
-    )
+    explanation = _oral_explanation(zh)
     panel = f"""
     <section class="ed-row ed-row-keep">
       <div class="ed-left">
@@ -697,6 +702,8 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     )
     if show_adjustment:
         txt["prob_eye"] = "调整后录用概率" if is_zh else "Adjusted P(accept)"
+        if vm["adjustment"].get("experimental"):
+            txt["prob_eye"] += " · 实验性估计" if is_zh else " · Experimental"
         first = vm["first_committee"]
         prob_meta = (
             f"第一阶段估计 <strong>{first:.1%}</strong><br/>会议录用率 {pi_pct:.1f}%" if is_zh else
@@ -711,9 +718,9 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         if adj.get("model"):
             note = (
                 f"根据 ICLR 2025 的 {adj['n_decisions']} 篇论文的决定校准，其中 {adj['n_accepted']} 篇获录用。"
-                "其他年份和会议沿用该校准。" if is_zh else
-                f"Calibration used {adj['n_decisions']} ICLR 2025 decisions ({adj['n_accepted']} accepted). "
-                "Other years and venues use the same fit."
+                "其他年份和会议沿用该校准。尚无充分证据表明调整后预测更准确。" if is_zh else
+                f"The fit used {adj['n_decisions']} ICLR 2025 decisions ({adj['n_accepted']} accepted). "
+                "Other years and venues use the same fit. A gain in predictive accuracy remains unproven."
             )
         elif adj.get("oral_used"):
             note = ("当前配置使用未经校准的原始对比分数，调整结果仅供探索。" if is_zh else
@@ -859,6 +866,9 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
   }}
   .card-right {{
     flex: 0.95;
+  }}
+  .card-right .eyebrow {{
+    letter-spacing: 0.04em;
   }}
   .prob-display {{
     font-family: 'Lato', 'Liberation Sans', sans-serif;
@@ -1275,8 +1285,9 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
-    from matplotlib.font_manager import findfont
+    from matplotlib.font_manager import FontProperties, findfont
     from matplotlib.patches import Circle, FancyBboxPatch
+    from matplotlib.textpath import TextToPath
 
     vm = _extract_normalized_metrics(payload)
     pos = vm["pos"]
@@ -1298,6 +1309,19 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
             # Keep the fallback legible on machines with no Chinese glyphs.
             zh = False
     with matplotlib.rc_context({"font.family": family}), PdfPages(str(out_pdf)) as pdf:
+        glyphs = TextToPath()
+
+        def wrap_print(text, columns, inches, size, font, weight="normal"):
+            """Wrap by rendered width as well as character count, including unspaced CJK."""
+            prop = FontProperties(family=[font], size=size, weight=weight)
+            max_points = inches * 72
+            while True:
+                lines = textwrap.wrap(text, width=columns)
+                widest = max((glyphs.get_text_width_height_descent(s, prop, False)[0] for s in lines), default=0)
+                if widest <= max_points or columns <= 1:
+                    return lines
+                columns = max(1, min(columns - 1, int(columns * max_points / widest)))
+
         # Part I: Review Card
         fig = plt.figure(figsize=(8.5, 11.0), facecolor=INK["paper"])
         ax = fig.add_axes([0, 0, 1, 1], facecolor=INK["paper"])
@@ -1310,8 +1334,10 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         peer_label = f"{vm['k_refs']} 篇录用论文" if zh else f"{vm['k_refs']} accepted peers"
         ax.text(7.82, 10.12, f"{vm['venue_label']}  ·  {peer_label}", fontsize=9, fontweight="bold", color=INK["black"], ha="right")
 
-        title_wrapped = "\n".join(textwrap.wrap(vm["title"], width=54)[:2])
-        ax.text(0.68, 9.75, title_wrapped, fontsize=16, fontweight="bold", family="serif", color=INK["black"], va="top")
+        title_font = family if zh and re.search(r"[\u3400-\u9fff]", vm["title"]) else "serif"
+        title_wrapped = "\n".join(wrap_print(vm["title"], 54, 7.14, 16, title_font, "bold")[:2])
+        ax.text(0.68, 9.75, title_wrapped, fontsize=16, fontweight="bold", family=title_font,
+                color=INK["black"], va="top", parse_math=False)
 
         # Subtle rounded Review Card frame
         ax.add_patch(FancyBboxPatch((0.68, 6.25), 7.14, 2.75, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=INK["tint"], edgecolor=INK["rule"], linewidth=0.9))
@@ -1322,6 +1348,8 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         adjusted = vm["adjusted"]
         if adjusted is not None:
             headline = "调整后录用概率" if zh else "Adjusted P(accept)"
+            if vm["adjustment"].get("experimental"):
+                headline += " · 实验性估计" if zh else " · Experimental"
             meta = (f"第一阶段 {vm['first_committee']:.1%} · 会议录用率 {vm['pi_v']:.1%}" if zh else
                     f"First estimate {vm['first_committee']:.1%} · Venue rate {vm['pi_v']:.1%}")
         else:
@@ -1413,6 +1441,7 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
                 tier = ("口头报告" if r["tier"] == "oral" else "获奖") if zh else r["tier"].title()
                 outcome = {"WIN": "胜", "TIE": "平", "LOSS": "负"}[d["outcome"]] if zh else d["outcome"].title()
                 entries.append(f"{tier} · {order_margins(d)} · {outcome}   {r.get('title') or r['paper_id']}")
+            entries.append(_oral_explanation(zh))
             sections.append(("口头及获奖论文" if zh else "Oral and\naward papers", entries))
 
         def feedback_page(number):
@@ -1431,7 +1460,7 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         for idx, (name, items) in enumerate(sections, 1):
             new_section = True
             for item in items:
-                lines = textwrap.wrap(item, width=70)
+                lines = wrap_print(item, 70, 5.4, 9.2, family)
                 while lines:
                     count = min(44, len(lines))
                     height = 0.18 * count + 0.12
@@ -1446,7 +1475,8 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
                         y -= 0.23
                         axes.text(0.68, y, f"{idx:02d}  {name}", fontsize=10, fontweight="bold", va="top")
                         new_section = False
-                    axes.text(2.35, y, "\n".join(lines[:count]), fontsize=9.2, color=INK["body"], va="top")
+                    axes.text(2.35, y, "\n".join(lines[:count]), fontsize=9.2, color=INK["body"],
+                              va="top", parse_math=False)
                     y -= height
                     lines = lines[count:]
             y -= 0.12
