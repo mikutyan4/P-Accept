@@ -1,0 +1,7301 @@
+{
+  "model": "codex:gpt-6.3-astra",
+  "rows": [
+    {
+      "paper_id": "ICLR2025_Kak2ZH5Itp",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.4458357760926178,
+      "p_oracle": 0.5099778305561757,
+      "overall_percentile": 0.5,
+      "first_features": {
+        "r_overall": 0.5,
+        "r_novelty": 0.9,
+        "r_methodology": 0.4666666666666667,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.27463458744468483,
+        "rel_score_z": 0.2520671311730691,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_3cvwO5DBZn"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_LGafQ1g2D2"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_eFGQ97z5Cd",
+        "ICLR2025_CjwERcAU7w"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          2.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.6111111111111112
+    },
+    {
+      "paper_id": "ICLR2025_TlAdgeoDTo",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.15391626314550377,
+      "p_oracle": 0.06894232801682038,
+      "overall_percentile": 0.30000000000000004,
+      "first_features": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.43333333333333335,
+        "r_methodology": 0.2333333333333334,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.16666666666666663,
+        "r_min_core": 0.0,
+        "pl_margin": -1.6549818303626629,
+        "rel_score_z": -0.6957220561436648,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_ftHNJmogT1",
+        "ICLR2025_ujpAYpFDEA"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ftHNJmogT1",
+        "ICLR2025_7Qa2SpjxIS",
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_ujpAYpFDEA",
+        "ICLR2025_tTPHgb0EtV",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_oJgIRwkIUB",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_cRR0oDFEBC"
+      ],
+      "oral_ids": [
+        "ICLR2025_51WraMid8K",
+        "ICLR2025_FpiCLJrSW8",
+        "ICLR2025_h0Ak8A5yqw"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.7777777777777778
+    },
+    {
+      "paper_id": "ICLR2025_tJE9WeqHEI",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.05371796997881938,
+      "p_oracle": 0.006365376726643555,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.03333333333333344,
+        "r_min_core": 0.0,
+        "pl_margin": -5.54227972055307,
+        "rel_score_z": -2.5081662488015186,
+        "champion_delta": -0.3,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_9BiVepgmWW"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_IiagjrJNwF",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_4YpMrGfldX",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_9XETcRsufZ"
+      ],
+      "oral_ids": [
+        "ICLR2025_OvoCm1gGhN",
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_E4Fk3YuG56"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.0
+    },
+    {
+      "paper_id": "ICLR2025_IQxBDLmVpT",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.10194294433346401,
+      "p_oracle": 0.027943480002921826,
+      "overall_percentile": 0.03333333333333344,
+      "first_features": {
+        "r_overall": 0.03333333333333344,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.16666666666666663,
+        "r_veto_resistance": 0.13333333333333341,
+        "r_min_core": 0.03333333333333344,
+        "pl_margin": -3.092527597952069,
+        "rel_score_z": -1.8858076993085056,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_INe4otjryz"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_bmbRCRiNDu"
+      ],
+      "oral_ids": [
+        "ICLR2025_07yvxWDSla",
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_eHehzSDUFp"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.09722222222222222
+    },
+    {
+      "paper_id": "ICLR2025_X1OfiRYCLn",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.14459381418156314,
+      "p_oracle": 0.06030389504497438,
+      "overall_percentile": 0.19999999999999996,
+      "first_features": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.2333333333333334,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -1.7106816245096133,
+        "rel_score_z": -1.0833598789024916,
+        "champion_delta": -0.09999999999999998,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_QG31By6S6w"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_QG31By6S6w"
+      ],
+      "oral_ids": [
+        "ICLR2025_XmProj9cPs",
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_6s5uXNWGIh"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_zkNCWtw2fd",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.08633104444435685,
+      "p_oracle": 0.019181504658963417,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.6,
+        "r_experiments": 0.13333333333333341,
+        "r_veto_resistance": 0.2333333333333334,
+        "r_min_core": 0.0,
+        "pl_margin": -2.58201269928813,
+        "rel_score_z": -2.0287737699467123,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_wtrDLMFU9v"
+      ],
+      "oral_ids": [
+        "ICLR2025_QQBPWtvtcn",
+        "ICLR2025_1pXzC30ry5",
+        "ICLR2025_XFYUwIyTxQ"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_SrGP0ILoYa",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.11525831656195581,
+      "p_oracle": 0.03674459762503875,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.19999999999999996,
+        "r_min_core": 0.0,
+        "pl_margin": -1.990203828129013,
+        "rel_score_z": -1.5625970710566688,
+        "champion_delta": -0.225,
+        "veto_delta": -0.264
+      },
+      "first_anchor_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_Y8KK9kjgIK",
+        "ICLR2025_CkKEuLmRnr"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_1Qpt43cqhg",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_FBhKUXK7od",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_Y8KK9kjgIK",
+        "ICLR2025_d5HUnyByAI"
+      ],
+      "oral_ids": [
+        "ICLR2025_EzjsoomYEb",
+        "ICLR2025_P7KIGdgW8S",
+        "ICLR2025_zBbZ2vdLzH"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.041666666666666664
+    },
+    {
+      "paper_id": "ICLR2025_CuwjD3cazX",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.25229831236113015,
+      "p_oracle": 0.18893909488923055,
+      "overall_percentile": 0.43333333333333335,
+      "first_features": {
+        "r_overall": 0.43333333333333335,
+        "r_novelty": 0.16666666666666663,
+        "r_methodology": 0.5,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.16666666666666663,
+        "pl_margin": -0.14663535695377145,
+        "rel_score_z": -0.1279463358870164,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_4A9IdSa1ul",
+        "ICLR2025_Dem5LyVk8R"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_4A9IdSa1ul",
+        "ICLR2025_Qj1KwBZaEI"
+      ],
+      "oral_ids": [
+        "ICLR2025_BPgK5XW1Nb",
+        "ICLR2025_FpiCLJrSW8",
+        "ICLR2025_vzItLaEoDa"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_YD6xlDstbz",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.3328981417068311,
+      "p_oracle": 0.31563040432542977,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.7666666666666666,
+        "r_experiments": 0.9666666666666667,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": 0.4793435151199774,
+        "rel_score_z": 0.15288446826637847,
+        "champion_delta": -0.09999999999999998,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_2mqb8bPHeb"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_66NzcRQuOq",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_RiS2cxpENN"
+      ],
+      "oral_ids": [
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_Wr3UuEx72f",
+        "ICLR2025_LyJi5ugyJx"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_koza5fePTs",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.24953541930301482,
+      "p_oracle": 0.18495830150636744,
+      "overall_percentile": 0.5666666666666667,
+      "first_features": {
+        "r_overall": 0.5666666666666667,
+        "r_novelty": 0.0,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 0.6333333333333333,
+        "r_veto_resistance": 0.6333333333333333,
+        "r_min_core": 0.0,
+        "pl_margin": -0.08102200118511818,
+        "rel_score_z": 0.4216383497674887,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_zd0iX5xBhA",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_bmbRCRiNDu",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_syThiTmWWm",
+        "ICLR2025_CjwERcAU7w"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_C9ju8QQSCv",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.2660147434960066,
+      "p_oracle": 0.20912055159073228,
+      "overall_percentile": 0.5,
+      "first_features": {
+        "r_overall": 0.5,
+        "r_novelty": 0.06666666666666665,
+        "r_methodology": 0.5666666666666667,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.06666666666666665,
+        "pl_margin": -0.5198029514443135,
+        "rel_score_z": 0.19321334338151328,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_8zxGruuzr9"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_bmbRCRiNDu",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_LvNROciCne"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_eFGQ97z5Cd",
+        "ICLR2025_CjwERcAU7w"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_daByonGVyo",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.3841140362062541,
+      "p_oracle": 0.40298371299516933,
+      "overall_percentile": 0.6333333333333333,
+      "first_features": {
+        "r_overall": 0.6333333333333333,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.9666666666666667,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": 0.7093756527581203,
+        "rel_score_z": 0.5881724442440772,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_4YpMrGfldX",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_Pe3AxLq6Wf"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_G4wARwjF8M",
+        "ICLR2025_4YpMrGfldX",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_ISqx8giekS",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_Io9yFt7XH7"
+      ],
+      "oral_ids": [
+        "ICLR2025_UV5p3JZMjC",
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_8EfxjTCg2k"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.4027777777777778
+    },
+    {
+      "paper_id": "ICLR2025_Zs8Z3sgnAA",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.18050968345804355,
+      "p_oracle": 0.09643906855216938,
+      "overall_percentile": 0.13333333333333341,
+      "first_features": {
+        "r_overall": 0.13333333333333341,
+        "r_novelty": 0.7,
+        "r_methodology": 0.13333333333333341,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.13333333333333341,
+        "r_min_core": 0.0,
+        "pl_margin": -1.7737852592030436,
+        "rel_score_z": -1.4272762571135047,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.264
+      },
+      "first_anchor_ids": [
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_wFD16gwpze"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_78Nn4QJTEN"
+      ],
+      "oral_ids": [
+        "ICLR2025_h0Ak8A5yqw",
+        "ICLR2025_NO6Tv6QcDs",
+        "ICLR2025_fMTPkDEhLQ"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          3.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.625
+    },
+    {
+      "paper_id": "ICLR2025_HnhNRrLPwm",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.05568321878122307,
+      "p_oracle": 0.006929151961175806,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.03333333333333344,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -5.957756954763309,
+        "rel_score_z": -2.3491956547519157,
+        "champion_delta": -0.375,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_3tukjsVyrE"
+      ],
+      "oral_ids": [
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_XmProj9cPs"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.02777777777777779
+    },
+    {
+      "paper_id": "ICLR2025_Njx1NjHIx4",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.4427584629150545,
+      "p_oracle": 0.5046724430990359,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 1.0,
+        "r_methodology": 0.5333333333333333,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.43690224395564575,
+        "rel_score_z": 0.47511580613036314,
+        "champion_delta": 0.0,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_6Ai8SuDsh3",
+        "ICLR2025_IiagjrJNwF"
+      ],
+      "oral_ids": [
+        "ICLR2025_hrqNOxpItr",
+        "ICLR2025_nwDRD4AMoN",
+        "ICLR2025_25kAzqzTrz"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_MscdsFVZrN",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.3349682887935146,
+      "p_oracle": 0.31909238933068496,
+      "overall_percentile": 0.6,
+      "first_features": {
+        "r_overall": 0.6,
+        "r_novelty": 0.0,
+        "r_methodology": 0.8,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.0,
+        "pl_margin": -0.3821100952870708,
+        "rel_score_z": 0.4950414950446347,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "oral_ids": [
+        "ICLR2025_eHehzSDUFp",
+        "ICLR2025_SI2hI0frk6",
+        "ICLR2025_CjwERcAU7w"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_Vi1PJjvEdh",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.04334530315584888,
+      "p_oracle": 0.003819904062823193,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -8.74724061258652,
+        "rel_score_z": -2.308099068342873,
+        "champion_delta": -0.375,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_CkKEuLmRnr"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_riTiq3i21b"
+      ],
+      "oral_ids": [
+        "ICLR2025_XmProj9cPs",
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_QEHrmQPBdd"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.02777777777777779
+    },
+    {
+      "paper_id": "ICLR2025_Yk87CwhBDx",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.38214442025265305,
+      "p_oracle": 0.3995768542433322,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.8,
+        "r_methodology": 0.4,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.4,
+        "pl_margin": 0.04493599790956183,
+        "rel_score_z": 0.14053548188566523,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_44z7HL4mfX",
+        "ICLR2025_LGafQ1g2D2"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_44z7HL4mfX",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_8zxGruuzr9"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_eFGQ97z5Cd",
+        "ICLR2025_CjwERcAU7w"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.4722222222222222
+    },
+    {
+      "paper_id": "ICLR2025_7JlL8ECPJ7",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.3623013919081424,
+      "p_oracle": 0.36541620599466823,
+      "overall_percentile": 0.43333333333333335,
+      "first_features": {
+        "r_overall": 0.43333333333333335,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.6,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.16054285403445756,
+        "rel_score_z": -0.14143383223277922,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_CI5Cj0vktS",
+        "ICLR2025_0yvZm2AjUr",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_yWoV4Ca6ji"
+      ],
+      "oral_ids": [
+        "ICLR2025_HD6bWcj87Y",
+        "ICLR2025_I4e82CIDxv",
+        "ICLR2025_ilOEOIqolQ"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_44IKUSdbUD",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.09015319375708691,
+      "p_oracle": 0.02116977446560356,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.2666666666666666,
+        "r_methodology": 0.0,
+        "r_experiments": 0.16666666666666663,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -2.841100614186851,
+        "rel_score_z": -2.3556976833423406,
+        "champion_delta": -0.25,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_NQEe7B7bSw"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_G4wARwjF8M",
+        "ICLR2025_ISqx8giekS",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_ERv8ptegFi"
+      ],
+      "oral_ids": [
+        "ICLR2025_QKBu1BOAwd",
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_UV5p3JZMjC"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_EO8xpnW7aX",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.48043800005161763,
+      "p_oracle": 0.5689871292655304,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.9,
+        "r_methodology": 0.7,
+        "r_experiments": 0.43333333333333335,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.43333333333333335,
+        "pl_margin": 0.790175686312823,
+        "rel_score_z": 0.07465694468329866,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_RiS2cxpENN",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_LIBLIlk5M9"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_RiS2cxpENN",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_CI5Cj0vktS"
+      ],
+      "oral_ids": [
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_RuP17cJtZo",
+        "ICLR2025_LyJi5ugyJx"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_LC2KxRwC3n",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.5238624951001342,
+      "p_oracle": 0.6404829133866355,
+      "overall_percentile": 0.7,
+      "first_features": {
+        "r_overall": 0.7,
+        "r_novelty": 0.5666666666666667,
+        "r_methodology": 0.6,
+        "r_experiments": 0.4666666666666667,
+        "r_veto_resistance": 0.7333333333333334,
+        "r_min_core": 0.4666666666666667,
+        "pl_margin": 1.2189602319873725,
+        "rel_score_z": 0.7420910082894546,
+        "champion_delta": 0.0,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_J9eKm7j6KD"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          3.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_0yvZm2AjUr",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "oral_ids": [
+        "ICLR2025_tcsZt9ZNKD",
+        "ICLR2025_I4e82CIDxv",
+        "ICLR2025_WCRQFlji2q"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.3333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_A4eCzSohhx",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.25606806436940616,
+      "p_oracle": 0.1944172249559879,
+      "overall_percentile": 0.33333333333333326,
+      "first_features": {
+        "r_overall": 0.33333333333333326,
+        "r_novelty": 0.4666666666666667,
+        "r_methodology": 0.8666666666666667,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.5666666666666667,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.26799883669304014,
+        "rel_score_z": -0.4854665066976697,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_LvTSvdiSwG"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_1Qpt43cqhg",
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_FBhKUXK7od",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_4anfpHj0wf"
+      ],
+      "oral_ids": [
+        "ICLR2025_zBbZ2vdLzH",
+        "ICLR2025_ja4rpheN2n",
+        "ICLR2025_EzjsoomYEb"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.625
+    },
+    {
+      "paper_id": "ICLR2025_BUj9VSCoET",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.6607467292804774,
+      "p_oracle": 0.8328067868288148,
+      "overall_percentile": 0.9,
+      "first_features": {
+        "r_overall": 0.9,
+        "r_novelty": 0.4,
+        "r_methodology": 1.0,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.4,
+        "pl_margin": 1.9381790294577879,
+        "rel_score_z": 1.2154219741465564,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_JVkdSi7Ekg",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_Dem5LyVk8R"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": true
+      },
+      "ref_ids": [
+        "ICLR2025_twIPSx9qHn",
+        "ICLR2025_iVxxgZlXh6",
+        "ICLR2025_Ouu3HnIVBc",
+        "ICLR2025_JVkdSi7Ekg",
+        "ICLR2025_xaYlO03tIk",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_6Ai8SuDsh3"
+      ],
+      "oral_ids": [
+        "ICLR2025_je3GZissZc",
+        "ICLR2025_9pW2J49flQ",
+        "ICLR2025_z5uVAKwmjf"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_PTcMzQgKmn",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.7343301849581307,
+      "p_oracle": 0.9076437238167427,
+      "overall_percentile": 0.9,
+      "first_features": {
+        "r_overall": 0.9,
+        "r_novelty": 0.8,
+        "r_methodology": 0.7,
+        "r_experiments": 0.8666666666666667,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.7,
+        "pl_margin": 1.950655934760091,
+        "rel_score_z": 1.3174187439566953,
+        "champion_delta": 0.2,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_AmEgWDhmTr"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_1eQT9OzfNQ"
+      ],
+      "oral_ids": [
+        "ICLR2025_OvoCm1gGhN",
+        "ICLR2025_EytBpUGB1Z",
+        "ICLR2025_SI2hI0frk6"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_6Mxhg9PtDE",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.817065578199938,
+      "p_oracle": 0.9641910579145627,
+      "overall_percentile": 1.0,
+      "first_features": {
+        "r_overall": 1.0,
+        "r_novelty": 0.8666666666666667,
+        "r_methodology": 1.0,
+        "r_experiments": 0.9666666666666667,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.8666666666666667,
+        "pl_margin": 3.7719399296512957,
+        "rel_score_z": 1.5712953245546033,
+        "champion_delta": 0.2,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_tTPHgb0EtV",
+        "ICLR2025_RQPSPGpBOP"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_RQPSPGpBOP",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_tTPHgb0EtV",
+        "ICLR2025_oJgIRwkIUB",
+        "ICLR2025_ujpAYpFDEA",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_7Qa2SpjxIS"
+      ],
+      "oral_ids": [
+        "ICLR2025_h0Ak8A5yqw",
+        "ICLR2025_51WraMid8K",
+        "ICLR2025_trKNi4IUiP"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_yt7nxONs3J",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.47329029670973566,
+      "p_oracle": 0.5569147445742049,
+      "overall_percentile": 0.6666666666666667,
+      "first_features": {
+        "r_overall": 0.6666666666666667,
+        "r_novelty": 0.4,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.7333333333333334,
+        "r_min_core": 0.4,
+        "pl_margin": 1.4038351910833378,
+        "rel_score_z": 0.661759341849426,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_I4YAIwrsXa",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_G1n50BMqzm",
+        "ICLR2025_G6aJyS0ZV0"
+      ],
+      "oral_ids": [
+        "ICLR2025_kxnoqaisCT",
+        "ICLR2025_fAAaT826Vv",
+        "ICLR2025_P4o9akekdf"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_vHO9mU87dc",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.7937324926840085,
+      "p_oracle": 0.9512147169265089,
+      "overall_percentile": 0.9666666666666667,
+      "first_features": {
+        "r_overall": 0.9666666666666667,
+        "r_novelty": 1.0,
+        "r_methodology": 1.0,
+        "r_experiments": 0.7333333333333334,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.7333333333333334,
+        "pl_margin": 3.2142695934437135,
+        "rel_score_z": 1.4372547889957756,
+        "champion_delta": 0.25,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_8zxGruuzr9"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          3.0,
+          3.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_44z7HL4mfX"
+      ],
+      "oral_ids": [
+        "ICLR2025_E4Fk3YuG56",
+        "ICLR2025_8EfxjTCg2k",
+        "ICLR2025_FBkpCyujtS"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_aD2uwhLbnA",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.3426114430701692,
+      "p_oracle": 0.3319369041122749,
+      "overall_percentile": 0.43333333333333335,
+      "first_features": {
+        "r_overall": 0.43333333333333335,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.5,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.33452028809395085,
+        "rel_score_z": -0.03649178919045096,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_ISqx8giekS",
+        "ICLR2025_G4wARwjF8M"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_G4wARwjF8M",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_ISqx8giekS",
+        "ICLR2025_sIE2rI3ZPs",
+        "ICLR2025_Hcb2cgPbMg",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_IF0Q9KY3p2"
+      ],
+      "oral_ids": [
+        "ICLR2025_UV5p3JZMjC",
+        "ICLR2025_QKBu1BOAwd",
+        "ICLR2025_FSjIrOm1vz"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_dIaykjbiiL",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.041699312714685584,
+      "p_oracle": 0.0034813052032366455,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -9.150569597365502,
+        "rel_score_z": -2.3358407748131382,
+        "champion_delta": -0.3,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_LIBLIlk5M9"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_CI5Cj0vktS",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_1IuwdOI4Zb"
+      ],
+      "oral_ids": [
+        "ICLR2025_RuP17cJtZo",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_BPgK5XW1Nb"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.0
+    },
+    {
+      "paper_id": "ICLR2025_Jjr2Odj8DJ",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.3380397266720731,
+      "p_oracle": 0.3242424753395172,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.6,
+        "r_methodology": 0.3666666666666667,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.33333333333333326,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -0.626421971513365,
+        "rel_score_z": 0.41840048319734835,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_NQEe7B7bSw"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_P1qhkp8gQT",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_bmbRCRiNDu"
+      ],
+      "oral_ids": [
+        "ICLR2025_EytBpUGB1Z",
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_OvoCm1gGhN"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_IHRQif8VQC",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.1660248820472904,
+      "p_oracle": 0.08095099763749075,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -1.6612486670801276,
+        "rel_score_z": -1.5396441902495235,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_U9j40EohfY",
+        "ICLR2025_2GcR9bO620",
+        "ICLR2025_7XNgVPxCiA"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_oJgIRwkIUB",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_2GcR9bO620",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_U9j40EohfY",
+        "ICLR2025_Ox4AJ2Vurb"
+      ],
+      "oral_ids": [
+        "ICLR2025_nwDRD4AMoN",
+        "ICLR2025_hrqNOxpItr",
+        "ICLR2025_wPMRwmytZe"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_ptTt8mhS7n",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.11377309023201411,
+      "p_oracle": 0.03570311267613398,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.33333333333333326,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.13333333333333341,
+        "r_veto_resistance": 0.13333333333333341,
+        "r_min_core": 0.03333333333333344,
+        "pl_margin": -2.552559752904444,
+        "rel_score_z": -1.3580527627254426,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "oral_ids": [
+        "ICLR2025_je3GZissZc",
+        "ICLR2025_QQBPWtvtcn",
+        "ICLR2025_fAAaT826Vv"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_hXm0Wu2U9K",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.5120201916221995,
+      "p_oracle": 0.6213434137293904,
+      "overall_percentile": 0.8666666666666667,
+      "first_features": {
+        "r_overall": 0.8666666666666667,
+        "r_novelty": 0.8,
+        "r_methodology": 0.9333333333333333,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.0,
+        "pl_margin": 0.8340140605676686,
+        "rel_score_z": 1.056992077418328,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          3.0,
+          3.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_78Nn4QJTEN"
+      ],
+      "oral_ids": [
+        "ICLR2025_BPgK5XW1Nb",
+        "ICLR2025_FpiCLJrSW8",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          3.0,
+          3.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9444444444444444
+    },
+    {
+      "paper_id": "ICLR2025_tKnPtyDt6H",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.33121224556738477,
+      "p_oracle": 0.3128166477876153,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.5,
+        "r_methodology": 0.4,
+        "r_experiments": 0.6,
+        "r_veto_resistance": 0.5666666666666667,
+        "r_min_core": 0.4,
+        "pl_margin": 0.30399671270581435,
+        "rel_score_z": 0.349476975764838,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_1mXufFuv95"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_4R71pdPBZp",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_NQEe7B7bSw"
+      ],
+      "oral_ids": [
+        "ICLR2025_eHehzSDUFp",
+        "ICLR2025_eFGQ97z5Cd",
+        "ICLR2025_YUYJsHOf3c"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9027777777777777
+    },
+    {
+      "paper_id": "ICLR2025_CTC7CmirNr",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.7641912448937759,
+      "p_oracle": 0.9314524712808966,
+      "overall_percentile": 1.0,
+      "first_features": {
+        "r_overall": 1.0,
+        "r_novelty": 0.9666666666666667,
+        "r_methodology": 1.0,
+        "r_experiments": 0.6333333333333333,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.6333333333333333,
+        "pl_margin": 2.7036900995435214,
+        "rel_score_z": 1.6113729586013332,
+        "champion_delta": 0.2,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_GpdO9r73xT"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Z0eiiV3Yyh",
+        "ICLR2025_GpdO9r73xT"
+      ],
+      "oral_ids": [
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_LyJi5ugyJx",
+        "ICLR2025_kGvXIlIVLM"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.8611111111111112
+    },
+    {
+      "paper_id": "ICLR2025_TROUDY6Wg4",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.10028794586799739,
+      "p_oracle": 0.026934485819164588,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.484663980993279,
+        "rel_score_z": -1.5465572281686846,
+        "champion_delta": 0.0,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_44z7HL4mfX",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_cRR0oDFEBC"
+      ],
+      "oral_ids": [
+        "ICLR2025_BPgK5XW1Nb",
+        "ICLR2025_FpiCLJrSW8",
+        "ICLR2025_FBkpCyujtS"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.25
+    },
+    {
+      "paper_id": "ICLR2025_2MqyCIxLSi",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.409364620539626,
+      "p_oracle": 0.44679333116062436,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.4,
+        "r_methodology": 0.5,
+        "r_experiments": 0.7333333333333334,
+        "r_veto_resistance": 0.5333333333333333,
+        "r_min_core": 0.4,
+        "pl_margin": 0.559058175156323,
+        "rel_score_z": 0.40461294264129477,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_1Qpt43cqhg",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_FBhKUXK7od",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_4R71pdPBZp",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_wFD16gwpze"
+      ],
+      "oral_ids": [
+        "ICLR2025_EzjsoomYEb",
+        "ICLR2025_P7KIGdgW8S",
+        "ICLR2025_zBbZ2vdLzH"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_VYWBMq1L7H",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.3414842585104261,
+      "p_oracle": 0.3300367064254344,
+      "overall_percentile": 0.5,
+      "first_features": {
+        "r_overall": 0.5,
+        "r_novelty": 0.2666666666666666,
+        "r_methodology": 0.9,
+        "r_experiments": 0.4666666666666667,
+        "r_veto_resistance": 0.6666666666666667,
+        "r_min_core": 0.2666666666666666,
+        "pl_margin": 0.43270345776801267,
+        "rel_score_z": 0.3341379485174002,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_QE1LFzXQPL"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_AcVpLS86RT"
+      ],
+      "oral_ids": [
+        "ICLR2025_1pXzC30ry5",
+        "ICLR2025_QQBPWtvtcn",
+        "ICLR2025_fAAaT826Vv"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.6388888888888888
+    },
+    {
+      "paper_id": "ICLR2025_mMPMHWOdOy",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.19844784681970223,
+      "p_oracle": 0.11722040137703055,
+      "overall_percentile": 0.30000000000000004,
+      "first_features": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.43333333333333335,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -0.7763206206583192,
+        "rel_score_z": -0.6752457538066571,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_LGafQ1g2D2"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_bmbRCRiNDu",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_cRR0oDFEBC"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_CjwERcAU7w",
+        "ICLR2025_8EfxjTCg2k"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_4X9RpKH4Ls",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.331166700010983,
+      "p_oracle": 0.3127407037144969,
+      "overall_percentile": 0.5666666666666667,
+      "first_features": {
+        "r_overall": 0.5666666666666667,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.5,
+        "r_experiments": 0.6333333333333333,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.418986293424435,
+        "rel_score_z": 0.44842785423654835,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.132
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_FBhKUXK7od"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_ePEZvQNFDW",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_u63OVngeSp",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_FBhKUXK7od"
+      ],
+      "oral_ids": [
+        "ICLR2025_gQlxd3Mtru",
+        "ICLR2025_o9kqa5K3tB",
+        "ICLR2025_m2nmp8P5in"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.1388888888888889
+    },
+    {
+      "paper_id": "ICLR2025_jsVehKnSj4",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.4013438664749776,
+      "p_oracle": 0.4328605225698674,
+      "overall_percentile": 0.7,
+      "first_features": {
+        "r_overall": 0.7,
+        "r_novelty": 0.9,
+        "r_methodology": 0.9,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.0,
+        "pl_margin": 0.14122355316433594,
+        "rel_score_z": 0.7532376711299311,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_Dem5LyVk8R"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_twIPSx9qHn",
+        "ICLR2025_RQPSPGpBOP",
+        "ICLR2025_CI5Cj0vktS"
+      ],
+      "oral_ids": [
+        "ICLR2025_QFO1asgas2",
+        "ICLR2025_hyfe5q5TD0",
+        "ICLR2025_vzItLaEoDa"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_gInIbukM0R",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.06292118551355082,
+      "p_oracle": 0.00923359291845647,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.06666666666666665,
+        "r_min_core": 0.0,
+        "pl_margin": -4.581452635078552,
+        "rel_score_z": -2.0661836262630557,
+        "champion_delta": -0.25,
+        "veto_delta": -0.264
+      },
+      "first_anchor_ids": [
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_sIE2rI3ZPs",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_Hcb2cgPbMg",
+        "ICLR2025_G4wARwjF8M",
+        "ICLR2025_37EXtKCOkn"
+      ],
+      "oral_ids": [
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_n2NidsYDop",
+        "ICLR2025_cmfyMV45XO"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.013888888888888876
+    },
+    {
+      "paper_id": "ICLR2025_fk4czNKXPC",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.3271659861589223,
+      "p_oracle": 0.30608481449605224,
+      "overall_percentile": 0.4,
+      "first_features": {
+        "r_overall": 0.4,
+        "r_novelty": 0.5,
+        "r_methodology": 0.6333333333333333,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.4,
+        "pl_margin": 0.3209900337704456,
+        "rel_score_z": -0.2771534025239344,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_44CoQe6VCq"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_1Qpt43cqhg",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_FBhKUXK7od",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_44CoQe6VCq"
+      ],
+      "oral_ids": [
+        "ICLR2025_P7KIGdgW8S",
+        "ICLR2025_zBbZ2vdLzH",
+        "ICLR2025_ja4rpheN2n"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_sbG8qhMjkZ",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.453299080588656,
+      "p_oracle": 0.5228129639125068,
+      "overall_percentile": 0.6,
+      "first_features": {
+        "r_overall": 0.6,
+        "r_novelty": 1.0,
+        "r_methodology": 0.2333333333333334,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.0,
+        "pl_margin": -0.764697374372505,
+        "rel_score_z": 0.5286710567680513,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_Jrt9iWalFy",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_DZcmz9wU0i",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_4BFzTrIjPN",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_Jrt9iWalFy",
+        "ICLR2025_6awxwQEI82"
+      ],
+      "oral_ids": [
+        "ICLR2025_kX8h23UG6v",
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_ubuGgIPVD0",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.09931657106113745,
+      "p_oracle": 0.026351083759221003,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.3666666666666667,
+        "r_methodology": 0.0,
+        "r_experiments": 0.06666666666666665,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.235337099945095,
+        "rel_score_z": -2.00388024347413,
+        "champion_delta": -0.15000000000000002,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_7El7K1DoyX"
+      ],
+      "oral_ids": [
+        "ICLR2025_SctfBCLmWo",
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_XmProj9cPs"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_IUmj2dw5se",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.07225172754212669,
+      "p_oracle": 0.01273948935120352,
+      "overall_percentile": 0.03333333333333344,
+      "first_features": {
+        "r_overall": 0.03333333333333344,
+        "r_novelty": 0.0,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.03333333333333344,
+        "r_veto_resistance": 0.03333333333333344,
+        "r_min_core": 0.0,
+        "pl_margin": -4.629467838361942,
+        "rel_score_z": -1.8581350154627958,
+        "champion_delta": -0.15000000000000002,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_ERv8ptegFi"
+      ],
+      "oral_ids": [
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_SctfBCLmWo",
+        "ICLR2025_rFpZnn11gj"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_72OSO38a2z",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.17320856629750694,
+      "p_oracle": 0.08848297149990236,
+      "overall_percentile": 0.19999999999999996,
+      "first_features": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.8,
+        "r_experiments": 0.16666666666666663,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.020020911547326,
+        "rel_score_z": -0.8707102200212211,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_1IuwdOI4Zb"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_66NzcRQuOq",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_1IuwdOI4Zb"
+      ],
+      "oral_ids": [
+        "ICLR2025_RuP17cJtZo",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_bVTM2QKYuA"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_xH53mFbwK8",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.387412379216358,
+      "p_oracle": 0.4086937003383999,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.43333333333333335,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 0.5333333333333333,
+        "r_veto_resistance": 0.6333333333333333,
+        "r_min_core": 0.43333333333333335,
+        "pl_margin": 0.6022805988362455,
+        "rel_score_z": 0.15846934467143456,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_ujpAYpFDEA"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_7Qa2SpjxIS",
+        "ICLR2025_RQPSPGpBOP",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_U9j40EohfY",
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_E4LAVLXAHW",
+        "ICLR2025_ujpAYpFDEA"
+      ],
+      "oral_ids": [
+        "ICLR2025_trKNi4IUiP",
+        "ICLR2025_51WraMid8K",
+        "ICLR2025_h0Ak8A5yqw"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.6388888888888888
+    },
+    {
+      "paper_id": "ICLR2025_sYNWqQYJhz",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.17884108267472446,
+      "p_oracle": 0.09459446968134155,
+      "overall_percentile": 0.43333333333333335,
+      "first_features": {
+        "r_overall": 0.43333333333333335,
+        "r_novelty": 0.0,
+        "r_methodology": 0.4666666666666667,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.5333333333333333,
+        "r_min_core": 0.0,
+        "pl_margin": -0.6268236120749624,
+        "rel_score_z": -0.14308557132545852,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_RQPSPGpBOP"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_tTPHgb0EtV",
+        "ICLR2025_RQPSPGpBOP",
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_oJgIRwkIUB"
+      ],
+      "oral_ids": [
+        "ICLR2025_h0Ak8A5yqw",
+        "ICLR2025_trKNi4IUiP",
+        "ICLR2025_FpiCLJrSW8"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_4gaySj8kvX",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.39834919429682786,
+      "p_oracle": 0.4276607574808305,
+      "overall_percentile": 0.7,
+      "first_features": {
+        "r_overall": 0.7,
+        "r_novelty": 0.06666666666666665,
+        "r_methodology": 0.6333333333333333,
+        "r_experiments": 0.6333333333333333,
+        "r_veto_resistance": 0.7666666666666666,
+        "r_min_core": 0.06666666666666665,
+        "pl_margin": 0.22964401496667566,
+        "rel_score_z": 0.7276876164901144,
+        "champion_delta": 0.0,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_7XNgVPxCiA"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_7XNgVPxCiA"
+      ],
+      "oral_ids": [
+        "ICLR2025_vzItLaEoDa",
+        "ICLR2025_QFO1asgas2",
+        "ICLR2025_9pW2J49flQ"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.1388888888888889
+    },
+    {
+      "paper_id": "ICLR2025_uMLeOlzlZ2",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.0841400103454426,
+      "p_oracle": 0.018087795536222948,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.8550531588222667,
+        "rel_score_z": -1.6966584150984503,
+        "champion_delta": -0.25,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_LvTSvdiSwG"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ePEZvQNFDW",
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_G4wARwjF8M"
+      ],
+      "oral_ids": [
+        "ICLR2025_m2nmp8P5in",
+        "ICLR2025_gQlxd3Mtru",
+        "ICLR2025_o9kqa5K3tB"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_bSq0XGS3kW",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.7303011558727713,
+      "p_oracle": 0.9041364822682648,
+      "overall_percentile": 1.0,
+      "first_features": {
+        "r_overall": 1.0,
+        "r_novelty": 0.5333333333333333,
+        "r_methodology": 1.0,
+        "r_experiments": 0.9333333333333333,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.5333333333333333,
+        "pl_margin": 2.4545338663280543,
+        "rel_score_z": 1.4830020587526807,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_44CoQe6VCq"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": true
+      },
+      "ref_ids": [
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_6Ai8SuDsh3"
+      ],
+      "oral_ids": [
+        "ICLR2025_uAFHCZRmXk",
+        "ICLR2025_hrqNOxpItr",
+        "ICLR2025_25kAzqzTrz"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_Pujt3ADZgI",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.5575067488109287,
+      "p_oracle": 0.6930614281684871,
+      "overall_percentile": 0.6666666666666667,
+      "first_features": {
+        "r_overall": 0.6666666666666667,
+        "r_novelty": 0.8666666666666667,
+        "r_methodology": 0.7,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.5,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 0.7458689677548928,
+        "rel_score_z": 0.7109383740433186,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_GjM61KRiTG"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_44z7HL4mfX",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_9BiVepgmWW"
+      ],
+      "oral_ids": [
+        "ICLR2025_BPgK5XW1Nb",
+        "ICLR2025_FpiCLJrSW8",
+        "ICLR2025_QFO1asgas2"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_dd0rUW29tQ",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.37889616966890044,
+      "p_oracle": 0.39396358693978595,
+      "overall_percentile": 0.6333333333333333,
+      "first_features": {
+        "r_overall": 0.6333333333333333,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.7,
+        "r_experiments": 0.8333333333333334,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": 0.4859701190053386,
+        "rel_score_z": 0.531333609341093,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_RiS2cxpENN",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_6Ai8SuDsh3",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_RiS2cxpENN",
+        "ICLR2025_GpdO9r73xT",
+        "ICLR2025_LIBLIlk5M9"
+      ],
+      "oral_ids": [
+        "ICLR2025_SI2hI0frk6",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_hrqNOxpItr"
+      ],
+      "oral_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_dbiLOMgMm7",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.5362308967878535,
+      "p_oracle": 0.6601381364508278,
+      "overall_percentile": 0.6666666666666667,
+      "first_features": {
+        "r_overall": 0.6666666666666667,
+        "r_novelty": 0.6,
+        "r_methodology": 0.6666666666666667,
+        "r_experiments": 0.4666666666666667,
+        "r_veto_resistance": 0.6666666666666667,
+        "r_min_core": 0.4666666666666667,
+        "pl_margin": 0.8674974299639886,
+        "rel_score_z": 0.67026668255447,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_Hcb2cgPbMg"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.8333333333333334,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_IF0Q9KY3p2",
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_Hcb2cgPbMg",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_sIE2rI3ZPs"
+      ],
+      "oral_ids": [
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_aWXnKanInf",
+        "ICLR2025_hrqNOxpItr"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.5972222222222222
+    },
+    {
+      "paper_id": "ICLR2025_2DD4AXOAZ8",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.1660077917590272,
+      "p_oracle": 0.08093343545930637,
+      "overall_percentile": 0.3666666666666667,
+      "first_features": {
+        "r_overall": 0.3666666666666667,
+        "r_novelty": 0.0,
+        "r_methodology": 0.6,
+        "r_experiments": 0.43333333333333335,
+        "r_veto_resistance": 0.43333333333333335,
+        "r_min_core": 0.0,
+        "pl_margin": -0.8796996191099389,
+        "rel_score_z": -0.49052437031644186,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_eBS3dQQ8GV"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_CbpWPbYHuv",
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_eBS3dQQ8GV",
+        "ICLR2025_3tukjsVyrE"
+      ],
+      "oral_ids": [
+        "ICLR2025_EytBpUGB1Z",
+        "ICLR2025_HsHxSN23rM",
+        "ICLR2025_E4Fk3YuG56"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_LiUfN9h0Lx",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.23457017190275997,
+      "p_oracle": 0.16392267338680905,
+      "overall_percentile": 0.33333333333333326,
+      "first_features": {
+        "r_overall": 0.33333333333333326,
+        "r_novelty": 0.0,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.8666666666666667,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.0,
+        "pl_margin": -1.0425390891581354,
+        "rel_score_z": -0.534197953829363,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_7XNgVPxCiA"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_0yvZm2AjUr",
+        "ICLR2025_CI5Cj0vktS",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_AmEgWDhmTr"
+      ],
+      "oral_ids": [
+        "ICLR2025_HD6bWcj87Y",
+        "ICLR2025_8EfxjTCg2k",
+        "ICLR2025_esYrEndGsr"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.125
+    },
+    {
+      "paper_id": "ICLR2025_TrVYEZtSQH",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.2735567756047838,
+      "p_oracle": 0.22049825359385344,
+      "overall_percentile": 0.33333333333333326,
+      "first_features": {
+        "r_overall": 0.33333333333333326,
+        "r_novelty": 0.6666666666666667,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.33333333333333326,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.6164390938409137,
+        "rel_score_z": -0.4874402420657887,
+        "champion_delta": -0.125,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.16666666666666666,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_pZz0nOroGv"
+      ],
+      "oral_ids": [
+        "ICLR2025_6s5uXNWGIh",
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_rFpZnn11gj"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_5f3brwjeTl",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.12059041702195528,
+      "p_oracle": 0.04060592557193089,
+      "overall_percentile": 0.03333333333333344,
+      "first_features": {
+        "r_overall": 0.03333333333333344,
+        "r_novelty": 0.13333333333333341,
+        "r_methodology": 0.5,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.09999999999999998,
+        "r_min_core": 0.0,
+        "pl_margin": -2.1662562551278373,
+        "rel_score_z": -1.8532269834684463,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_cRR0oDFEBC",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_2GcR9bO620"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_oJgIRwkIUB",
+        "ICLR2025_I393kV3bz4",
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_2GcR9bO620",
+        "ICLR2025_tTPHgb0EtV",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_ujpAYpFDEA",
+        "ICLR2025_cRR0oDFEBC"
+      ],
+      "oral_ids": [
+        "ICLR2025_trKNi4IUiP",
+        "ICLR2025_h0Ak8A5yqw",
+        "ICLR2025_NN6QHwgRrQ"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.4027777777777778
+    },
+    {
+      "paper_id": "ICLR2025_ys16t9FcLN",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.24671321021965414,
+      "p_oracle": 0.18092251998411113,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.43333333333333335,
+        "r_methodology": 0.7,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.6,
+        "r_min_core": 0.0,
+        "pl_margin": -0.17973719684699907,
+        "rel_score_z": 0.2340641723302145,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.132
+      },
+      "first_anchor_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_DZcmz9wU0i",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_DZcmz9wU0i",
+        "ICLR2025_u63OVngeSp"
+      ],
+      "oral_ids": [
+        "ICLR2025_fMTPkDEhLQ",
+        "ICLR2025_QKBu1BOAwd",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.6111111111111112
+    },
+    {
+      "paper_id": "ICLR2025_PY7KSh29Z8",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.11127029755759772,
+      "p_oracle": 0.033981861891451956,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 1.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.1763923720580935,
+        "rel_score_z": -2.179979286046404,
+        "champion_delta": -0.125,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_2GcR9bO620"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_2GcR9bO620",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_2rWbKbmOuM"
+      ],
+      "oral_ids": [
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_KIgaAqEFHW"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_qTWDpbF47t",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.16880570848789558,
+      "p_oracle": 0.08383128161365894,
+      "overall_percentile": 0.33333333333333326,
+      "first_features": {
+        "r_overall": 0.33333333333333326,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.2666666666666666,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": -1.1970641450886983,
+        "rel_score_z": -0.6040349534567026,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_1IuwdOI4Zb"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_66NzcRQuOq",
+        "ICLR2025_8VG8tpPZhe",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_1IuwdOI4Zb",
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_Z0eiiV3Yyh",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_Ombm8S40zN"
+      ],
+      "oral_ids": [
+        "ICLR2025_Wr3UuEx72f",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_RuP17cJtZo"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.06944444444444446
+    },
+    {
+      "paper_id": "ICLR2025_ny8T8OuNHe",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.5704223934021817,
+      "p_oracle": 0.7124480169885878,
+      "overall_percentile": 0.8,
+      "first_features": {
+        "r_overall": 0.8,
+        "r_novelty": 0.8333333333333334,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 0.5,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.5,
+        "pl_margin": 2.195731174160512,
+        "rel_score_z": 0.9992934613142211,
+        "champion_delta": 0.22499999999999998,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_KEXoZxTwbr",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_G6aJyS0ZV0",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_KEXoZxTwbr",
+        "ICLR2025_66NzcRQuOq"
+      ],
+      "oral_ids": [
+        "ICLR2025_weM4YBicIP",
+        "ICLR2025_LbEWwJOufy",
+        "ICLR2025_XFYUwIyTxQ"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "oral_raw": 0.6388888888888888
+    },
+    {
+      "paper_id": "ICLR2025_INFfvQArFY",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.24283166499486214,
+      "p_oracle": 0.17542321773304986,
+      "overall_percentile": 0.3666666666666667,
+      "first_features": {
+        "r_overall": 0.3666666666666667,
+        "r_novelty": 0.7,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.30000000000000004,
+        "r_veto_resistance": 0.3666666666666667,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -0.6521734568500902,
+        "rel_score_z": -0.25903880066559826,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_eBS3dQQ8GV"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_P1qhkp8gQT",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_eBS3dQQ8GV",
+        "ICLR2025_3OyaXFQuDl"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_HvSytvg3Jh",
+        "ICLR2025_EytBpUGB1Z"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.1111111111111111
+    },
+    {
+      "paper_id": "ICLR2025_BgxsmpVoOX",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.43567560583098014,
+      "p_oracle": 0.4924365846918851,
+      "overall_percentile": 0.7,
+      "first_features": {
+        "r_overall": 0.7,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.5333333333333333,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": 1.1097735511075344,
+        "rel_score_z": 0.702915264276676,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_GpdO9r73xT",
+        "ICLR2025_4anfpHj0wf"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_6awxwQEI82",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_RiS2cxpENN",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_qeXcMutEZY",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_GpdO9r73xT"
+      ],
+      "oral_ids": [
+        "ICLR2025_kGvXIlIVLM",
+        "ICLR2025_BPgK5XW1Nb",
+        "ICLR2025_OlzB6LnXcS"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_FrFQpAgnGE",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.6856761881772379,
+      "p_oracle": 0.8606743728789295,
+      "overall_percentile": 0.9,
+      "first_features": {
+        "r_overall": 0.9,
+        "r_novelty": 0.9,
+        "r_methodology": 0.8,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.7,
+        "r_min_core": 0.8,
+        "pl_margin": 2.7896847154625415,
+        "rel_score_z": 1.263720734640699,
+        "champion_delta": 0.175,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_KxQRHOre9D"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_0yvZm2AjUr",
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_QE1LFzXQPL"
+      ],
+      "oral_ids": [
+        "ICLR2025_bVTM2QKYuA",
+        "ICLR2025_HD6bWcj87Y",
+        "ICLR2025_WCRQFlji2q"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.125
+    },
+    {
+      "paper_id": "ICLR2025_yDy9fZXNJV",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.29015233915492483,
+      "p_oracle": 0.24617184163576505,
+      "overall_percentile": 0.33333333333333326,
+      "first_features": {
+        "r_overall": 0.33333333333333326,
+        "r_novelty": 0.4666666666666667,
+        "r_methodology": 0.5666666666666667,
+        "r_experiments": 0.2666666666666666,
+        "r_veto_resistance": 0.43333333333333335,
+        "r_min_core": 0.2666666666666666,
+        "pl_margin": -0.4094780589104753,
+        "rel_score_z": -0.4939403359205748,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_QE1LFzXQPL"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_I4YAIwrsXa"
+      ],
+      "oral_ids": [
+        "ICLR2025_P4o9akekdf",
+        "ICLR2025_QQBPWtvtcn",
+        "ICLR2025_fAAaT826Vv"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_e2F0mJJeN0",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.07682559154221677,
+      "p_oracle": 0.01468004344886848,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.0,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.188514923960573,
+        "rel_score_z": -2.3256790081423953,
+        "champion_delta": -0.35,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_CkKEuLmRnr"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_DZcmz9wU0i",
+        "ICLR2025_riTiq3i21b"
+      ],
+      "oral_ids": [
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_SctfBCLmWo",
+        "ICLR2025_XmProj9cPs"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.02777777777777779
+    },
+    {
+      "paper_id": "ICLR2025_o2arTYxsXd",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.4627820481736223,
+      "p_oracle": 0.5390455260790332,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.43333333333333335,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.43333333333333335,
+        "pl_margin": 1.1366018743205553,
+        "rel_score_z": 0.4172477051970828,
+        "champion_delta": 0.0,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_ROpY0qRUXL",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_ROpY0qRUXL",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_6Ai8SuDsh3",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_IiagjrJNwF",
+        "ICLR2025_Pe3AxLq6Wf"
+      ],
+      "oral_ids": [
+        "ICLR2025_25kAzqzTrz",
+        "ICLR2025_hrqNOxpItr",
+        "ICLR2025_uAFHCZRmXk"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.09722222222222222
+    },
+    {
+      "paper_id": "ICLR2025_JWtrk7mprJ",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.5909072226947061,
+      "p_oracle": 0.7421777765468136,
+      "overall_percentile": 0.6,
+      "first_features": {
+        "r_overall": 0.6,
+        "r_novelty": 0.6,
+        "r_methodology": 0.7,
+        "r_experiments": 0.8,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.6,
+        "pl_margin": 1.326324255945213,
+        "rel_score_z": 0.5369219871016745,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_ROYSNn3vvB",
+        "ICLR2025_Cpr6Wv2tfr"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          2.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.8333333333333334,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_oeDcgVC7Xh",
+        "ICLR2025_DZcmz9wU0i",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_Cpr6Wv2tfr",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_ROYSNn3vvB",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_IF0Q9KY3p2"
+      ],
+      "oral_ids": [
+        "ICLR2025_kX8h23UG6v",
+        "ICLR2025_6EUtjXAvmj",
+        "ICLR2025_8zJRon6k5v"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "oral_raw": 0.6527777777777778
+    },
+    {
+      "paper_id": "ICLR2025_NPSZ7V1CCY",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.20230482771410643,
+      "p_oracle": 0.1219084521173937,
+      "overall_percentile": 0.2333333333333334,
+      "first_features": {
+        "r_overall": 0.2333333333333334,
+        "r_novelty": 0.5,
+        "r_methodology": 0.2333333333333334,
+        "r_experiments": 0.43333333333333335,
+        "r_veto_resistance": 0.2333333333333334,
+        "r_min_core": 0.2333333333333334,
+        "pl_margin": -0.9881051217610717,
+        "rel_score_z": -0.8591885951345885,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_Y8KK9kjgIK",
+        "ICLR2025_JVkdSi7Ekg",
+        "ICLR2025_bmbRCRiNDu"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_Y8KK9kjgIK",
+        "ICLR2025_4A9IdSa1ul",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_JVkdSi7Ekg",
+        "ICLR2025_bmbRCRiNDu"
+      ],
+      "oral_ids": [
+        "ICLR2025_cmfyMV45XO",
+        "ICLR2025_8zJRon6k5v",
+        "ICLR2025_GRMfXcAAFh"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.5972222222222222
+    },
+    {
+      "paper_id": "ICLR2025_F0Zd3knG9j",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.42431456709500176,
+      "p_oracle": 0.472753565180687,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.5,
+        "r_methodology": 0.7,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.5666666666666667,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": 0.6050740121415047,
+        "rel_score_z": 0.13096469158975024,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_00SnKBGTsz"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_J9eKm7j6KD",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_1Njl73JKjB",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_0yvZm2AjUr",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_qeXcMutEZY"
+      ],
+      "oral_ids": [
+        "ICLR2025_V4K9h1qNxE",
+        "ICLR2025_HD6bWcj87Y",
+        "ICLR2025_bVTM2QKYuA"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.7361111111111112
+    },
+    {
+      "paper_id": "ICLR2025_ogjBpZ8uSi",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.8532208530626312,
+      "p_oracle": 0.9798674966085821,
+      "overall_percentile": 1.0,
+      "first_features": {
+        "r_overall": 1.0,
+        "r_novelty": 1.0,
+        "r_methodology": 0.9,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 1.0,
+        "r_min_core": 0.9,
+        "pl_margin": 3.9616834451349088,
+        "rel_score_z": 2.0485153740496176,
+        "champion_delta": 0.5,
+        "veto_delta": 0.406
+      },
+      "first_anchor_ids": [
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          3.0,
+          3.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "strong_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_R22JPTQYWV",
+        "ICLR2025_Qj1KwBZaEI",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_6Ai8SuDsh3",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_Es4RPNDtmq"
+      ],
+      "oral_ids": [
+        "ICLR2025_hrqNOxpItr",
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_uAFHCZRmXk"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_to4PdiiILF",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.23495848753423682,
+      "p_oracle": 0.16445686219337452,
+      "overall_percentile": 0.30000000000000004,
+      "first_features": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.4,
+        "r_methodology": 0.4,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.3666666666666667,
+        "r_min_core": 0.19999999999999996,
+        "pl_margin": -0.31840553784530373,
+        "rel_score_z": -0.642873434806653,
+        "champion_delta": 0.024999999999999994,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_INe4otjryz"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_INe4otjryz",
+        "ICLR2025_st7XqFgbAH",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_P1qhkp8gQT",
+        "ICLR2025_aMBSY2ebPw",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_NQEe7B7bSw"
+      ],
+      "oral_ids": [
+        "ICLR2025_CjwERcAU7w",
+        "ICLR2025_OvoCm1gGhN",
+        "ICLR2025_t7P5BUKcYv"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.06944444444444446
+    },
+    {
+      "paper_id": "ICLR2025_r4Q86nBQka",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.2426882985496186,
+      "p_oracle": 0.17522125374840747,
+      "overall_percentile": 0.4,
+      "first_features": {
+        "r_overall": 0.4,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.7,
+        "r_experiments": 0.4666666666666667,
+        "r_veto_resistance": 0.7333333333333334,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": 0.13730723013668705,
+        "rel_score_z": -0.38252741627626985,
+        "champion_delta": 0.0,
+        "veto_delta": 0.066
+      },
+      "first_anchor_ids": [
+        "ICLR2025_4ZX2a3OKEV",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_4BFzTrIjPN"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_sIE2rI3ZPs",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_IDxZhXrpNf",
+        "ICLR2025_VpWki1v2P8",
+        "ICLR2025_4BFzTrIjPN",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_4ZX2a3OKEV",
+        "ICLR2025_Jrt9iWalFy",
+        "ICLR2025_Cpr6Wv2tfr",
+        "ICLR2025_wLmJIs1uqG"
+      ],
+      "oral_ids": [
+        "ICLR2025_ijbA5swmoK",
+        "ICLR2025_1HCN4pjTb4",
+        "ICLR2025_fMTPkDEhLQ"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_KZgo2YQbhc",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.07073264672702141,
+      "p_oracle": 0.012127354094048453,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.19999999999999996,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.946746463897785,
+        "rel_score_z": -2.558922200773045,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": -0.33
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_4anfpHj0wf"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_2mqb8bPHeb",
+        "ICLR2025_4anfpHj0wf",
+        "ICLR2025_Ombm8S40zN",
+        "ICLR2025_xDrFWUmCne",
+        "ICLR2025_GpdO9r73xT",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_66NzcRQuOq",
+        "ICLR2025_Z0eiiV3Yyh",
+        "ICLR2025_ALzTQUgW8a"
+      ],
+      "oral_ids": [
+        "ICLR2025_kGvXIlIVLM",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_BPgK5XW1Nb"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.041666666666666664
+    },
+    {
+      "paper_id": "ICLR2025_SIE6VFps9x",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.23158868543080582,
+      "p_oracle": 0.1598425824355833,
+      "overall_percentile": 0.30000000000000004,
+      "first_features": {
+        "r_overall": 0.30000000000000004,
+        "r_novelty": 0.5333333333333333,
+        "r_methodology": 0.0,
+        "r_experiments": 0.19999999999999996,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -2.846507336338897,
+        "rel_score_z": -0.7758887080843091,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_KxQRHOre9D"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_wtrDLMFU9v",
+        "ICLR2025_KxQRHOre9D",
+        "ICLR2025_2NqssmiXLu",
+        "ICLR2025_G1n50BMqzm",
+        "ICLR2025_I4YAIwrsXa",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_KEXoZxTwbr"
+      ],
+      "oral_ids": [
+        "ICLR2025_kxnoqaisCT",
+        "ICLR2025_P4o9akekdf",
+        "ICLR2025_1pXzC30ry5"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_CRmiX0v16e",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.5359077806977214,
+      "p_oracle": 0.6596292598599253,
+      "overall_percentile": 0.8666666666666667,
+      "first_features": {
+        "r_overall": 0.8666666666666667,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 1.0,
+        "r_veto_resistance": 0.9,
+        "r_min_core": 0.09999999999999998,
+        "pl_margin": 1.196272745851196,
+        "rel_score_z": 1.104653753458791,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_JYV2hrtFSv"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          2.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.8333333333333334,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_AcVpLS86RT",
+        "ICLR2025_3PguviI7Uf",
+        "ICLR2025_KEXoZxTwbr",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_G6aJyS0ZV0",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_nGiGXLnKhl"
+      ],
+      "oral_ids": [
+        "ICLR2025_XFYUwIyTxQ",
+        "ICLR2025_1pXzC30ry5",
+        "ICLR2025_Ha6RTeWMd0"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.3472222222222222
+    },
+    {
+      "paper_id": "ICLR2025_UFKC0lMTdK",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.6263008086168151,
+      "p_oracle": 0.7903084686136255,
+      "overall_percentile": 0.6666666666666667,
+      "first_features": {
+        "r_overall": 0.6666666666666667,
+        "r_novelty": 0.7666666666666666,
+        "r_methodology": 0.7666666666666666,
+        "r_experiments": 0.5666666666666667,
+        "r_veto_resistance": 0.6666666666666667,
+        "r_min_core": 0.5666666666666667,
+        "pl_margin": 1.132287615498214,
+        "rel_score_z": 0.683444937911976,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_QG31By6S6w"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_JYV2hrtFSv",
+        "ICLR2025_QG31By6S6w",
+        "ICLR2025_QzPKSUUcud",
+        "ICLR2025_yzloNYH3QN",
+        "ICLR2025_G1n50BMqzm",
+        "ICLR2025_QE1LFzXQPL",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_G3aXjVAJjU",
+        "ICLR2025_DhHIw9Nbl1"
+      ],
+      "oral_ids": [
+        "ICLR2025_kxnoqaisCT",
+        "ICLR2025_Ha6RTeWMd0",
+        "ICLR2025_1pXzC30ry5"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -3.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_ouRX6A8RQJ",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.1239049866218432,
+      "p_oracle": 0.043101987362104695,
+      "overall_percentile": 0.09999999999999998,
+      "first_features": {
+        "r_overall": 0.09999999999999998,
+        "r_novelty": 0.5,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.33333333333333326,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.03333333333333344,
+        "pl_margin": -3.0054704434610895,
+        "rel_score_z": -1.5613954254607305,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": -0.29700000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_44CoQe6VCq"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_bmbRCRiNDu",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_44CoQe6VCq"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_EytBpUGB1Z",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_s5N7p5UjgR",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.10481844392559947,
+      "p_oracle": 0.029741454378775563,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.6333333333333333,
+        "r_methodology": 0.03333333333333344,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.03333333333333344,
+        "r_min_core": 0.0,
+        "pl_margin": -2.8481495401997257,
+        "rel_score_z": -2.1719398822527514,
+        "champion_delta": 0.0,
+        "veto_delta": -0.264
+      },
+      "first_anchor_ids": [
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_G4wARwjF8M"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_Cr1XlGBGVm",
+        "ICLR2025_l6QnSQizmN",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_Dem5LyVk8R",
+        "ICLR2025_5IkDAfabuo",
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_G4wARwjF8M"
+      ],
+      "oral_ids": [
+        "ICLR2025_n2NidsYDop",
+        "ICLR2025_vzItLaEoDa",
+        "ICLR2025_je3GZissZc"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_gVVoZtiQlt",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.1845530716077647,
+      "p_oracle": 0.10097261490730053,
+      "overall_percentile": 0.19999999999999996,
+      "first_features": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 0.5666666666666667,
+        "r_methodology": 0.13333333333333341,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.2333333333333334,
+        "r_min_core": 0.0,
+        "pl_margin": -1.3601674496017577,
+        "rel_score_z": -1.0080060489177007,
+        "champion_delta": 0.04999999999999999,
+        "veto_delta": -0.231
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_ROpY0qRUXL",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          2.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_IF0Q9KY3p2",
+        "ICLR2025_u63OVngeSp",
+        "ICLR2025_ROpY0qRUXL",
+        "ICLR2025_3cvwO5DBZn",
+        "ICLR2025_4BFzTrIjPN"
+      ],
+      "oral_ids": [
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_NO6Tv6QcDs",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_NRYgUzSPZz",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.4077897312847756,
+      "p_oracle": 0.44405725802364826,
+      "overall_percentile": 0.5333333333333333,
+      "first_features": {
+        "r_overall": 0.5333333333333333,
+        "r_novelty": 0.30000000000000004,
+        "r_methodology": 0.33333333333333326,
+        "r_experiments": 0.7,
+        "r_veto_resistance": 0.30000000000000004,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.33231380958213796,
+        "rel_score_z": 0.1960528822564108,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_LGafQ1g2D2"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_zd0iX5xBhA",
+        "ICLR2025_5ck9PIrTpH",
+        "ICLR2025_bmbRCRiNDu",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_LGafQ1g2D2",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_9XETcRsufZ",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_3tukjsVyrE",
+        "ICLR2025_3cvwO5DBZn"
+      ],
+      "oral_ids": [
+        "ICLR2025_SI2hI0frk6",
+        "ICLR2025_HsHxSN23rM",
+        "ICLR2025_YUYJsHOf3c"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_g3xuCtrG6H",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.3879432214079995,
+      "p_oracle": 0.40961319642537025,
+      "overall_percentile": 0.4,
+      "first_features": {
+        "r_overall": 0.4,
+        "r_novelty": 1.0,
+        "r_methodology": 0.5333333333333333,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.2666666666666666,
+        "r_min_core": 0.0,
+        "pl_margin": -0.8751226142938231,
+        "rel_score_z": -0.1925515788749242,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_iVxxgZlXh6",
+        "ICLR2025_oeDcgVC7Xh"
+      ],
+      "first_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_nGiGXLnKhl",
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_d5HUnyByAI",
+        "ICLR2025_oeDcgVC7Xh",
+        "ICLR2025_iVxxgZlXh6",
+        "ICLR2025_pZz0nOroGv",
+        "ICLR2025_1IuwdOI4Zb",
+        "ICLR2025_DhHIw9Nbl1"
+      ],
+      "oral_ids": [
+        "ICLR2025_aWXnKanInf",
+        "ICLR2025_weM4YBicIP",
+        "ICLR2025_ja4rpheN2n"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.9166666666666667
+    },
+    {
+      "paper_id": "ICLR2025_vgV4y086FY",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.0969709532648207,
+      "p_oracle": 0.02496924431763616,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.6666666666666667,
+        "r_methodology": 0.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -3.6305843005849012,
+        "rel_score_z": -2.1520503711465615,
+        "champion_delta": -0.325,
+        "veto_delta": -0.33100000000000007
+      },
+      "first_anchor_ids": [
+        "ICLR2025_9VGTk2NYjF",
+        "ICLR2025_VpWki1v2P8",
+        "ICLR2025_9BiVepgmWW"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_wLmJIs1uqG",
+        "ICLR2025_4ZX2a3OKEV",
+        "ICLR2025_4BFzTrIjPN",
+        "ICLR2025_9VGTk2NYjF",
+        "ICLR2025_Cpr6Wv2tfr",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_sIE2rI3ZPs",
+        "ICLR2025_VpWki1v2P8",
+        "ICLR2025_IF0Q9KY3p2",
+        "ICLR2025_ROYSNn3vvB"
+      ],
+      "oral_ids": [
+        "ICLR2025_ijbA5swmoK",
+        "ICLR2025_fMTPkDEhLQ",
+        "ICLR2025_1HCN4pjTb4"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.3611111111111111
+    },
+    {
+      "paper_id": "ICLR2025_8KQzoD5XAr",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.07195864155509793,
+      "p_oracle": 0.012620130799355136,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.0,
+        "r_methodology": 0.09999999999999998,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.0,
+        "r_min_core": 0.0,
+        "pl_margin": -4.443066050588191,
+        "rel_score_z": -2.0223990040175988,
+        "champion_delta": -0.07500000000000001,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_Z0eiiV3Yyh",
+        "ICLR2025_8VG8tpPZhe"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_Z0eiiV3Yyh",
+        "ICLR2025_4YpMrGfldX",
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_GpdO9r73xT",
+        "ICLR2025_LIBLIlk5M9",
+        "ICLR2025_8VG8tpPZhe",
+        "ICLR2025_H2Gxil855b",
+        "ICLR2025_66NzcRQuOq",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_1IuwdOI4Zb"
+      ],
+      "oral_ids": [
+        "ICLR2025_Wr3UuEx72f",
+        "ICLR2025_OlzB6LnXcS",
+        "ICLR2025_BPgK5XW1Nb"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.055555555555555546
+    },
+    {
+      "paper_id": "ICLR2025_SRpq5OBpED",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.47057952460831215,
+      "p_oracle": 0.5523181968837558,
+      "overall_percentile": 0.6,
+      "first_features": {
+        "r_overall": 0.6,
+        "r_novelty": 0.6666666666666667,
+        "r_methodology": 0.7333333333333334,
+        "r_experiments": 0.16666666666666663,
+        "r_veto_resistance": 0.4666666666666667,
+        "r_min_core": 0.16666666666666663,
+        "pl_margin": 0.3453057210080777,
+        "rel_score_z": 0.5487237226714685,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_LvTSvdiSwG"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          1.0
+        ]
+      ],
+      "first_win_rate": 1.0,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_37EXtKCOkn",
+        "ICLR2025_Io9yFt7XH7",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_Pe3AxLq6Wf",
+        "ICLR2025_7XNgVPxCiA",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_LvTSvdiSwG",
+        "ICLR2025_00SnKBGTsz",
+        "ICLR2025_SUc1UOWndp",
+        "ICLR2025_Qj1KwBZaEI"
+      ],
+      "oral_ids": [
+        "ICLR2025_aWXnKanInf",
+        "ICLR2025_cmfyMV45XO",
+        "ICLR2025_8zJRon6k5v"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          3.0,
+          3.0
+        ]
+      ],
+      "oral_raw": 0.9444444444444444
+    },
+    {
+      "paper_id": "ICLR2025_xlbXRJ2XCP",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.49580187310584994,
+      "p_oracle": 0.5946749908394596,
+      "overall_percentile": 0.6666666666666667,
+      "first_features": {
+        "r_overall": 0.6666666666666667,
+        "r_novelty": 0.6,
+        "r_methodology": 0.7,
+        "r_experiments": 0.4666666666666667,
+        "r_veto_resistance": 0.8,
+        "r_min_core": 0.4666666666666667,
+        "pl_margin": 1.4643763315603213,
+        "rel_score_z": 0.691040564947343,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_CkKEuLmRnr"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.5,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_1Qpt43cqhg",
+        "ICLR2025_rEQqBZIz49",
+        "ICLR2025_kSvoX0xdlO",
+        "ICLR2025_FBhKUXK7od",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_Es4RPNDtmq",
+        "ICLR2025_9TClCDZXeh",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_CbpWPbYHuv"
+      ],
+      "oral_ids": [
+        "ICLR2025_zBbZ2vdLzH",
+        "ICLR2025_P7KIGdgW8S",
+        "ICLR2025_ja4rpheN2n"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -2.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.4027777777777778
+    },
+    {
+      "paper_id": "ICLR2025_CFMdrcK935",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.20591571128200184,
+      "p_oracle": 0.1263651871932675,
+      "overall_percentile": 0.4666666666666667,
+      "first_features": {
+        "r_overall": 0.4666666666666667,
+        "r_novelty": 0.09999999999999998,
+        "r_methodology": 1.0,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.9666666666666667,
+        "r_min_core": 0.0,
+        "pl_margin": -0.34886354677261583,
+        "rel_score_z": -0.09561059965837684,
+        "champion_delta": 0.07500000000000001,
+        "veto_delta": 0.099
+      },
+      "first_anchor_ids": [
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_EJfLvrzh2Q"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_DLDuVbxORA",
+        "ICLR2025_IF0Q9KY3p2",
+        "ICLR2025_Ox4AJ2Vurb",
+        "ICLR2025_6MBqQLp17E",
+        "ICLR2025_6awxwQEI82"
+      ],
+      "oral_ids": [
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_n2NidsYDop",
+        "ICLR2025_NO6Tv6QcDs"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.125
+    },
+    {
+      "paper_id": "ICLR2025_ySRsm6HDy5",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.291729743315414,
+      "p_oracle": 0.2486546700338232,
+      "overall_percentile": 0.4,
+      "first_features": {
+        "r_overall": 0.4,
+        "r_novelty": 0.5666666666666667,
+        "r_methodology": 0.3666666666666667,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.33333333333333326,
+        "r_min_core": 0.0,
+        "pl_margin": -0.4631876411695225,
+        "rel_score_z": -0.255955780899894,
+        "champion_delta": -0.025000000000000022,
+        "veto_delta": 0.03199999999999997
+      },
+      "first_anchor_ids": [
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_OaoDVZntGe"
+      ],
+      "first_margins": [
+        [
+          2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.6666666666666666,
+      "positioning": {
+        "tier_key": "borderline_reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_AOlm45AUVS",
+        "ICLR2025_wFD16gwpze",
+        "ICLR2025_DhdqML3FdM",
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_AmEgWDhmTr",
+        "ICLR2025_9VGTk2NYjF",
+        "ICLR2025_yWoV4Ca6ji",
+        "ICLR2025_OaoDVZntGe",
+        "ICLR2025_EJfLvrzh2Q",
+        "ICLR2025_CI5Cj0vktS"
+      ],
+      "oral_ids": [
+        "ICLR2025_QFO1asgas2",
+        "ICLR2025_4xWQS2z77v",
+        "ICLR2025_n2NidsYDop"
+      ],
+      "oral_margins": [
+        [
+          2.0,
+          1.0
+        ],
+        [
+          2.0,
+          -1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.75
+    },
+    {
+      "paper_id": "ICLR2025_rxVvRBgqmS",
+      "tier": "spotlight",
+      "y_accept": 1,
+      "p_single_shot": 0.16324721403243841,
+      "p_oracle": 0.07811913071302219,
+      "overall_percentile": 0.19999999999999996,
+      "first_features": {
+        "r_overall": 0.19999999999999996,
+        "r_novelty": 1.0,
+        "r_methodology": 0.19999999999999996,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.13333333333333341,
+        "r_min_core": 0.0,
+        "pl_margin": -2.3837422243771704,
+        "rel_score_z": -1.048672935194438,
+        "champion_delta": -0.15000000000000002,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ERv8ptegFi",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_riTiq3i21b"
+      ],
+      "oral_ids": [
+        "ICLR2025_rFpZnn11gj",
+        "ICLR2025_QEHrmQPBdd",
+        "ICLR2025_XmProj9cPs"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.08333333333333333
+    },
+    {
+      "paper_id": "ICLR2025_MzHNftnAM1",
+      "tier": "poster",
+      "y_accept": 1,
+      "p_single_shot": 0.34518781245784075,
+      "p_oracle": 0.33628744140373856,
+      "overall_percentile": 0.4,
+      "first_features": {
+        "r_overall": 0.4,
+        "r_novelty": 0.8,
+        "r_methodology": 0.30000000000000004,
+        "r_experiments": 0.4,
+        "r_veto_resistance": 0.4,
+        "r_min_core": 0.30000000000000004,
+        "pl_margin": -0.2040439348911989,
+        "rel_score_z": -0.3774169599784198,
+        "champion_delta": 0.0,
+        "veto_delta": 0.032999999999999974
+      },
+      "first_anchor_ids": [
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_P1qhkp8gQT",
+        "ICLR2025_8zxGruuzr9"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_44z7HL4mfX",
+        "ICLR2025_NQEe7B7bSw",
+        "ICLR2025_1mXufFuv95",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_8zxGruuzr9",
+        "ICLR2025_CvGqMD5OtX",
+        "ICLR2025_CGhgB8Kz8i",
+        "ICLR2025_3OyaXFQuDl",
+        "ICLR2025_P1qhkp8gQT",
+        "ICLR2025_bmbRCRiNDu"
+      ],
+      "oral_ids": [
+        "ICLR2025_YUYJsHOf3c",
+        "ICLR2025_syThiTmWWm",
+        "ICLR2025_BPgK5XW1Nb"
+      ],
+      "oral_margins": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "oral_raw": 0.5833333333333333
+    },
+    {
+      "paper_id": "ICLR2025_gZky2pakRK",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.3659424914062685,
+      "p_oracle": 0.37165827665822165,
+      "overall_percentile": 0.6,
+      "first_features": {
+        "r_overall": 0.6,
+        "r_novelty": 0.3666666666666667,
+        "r_methodology": 0.7,
+        "r_experiments": 0.3666666666666667,
+        "r_veto_resistance": 0.6333333333333333,
+        "r_min_core": 0.3666666666666667,
+        "pl_margin": 0.3684254473759101,
+        "rel_score_z": 0.5497043003341694,
+        "champion_delta": -0.04999999999999999,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_U9j40EohfY",
+        "ICLR2025_RQPSPGpBOP"
+      ],
+      "first_margins": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -1.0,
+          -1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.3333333333333333,
+      "positioning": {
+        "tier_key": "borderline_accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_ERce2rgMQC",
+        "ICLR2025_S1Bv3068Xt",
+        "ICLR2025_GjM61KRiTG",
+        "ICLR2025_RQPSPGpBOP",
+        "ICLR2025_ftHNJmogT1",
+        "ICLR2025_Bo62NeU6VF",
+        "ICLR2025_ujpAYpFDEA",
+        "ICLR2025_2GcR9bO620",
+        "ICLR2025_7Qa2SpjxIS",
+        "ICLR2025_U9j40EohfY"
+      ],
+      "oral_ids": [
+        "ICLR2025_h0Ak8A5yqw",
+        "ICLR2025_51WraMid8K",
+        "ICLR2025_kxnoqaisCT"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "oral_raw": 0.4722222222222222
+    },
+    {
+      "paper_id": "ICLR2025_YrycTjllL0",
+      "tier": "oral",
+      "y_accept": 1,
+      "p_single_shot": 0.6281846964016075,
+      "p_oracle": 0.7927474308497228,
+      "overall_percentile": 0.8,
+      "first_features": {
+        "r_overall": 0.8,
+        "r_novelty": 0.4666666666666667,
+        "r_methodology": 0.9,
+        "r_experiments": 0.9,
+        "r_veto_resistance": 0.7666666666666666,
+        "r_min_core": 0.4666666666666667,
+        "pl_margin": 1.9656012873327984,
+        "rel_score_z": 1.0045581135890493,
+        "champion_delta": 0.125,
+        "veto_delta": 0.0
+      },
+      "first_anchor_ids": [
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_QarKTT5brZ"
+      ],
+      "first_margins": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          2.0,
+          1.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "first_win_rate": 0.8333333333333334,
+      "positioning": {
+        "tier_key": "accept",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_CkKEuLmRnr",
+        "ICLR2025_44CoQe6VCq",
+        "ICLR2025_riTiq3i21b",
+        "ICLR2025_IIsTO4P3Ag",
+        "ICLR2025_QarKTT5brZ",
+        "ICLR2025_2rWbKbmOuM",
+        "ICLR2025_k3gCieTXeY",
+        "ICLR2025_tc90LV0yRL",
+        "ICLR2025_7El7K1DoyX",
+        "ICLR2025_cRR0oDFEBC"
+      ],
+      "oral_ids": [
+        "ICLR2025_XmProj9cPs",
+        "ICLR2025_6s5uXNWGIh",
+        "ICLR2025_QEHrmQPBdd"
+      ],
+      "oral_margins": [
+        [
+          -1.0,
+          -2.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          2.0,
+          2.0
+        ]
+      ],
+      "oral_raw": 0.375
+    },
+    {
+      "paper_id": "ICLR2025_rKMz6cDE7W",
+      "tier": "reject",
+      "y_accept": 0,
+      "p_single_shot": 0.08458444731654134,
+      "p_oracle": 0.018306931213773938,
+      "overall_percentile": 0.0,
+      "first_features": {
+        "r_overall": 0.0,
+        "r_novelty": 0.16666666666666663,
+        "r_methodology": 0.16666666666666663,
+        "r_experiments": 0.0,
+        "r_veto_resistance": 0.16666666666666663,
+        "r_min_core": 0.0,
+        "pl_margin": -2.675293788476715,
+        "rel_score_z": -1.8870270671636638,
+        "champion_delta": -0.225,
+        "veto_delta": -0.29800000000000004
+      },
+      "first_anchor_ids": [
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_G4wARwjF8M"
+      ],
+      "first_margins": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ]
+      ],
+      "first_win_rate": 0.0,
+      "positioning": {
+        "tier_key": "reject",
+        "veto_capped": false
+      },
+      "ref_ids": [
+        "ICLR2025_iWSl5Zyjjw",
+        "ICLR2025_ALzTQUgW8a",
+        "ICLR2025_ISqx8giekS",
+        "ICLR2025_78Nn4QJTEN",
+        "ICLR2025_G4wARwjF8M",
+        "ICLR2025_1eQT9OzfNQ",
+        "ICLR2025_9BiVepgmWW",
+        "ICLR2025_Oeb0I3JcVc",
+        "ICLR2025_LvNROciCne",
+        "ICLR2025_QE1LFzXQPL"
+      ],
+      "oral_ids": [
+        "ICLR2025_FSjIrOm1vz",
+        "ICLR2025_QKBu1BOAwd",
+        "ICLR2025_UV5p3JZMjC"
+      ],
+      "oral_margins": [
+        [
+          -2.0,
+          -3.0
+        ],
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -3.0,
+          -3.0
+        ]
+      ],
+      "oral_raw": 0.041666666666666664
+    }
+  ]
+}

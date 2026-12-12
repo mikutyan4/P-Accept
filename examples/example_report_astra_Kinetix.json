@@ -1,0 +1,539 @@
+{
+  "candidate": "Kinetix.pdf",
+  "candidate_title": "Kinetix: Investigating the Training of General Agents through Open-Ended Physics-Based Control Tasks",
+  "venue": "ICLR",
+  "year": 2025,
+  "ref_year": 2025,
+  "pipeline": "v2.5",
+  "venue_noise_info": {
+    "noise_ratio_v": 3.15,
+    "n_reviewers": 3.7
+  },
+  "protocol_audit": {
+    "compliant": true,
+    "status_label": "STANDARD PROTOCOL VERIFIED",
+    "override_reason": null,
+    "deviations": [],
+    "k_refs": 10,
+    "permutations": 3,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "local:refs",
+    "ref_year": 2025,
+    "vision": true,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "mean_topic_similarity": 0.173,
+    "min_topic_similarity": 0.0952,
+    "references": [
+      {
+        "paper_id": "ICLR2025_5IkDAfabuo",
+        "title": "Prioritized Generative Replay",
+        "pages": 14,
+        "topic_similarity": 0.1197,
+        "sha256_short": "a861a11b66ef",
+        "source_path": "ICLR2025_5IkDAfabuo.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.18082v1"
+      },
+      {
+        "paper_id": "ICLR2025_AOlm45AUVS",
+        "title": "Exploiting Structure in Offline Multi-Agent RL: The Benefits of Low Interaction Rank",
+        "pages": 42,
+        "topic_similarity": 0.2208,
+        "sha256_short": "fec81e0c018d",
+        "source_path": "ICLR2025_AOlm45AUVS.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.01101v1"
+      },
+      {
+        "paper_id": "ICLR2025_Cr1XlGBGVm",
+        "title": "Scrutinize What We Ignore: Reining In Task Representation Shift Of Context-Based Offline Meta Reinforcement Learning",
+        "pages": 15,
+        "topic_similarity": 0.0952,
+        "sha256_short": "19cdf072ed8c",
+        "source_path": "ICLR2025_Cr1XlGBGVm.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2405.12001v1"
+      },
+      {
+        "paper_id": "ICLR2025_Dem5LyVk8R",
+        "title": "Efficient Policy Evaluation with Safety Constraint for Reinforcement Learning",
+        "pages": 22,
+        "topic_similarity": 0.1336,
+        "sha256_short": "8467fb6d9ad5",
+        "source_path": "ICLR2025_Dem5LyVk8R.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.05655v1"
+      },
+      {
+        "paper_id": "ICLR2025_ERv8ptegFi",
+        "title": "GPUDrive: Data-driven, multi-agent driving simulation at 1 million FPS",
+        "pages": 13,
+        "topic_similarity": 0.1423,
+        "sha256_short": "8963e475d6c2",
+        "source_path": "ICLR2025_ERv8ptegFi.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2408.01584v1"
+      },
+      {
+        "paper_id": "ICLR2025_l6QnSQizmN",
+        "title": "Online Reinforcement Learning in Non-Stationary Context-Driven Environments",
+        "pages": 15,
+        "topic_similarity": 0.2808,
+        "sha256_short": "994c79f283c1",
+        "source_path": "ICLR2025_l6QnSQizmN.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2302.02182v1"
+      },
+      {
+        "paper_id": "ICLR2025_OaoDVZntGe",
+        "title": "Inverse Attention Agents for Multi-Agent Systems",
+        "pages": 16,
+        "topic_similarity": 0.1506,
+        "sha256_short": "1852824e451a",
+        "source_path": "ICLR2025_OaoDVZntGe.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.21794v1"
+      },
+      {
+        "paper_id": "ICLR2025_Ouu3HnIVBc",
+        "title": "ADAM: An Embodied Causal Agent in Open-World Environments",
+        "pages": 24,
+        "topic_similarity": 0.261,
+        "sha256_short": "9843c2d15d0e",
+        "source_path": "ICLR2025_Ouu3HnIVBc.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.22194v1"
+      },
+      {
+        "paper_id": "ICLR2025_twIPSx9qHn",
+        "title": "Cross-Embodiment Dexterous Grasping with Reinforcement Learning",
+        "pages": 18,
+        "topic_similarity": 0.1852,
+        "sha256_short": "9362920383ec",
+        "source_path": "ICLR2025_twIPSx9qHn.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.02479v1"
+      },
+      {
+        "paper_id": "ICLR2025_xaYlO03tIk",
+        "title": "Stem-OB: Generalizable Visual Imitation Learning with Stem-Like Convergent Observation through Diffusion Inversion",
+        "pages": 22,
+        "topic_similarity": 0.1405,
+        "sha256_short": "eea2a1151536",
+        "source_path": "ICLR2025_xaYlO03tIk.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2411.04919v1"
+      }
+    ],
+    "provenance_counts": {
+      "arxiv_preprint": 10
+    }
+  },
+  "reference_pool": [
+    {
+      "paper_id": "ICLR2025_5IkDAfabuo",
+      "title": "Prioritized Generative Replay",
+      "pages": 14,
+      "topic_similarity": 0.1197,
+      "sha256_short": "a861a11b66ef",
+      "source_path": "ICLR2025_5IkDAfabuo.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.18082v1"
+    },
+    {
+      "paper_id": "ICLR2025_AOlm45AUVS",
+      "title": "Exploiting Structure in Offline Multi-Agent RL: The Benefits of Low Interaction Rank",
+      "pages": 42,
+      "topic_similarity": 0.2208,
+      "sha256_short": "fec81e0c018d",
+      "source_path": "ICLR2025_AOlm45AUVS.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.01101v1"
+    },
+    {
+      "paper_id": "ICLR2025_Cr1XlGBGVm",
+      "title": "Scrutinize What We Ignore: Reining In Task Representation Shift Of Context-Based Offline Meta Reinforcement Learning",
+      "pages": 15,
+      "topic_similarity": 0.0952,
+      "sha256_short": "19cdf072ed8c",
+      "source_path": "ICLR2025_Cr1XlGBGVm.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2405.12001v1"
+    },
+    {
+      "paper_id": "ICLR2025_Dem5LyVk8R",
+      "title": "Efficient Policy Evaluation with Safety Constraint for Reinforcement Learning",
+      "pages": 22,
+      "topic_similarity": 0.1336,
+      "sha256_short": "8467fb6d9ad5",
+      "source_path": "ICLR2025_Dem5LyVk8R.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.05655v1"
+    },
+    {
+      "paper_id": "ICLR2025_ERv8ptegFi",
+      "title": "GPUDrive: Data-driven, multi-agent driving simulation at 1 million FPS",
+      "pages": 13,
+      "topic_similarity": 0.1423,
+      "sha256_short": "8963e475d6c2",
+      "source_path": "ICLR2025_ERv8ptegFi.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2408.01584v1"
+    },
+    {
+      "paper_id": "ICLR2025_l6QnSQizmN",
+      "title": "Online Reinforcement Learning in Non-Stationary Context-Driven Environments",
+      "pages": 15,
+      "topic_similarity": 0.2808,
+      "sha256_short": "994c79f283c1",
+      "source_path": "ICLR2025_l6QnSQizmN.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2302.02182v1"
+    },
+    {
+      "paper_id": "ICLR2025_OaoDVZntGe",
+      "title": "Inverse Attention Agents for Multi-Agent Systems",
+      "pages": 16,
+      "topic_similarity": 0.1506,
+      "sha256_short": "1852824e451a",
+      "source_path": "ICLR2025_OaoDVZntGe.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.21794v1"
+    },
+    {
+      "paper_id": "ICLR2025_Ouu3HnIVBc",
+      "title": "ADAM: An Embodied Causal Agent in Open-World Environments",
+      "pages": 24,
+      "topic_similarity": 0.261,
+      "sha256_short": "9843c2d15d0e",
+      "source_path": "ICLR2025_Ouu3HnIVBc.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.22194v1"
+    },
+    {
+      "paper_id": "ICLR2025_twIPSx9qHn",
+      "title": "Cross-Embodiment Dexterous Grasping with Reinforcement Learning",
+      "pages": 18,
+      "topic_similarity": 0.1852,
+      "sha256_short": "9362920383ec",
+      "source_path": "ICLR2025_twIPSx9qHn.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2410.02479v1"
+    },
+    {
+      "paper_id": "ICLR2025_xaYlO03tIk",
+      "title": "Stem-OB: Generalizable Visual Imitation Learning with Stem-Like Convergent Observation through Diffusion Inversion",
+      "pages": 22,
+      "topic_similarity": 0.1405,
+      "sha256_short": "eea2a1151536",
+      "source_path": "ICLR2025_xaYlO03tIk.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2411.04919v1"
+    }
+  ],
+  "calibration": {
+    "p_accept": 0.9380064440029434,
+    "ci_low": 0.8515015473911629,
+    "ci_high": 0.9816214124560352,
+    "p_oracle": 0.9380064440029434,
+    "oracle_ci_low": 0.8515015473911629,
+    "oracle_ci_high": 0.9816214124560352,
+    "p_single_shot": 0.7733856871965963,
+    "single_shot_ci_low": 0.6772189919292453,
+    "single_shot_ci_high": 0.8582004487452846,
+    "ci_level": 0.9,
+    "venue_accept_rate": 0.317,
+    "venue_noise_gamma": 0.958906726658835,
+    "recency_logit_offset": 0.0,
+    "p_listwise": 0.9688891787153739,
+    "p_pairwise": 0.8162772013682679,
+    "p_listwise_single_shot": 0.826708149153278,
+    "p_pairwise_single_shot": 0.64691028106395,
+    "alpha_pw": 0.35,
+    "positioning": {
+      "tier_key": "strong_accept",
+      "tier_index": 4,
+      "label": "Strong Accept",
+      "short_label": "Strong Accept",
+      "label_zh": "\u5f3a\u70c8\u63a8\u8350\u5f55\u7528",
+      "color": "#15803d",
+      "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
+      "llr_vs_prior": 3.4843,
+      "single_shot_llr_vs_prior": 1.9951,
+      "lift_vs_prior": 2.959,
+      "odds_ratio_vs_prior": 32.6,
+      "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.13302727563735312,
+        "borderline_accept": 0.2718646050014022,
+        "accept": 0.5524133077136913,
+        "strong_accept": 0.8236856106048567
+      },
+      "single_shot_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.21121902002211218,
+        "borderline_accept": 0.30627481971903436,
+        "accept": 0.47063555873250185,
+        "strong_accept": 0.6530350222043947
+      },
+      "veto_capped": false
+    },
+    "p_first_committee": 0.6814866565920061,
+    "p_accept_adjusted": 0.5642511628477412,
+    "adjustment": {
+      "model": "codex:gpt-6.3-astra",
+      "experimental": true,
+      "n_decisions": 96,
+      "n_accepted": 48,
+      "oral_used": true,
+      "method": "accepted_midrank"
+    }
+  },
+  "ranking": {
+    "candidate_key": "CAND_Kinetix",
+    "model": "codex-cli:gpt-6.3-astra",
+    "k_refs": 10,
+    "n_permutations": 3,
+    "dim_percentiles": {
+      "novelty": 0.9,
+      "methodology": 0.9,
+      "experiments": 0.7333333333333334,
+      "clarity": 1.0,
+      "veto_resistance": 1.0,
+      "overall": 1.0
+    },
+    "dim_mean_ranks": {
+      "novelty": 2.0,
+      "methodology": 2.0,
+      "experiments": 3.6666666666666665,
+      "clarity": 1.0,
+      "veto_resistance": 1.0,
+      "overall": 1.0
+    },
+    "pl_theta_candidate": 2.326623985669662,
+    "pl_margin": 2.559286384236628,
+    "rel_score_candidate": 7.6000000000000005,
+    "rel_score_ref_mean": 5.076666666666667,
+    "rel_score_ref_std": 1.6798364726105468,
+    "rel_score_z": 1.5021303409444087,
+    "perm_std_overall": 0.0,
+    "per_perm_overall_pct": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "candidate_rationales": [
+      "The strongest submission delivers independently valuable heterogeneous physics infrastructure and convincing instances of transfer, although near-random hardest-tier performance and missing controlled comparisons preclude standout status.",
+      "The cohort's strongest contribution delivers independently valuable heterogeneous physics infrastructure, an expressive benchmark and credible transfer results despite weak hardest-tier generalization and incomplete systems validation.",
+      "The strongest submission delivers independently valuable simulation infrastructure and credible transfer results, although near-random hardest-tier performance and missing controls prevent standout status."
+    ],
+    "ref_ordered_keys": [
+      "ICLR2025_ERv8ptegFi",
+      "ICLR2025_twIPSx9qHn",
+      "ICLR2025_AOlm45AUVS",
+      "ICLR2025_5IkDAfabuo",
+      "ICLR2025_Ouu3HnIVBc",
+      "ICLR2025_l6QnSQizmN",
+      "ICLR2025_OaoDVZntGe",
+      "ICLR2025_Dem5LyVk8R",
+      "ICLR2025_xaYlO03tIk",
+      "ICLR2025_Cr1XlGBGVm"
+    ],
+    "champion_delta": 0.25,
+    "veto_delta": 0.032999999999999974,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_latency_s": 180.795
+  },
+  "dossier": {
+    "research_area": "Open-Ended Reinforcement Learning",
+    "novelty_and_delta_audit": "The conceptual delta is substantial at the benchmark and simulation-infrastructure level, but incremental at the learning-algorithm level. Jax2D's genuinely valuable contribution is enabling heterogeneous rigid-body morphologies and tasks to share a computation graph, supporting accelerator-parallel training across a much richer environment distribution than conventional gridworld benchmarks. Kinetix combines this capability with procedural generation, a unified objective and 74 handmade evaluation tasks, extending established ideas from XLand, PHYRE and unsupervised environment design. The policy itself repackages PPO, SFL, gated transformers, graph message passing and adjacency-masked attention, offering no breakthrough in learning methodology.",
+    "methodology_and_soundness_audit": "The deterministic impulse-based simulator and entity-centric policy form a technically coherent system, with Figure 2 showing a sensible integration of shape attention and joint/thruster message passing. The manuscript incorrectly equates permutation-equivariant self-attention with permutation invariance and insufficiently specifies how the final policy and value readouts preserve the required symmetries. The auxiliary reward \u03ba(d_t\u2212d_{t+1}) lacks the discount correction required for standard potential-based policy invariance when \u03b3 differs from one, potentially changing optimal behavior and confounding claims of physical reasoning. Solver accuracy, heterogeneous-scene computational overhead, quadratic attention costs and additional SFL screening rollouts remain insufficiently quantified in the supplied material.",
+    "full_evaluation_and_visual_audit": "The evaluation is substantial in scale, using PPO with 5 billion environment interactions per main training condition, 74 handmade holdouts and five-seed learning curves, although all workloads are synthetic and the MuJoCo-inspired tasks are Kinetix reimplementations. Figure 3 reveals a severe complexity-dependent collapse, with final zero-shot solve rates of approximately 75%, 32% and 9% on S, M and L respectively, and the largest environments barely outperforming random behavior. Figure 4 aggregates 2,000 levels per plot and shows convincing diagonal tracking for Car and Thrust, considerably weaker tracking for Snake and random morphologies, and no numerical correlation statistics to substantiate arbitrary-morphology generalization. Figure 5 shows an aggregate fine-tuning advantage of roughly 10 percentage points after 100 million target interactions alongside negative transfer on Thruster-Large-Obstacles, while Figure 6 shows Car-Ramp improving from approximately 5% zero-shot to 90% after 5 million fine-tuning steps against zero successes from scratch after 1 billion steps, an exceptional outcome reported on only 2 of 74 levels with a single pretrained seed for Car-Ramp. The reported 4\u00d7 simulator and 30\u00d7 end-to-end speedups, preliminary PLR/ACCEL comparisons and detailed hyperparameters depend on unavailable appendices, while the visible evaluation lacks controlled architectural, reward-shaping and curriculum ablations, leaving broad generality and computational superiority under-validated despite credible evidence of positive transfer.",
+    "writing_and_presentation_audit": "The manuscript communicates an ambitious systems contribution clearly, and Figures 1\u20136 make the benchmark, architecture and transfer behavior readily interpretable. Claims about general mechanical understanding and arbitrary morphology exceed the demonstrated evidence, while missing referenced appendices materially limit independent reproduction and verification.",
+    "fatal_flaw_severity": "major",
+    "fatal_flaw_reason": "The central generalist-learning claim substantially outruns the evidence because the hardest holdout distribution remains near random after 5 billion interactions, and the supplied evaluation lacks controlled comparisons establishing which components produce the observed transfer. This is a major limitation of the empirical claims, although the benchmark contribution remains independently valuable.",
+    "champion_strength": "solid",
+    "champion_reason": "A senior reviewer could credibly champion acceptance for the heterogeneous accelerator-parallel physics infrastructure, expressive benchmark and demonstrated cross-task transfer. The weak hardest-tier generalization, incomplete comparative evidence and unverified systems measurements preclude a Best Paper case.",
+    "key_strengths": [
+      "Jax2D enables substantially heterogeneous physics tasks to execute through a shared computation graph, addressing a concrete obstacle to accelerator-parallel multi-task reinforcement learning.",
+      "The combination of procedural generation, four fundamental entity types, a unified objective and 74 handmade levels provides a useful experimental platform spanning locomotion, manipulation, navigation and planning.",
+      "Figure 3 establishes meaningful zero-shot transfer on small and medium environments across five seeds, reaching approximately 75% and 32% solve rates respectively.",
+      "Figures 5 and 6 provide compelling evidence that pretraining can improve target-task learning and occasionally overcome exploration failures that persist through 1 billion specialist-training interactions."
+    ],
+    "key_weaknesses_and_gaps": [
+      "Large-environment zero-shot performance remains approximately 9% after 5 billion interactions, and handmade holdouts explicitly lie within the training distribution's support, sharply limiting claims of broad mechanical generalization.",
+      "The main evaluation provides no controlled decomposition of SFL versus domain randomization, graph-masked attention versus simpler entity policies, or dense shaping versus sparse rewards. The cited PLR and ACCEL results cannot be inspected in the supplied material.",
+      "The claimed 4\u00d7 engine and 30\u00d7 training speedups lack inspectable hardware configurations, matched simulation-fidelity measurements, absolute throughput and complete accounting of curriculum-generation overhead.",
+      "Fine-tuning comparisons omit the amortized cost of 5 billion pretraining interactions, and the most dramatic capability gains occur on only 2 of 74 levels, with Figure 6 relying on a single pretrained seed.",
+      "Figure 4 measures tracking of an unreachable target under the auxiliary reward, with weak random-morphology alignment and no quantitative correlation estimates, providing limited support for the stronger physical-reasoning interpretation."
+    ]
+  },
+  "pairwise": {
+    "candidate_key": "CAND_Kinetix",
+    "model": "codex-cli:gpt-6.3-astra",
+    "n_anchors": 3,
+    "pw_win_rate": 1.0,
+    "pw_margin_mean": 2.0,
+    "anchor_keys": [
+      "ICLR2025_twIPSx9qHn",
+      "ICLR2025_Ouu3HnIVBc",
+      "ICLR2025_Dem5LyVk8R"
+    ],
+    "anchor_details": [
+      {
+        "ref_key": "ICLR2025_twIPSx9qHn",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Jax2D's dynamically specified scenes enable heterogeneous physical systems and morphologies to share one accelerator computation graph, overcoming a substantial systems bottleneck in open-ended reinforcement learning. Kinetix turns that capability into a reusable research platform with 74 handmade evaluation tasks and compelling evidence that procedural pretraining enables zero-shot control and unlocks difficult tasks through fine-tuning.",
+        "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and weak performance on large environments limits the evidence for general mechanical reasoning beyond learned goal-directed heuristics. The fine-tuning comparisons exclude five billion pretraining interactions from the downstream sample budget, while the particularly striking Car-Ramp result relies on a single pretrained seed, weakening claims about overall efficiency and reproducibility.",
+        "verdict_reason": "Paper_A delivers a more substantial systems contribution that enables a broad class of previously difficult heterogeneous RL experiments, supported by meaningful transfer results despite limitations in its generalization claims. Paper_B demonstrates useful cross-embodiment transfer, but its integration of established techniques, dependence on hand-specific adapters, and baseline confounds make its advance narrower and less conclusive."
+      },
+      {
+        "ref_key": "ICLR2025_Ouu3HnIVBc",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Jax2D's dynamically specified scenes enable heterogeneous physical systems to execute within a single accelerator computation graph, a substantive systems advance that makes large-scale cross-morphology reinforcement learning practical. Kinetix translates this capability into a reusable benchmark with 74 handmade tasks and compelling evidence that procedural pretraining enables zero-shot transfer and successful adaptation where specialist training struggles.",
+        "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and fully observable symbolic states plus distance-based reward shaping weaken the inference that successful transfer demonstrates general mechanical reasoning. Five billion pretraining interactions, weak performance on the largest environments, and a single pretrained seed in the Car-Ramp comparison limit claims about overall sample efficiency and robustness.",
+        "verdict_reason": "Paper_A delivers a technically consequential simulation capability and a broadly reusable experimental platform whose value survives narrower interpretations of its transfer results. Paper_B demonstrates promising adaptation, but its privileged experimental interface and limited causal identification procedure directly weaken its central claims of autonomous discovery and superior efficiency."
+      },
+      {
+        "ref_key": "ICLR2025_Dem5LyVk8R",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Jax2D's dynamically specified scenes enable heterogeneous physical systems to share a computation graph, making massively parallel training across diverse morphologies a genuine systems contribution. Kinetix translates that capability into a reusable research platform with 74 handmade evaluation tasks and compelling evidence that procedural pretraining enables zero-shot control and substantially improves downstream learning.",
+        "skeptic_cand": "The handmade tasks remain within the training distribution's support, and fully observable symbolic states plus distance-based reward shaping weaken claims of general mechanical understanding, particularly given the limited performance on large environments. Fine-tuning demonstrates downstream sample efficiency, but five billion pretraining interactions and the single pretrained seed in the Car-Ramp comparison leave total resource efficiency and the robustness of the strongest capability claim unresolved.",
+        "verdict_reason": "Paper A delivers a substantial systems and benchmark contribution whose value survives conservative interpretation of its generalization results. Paper B offers a useful recursive estimator and promising empirical gains, but the gap between its constrained optimization procedure and its central global optimality and execution-safety claims materially undermines its theoretical contribution."
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "total_latency_s": 119.554
+  },
+  "oral_comparison": {
+    "status": "scored",
+    "raw_score": 0.8888888888888888,
+    "references": [
+      {
+        "paper_id": "ICLR2025_9pW2J49flQ",
+        "title": "DeepLTL: Learning to Efficiently Satisfy Complex LTL Specifications for Multi-Task RL",
+        "pages": 23,
+        "topic_similarity": 0.3011,
+        "sha256_short": "daeb4923aa86",
+        "source_path": "ICLR2025_9pW2J49flQ.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.04631v1",
+        "tier": "oral"
+      },
+      {
+        "paper_id": "ICLR2025_QFO1asgas2",
+        "title": "Advantage Alignment Algorithms",
+        "pages": 20,
+        "topic_similarity": 0.1475,
+        "sha256_short": "d589a1875259",
+        "source_path": "ICLR2025_QFO1asgas2.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2406.14662v1",
+        "tier": "oral"
+      },
+      {
+        "paper_id": "ICLR2025_vzItLaEoDa",
+        "title": "Open-World Reinforcement Learning over Long Short-Term Imagination",
+        "pages": 20,
+        "topic_similarity": 0.1854,
+        "sha256_short": "484127732b1d",
+        "source_path": "ICLR2025_vzItLaEoDa.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2410.03618v1",
+        "tier": "oral"
+      }
+    ],
+    "mean_topic_similarity": 0.2113,
+    "pairwise": {
+      "candidate_key": "CAND_Kinetix",
+      "model": "codex-cli:gpt-6.3-astra",
+      "n_anchors": 3,
+      "pw_win_rate": 1.0,
+      "pw_margin_mean": 1.6666666666666667,
+      "anchor_keys": [
+        "ICLR2025_9pW2J49flQ",
+        "ICLR2025_QFO1asgas2",
+        "ICLR2025_vzItLaEoDa"
+      ],
+      "anchor_details": [
+        {
+          "ref_key": "ICLR2025_9pW2J49flQ",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 1.0,
+          "margin_cand_first": 1.0,
+          "margin_ref_first": 1.0,
+          "advocate_cand": "Jax2D's dynamically specified computation graph enables massive GPU parallelism across heterogeneous physical morphologies, a substantive systems contribution that makes large-scale open-ended reinforcement learning practical. Kinetix demonstrates the scientific payoff through zero-shot transfer across diverse control problems and fine-tuning gains on difficult tasks where specialist training struggles.",
+          "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and dense distance shaping makes the locomotion probe insufficient to establish general mechanical reasoning beyond learned goal-directed heuristics. Fine-tuning gains establish downstream sample efficiency, but five billion pretraining interactions and the single pretrained seed in the highlighted Car-Ramp experiment weaken stronger claims about total resource efficiency and reproducibility.",
+          "verdict_reason": "Paper A narrowly wins because its heterogeneous simulation capability and demonstrated transfer constitute a durable systems and benchmark contribution even under a conservative interpretation of its generalisation claims. Paper B offers stronger controlled algorithmic comparisons, but the disconnect between its theoretical motivation, learned objective, and infinite-horizon evaluation reduces confidence in its most distinctive claim."
+        },
+        {
+          "ref_key": "ICLR2025_QFO1asgas2",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 2.0,
+          "margin_cand_first": 2.0,
+          "margin_ref_first": 2.0,
+          "advocate_cand": "Jax2D's dynamically specified computation graph enables massively parallel simulation across heterogeneous morphologies, a substantive systems contribution that makes large-scale open-ended reinforcement learning practical. Kinetix combines this capability with 74 interpretable holdout tasks and demonstrates meaningful zero-shot transfer and fine-tuning gains, including difficult locomotion tasks where specialists struggle.",
+          "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and weak performance on larger environments limits claims of general mechanical understanding. Fine-tuning gains establish target-task sample efficiency, but five billion pretraining interactions and the single pretrained seed in the Car-Ramp analysis weaken claims of superior overall resource efficiency and robustness.",
+          "verdict_reason": "Paper_A delivers a distinctive simulation capability and reusable experimental platform whose value survives narrower interpretations of its transfer results. Paper_B offers an elegant algorithmic simplification, but its central theoretical interpretation depends on an insufficiently justified approximation, and its strongest empirical claims lack sufficiently competitive validation."
+        },
+        {
+          "ref_key": "ICLR2025_vzItLaEoDa",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 2.0,
+          "margin_cand_first": 2.0,
+          "margin_ref_first": 2.0,
+          "advocate_cand": "Jax2D's dynamically specified physics scenes enable heterogeneous morphologies and control problems to execute within a single accelerator computation graph, a substantial systems contribution that makes large-scale open-ended RL practical. Kinetix couples this capability with 74 interpretable holdout environments and compelling evidence that procedural pretraining produces transferable control skills, including successful adaptation to tasks where specialist training struggles.",
+          "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and privileged symbolic observations plus distance-based reward shaping weaken the inference that the agent has acquired general physical reasoning. Fine-tuning comparisons exclude five billion pretraining interactions from downstream sample costs, while the particularly striking Car-Ramp result relies on a single pretrained seed, limiting claims about overall efficiency and reproducibility.",
+          "verdict_reason": "Paper_A delivers a substantial reusable systems advance whose value survives a conservative interpretation of its generalization results. Paper_B offers greater algorithmic novelty, but the unresolved relationship between imagined jumps and executable policy behavior threatens its central mechanism more directly than Paper_A's evaluation limitations threaten its contribution."
+        }
+      ],
+      "bidirectional": true,
+      "swap_consistency_rate": 1.0,
+      "total_latency_s": 111.025
+    },
+    "source": "local_manifest",
+    "ref_year": 2025,
+    "accepted_percentile": 0.8856994053359935
+  },
+  "candidate_source": {
+    "paper_id": "ICLR2025_zCxGCdzreM",
+    "arxiv_id": "2410.23208",
+    "pdf_sha256": "5ca65574c456a2d6c1d4779c519003d4d349bbdb6275787c94eff5d354c04c45",
+    "url": "https://arxiv.org/pdf/2410.23208v1"
+  }
+}
