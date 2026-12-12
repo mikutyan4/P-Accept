@@ -804,6 +804,7 @@ def _write_reports(args: argparse.Namespace, payload: dict[str, Any]) -> int:
         from p_accept.pdf_report import render_report_pdf
 
         pdf_lang = str(getattr(args, "lang", "en") or "en")
+        print("[PDF] Rendering review report...")
         engine = render_report_pdf(payload, pdf_out, lang=pdf_lang)
         saved_msg += f" and PDF ({engine}, {pdf_lang}) to {pdf_out}"
     print(saved_msg)

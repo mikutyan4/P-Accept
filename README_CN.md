@@ -2,6 +2,8 @@
 
 # P-Accept
 
+[Codex 桌面端论文盲评侧栏 · 本机安装说明](docs/codex-panel.md)
+
 ### 在苦等 6 个月审稿结果之前，先看清你的 AI 论文真实站位。
 
 **面向顶级 AI 会议（`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`）的严格盲审录用概率与定位评估工具——且在原理与工程上通用支持任意同行评审会议或期刊（如 `ISCA`、`ASPLOS`、`MICRO`、`HPCA`、`OSDI`、`SOSP`、`CHI`、`CCS` 或任意自定义会议）。**

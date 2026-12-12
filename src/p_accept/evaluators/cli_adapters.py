@@ -8,6 +8,7 @@ or browse the internet.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -61,10 +62,12 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     "-o",
                     str(out_file),
                 ]
-                if self.model == "gpt-6.3-astra":
+                if self.model == "gpt-6.3-astra" or os.getenv("P_ACCEPT_PLUGIN") == "1":
                     # Keep the calibration and inference environments identical.
                     # No personal MCP servers, tools or effort overrides in blind reviews.
-                    cmd.extend(["--ignore-user-config", "-c", 'model_reasoning_effort="medium"'])
+                    cmd.append("--ignore-user-config")
+                    if self.model == "gpt-6.3-astra":
+                        cmd.extend(["-c", 'model_reasoning_effort="medium"'])
                     for feature in ("apps", "plugins", "shell_tool", "unified_exec", "multi_agent"):
                         cmd.extend(["--disable", feature])
                 if image_paths:

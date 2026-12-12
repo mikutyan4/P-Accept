@@ -1,0 +1,12 @@
+{
+  "name": "p-accept",
+  "version": "0.2.1",
+  "description": "Blind paper review with the local P-Accept engine and ChatGPT sign-in.",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "P-Accept 论文盲评",
+    "shortDescription": "论文盲评、Oral 对比与录用概率报告",
+    "brandColor": "#12634d",
+    "logo": "./logo.svg"
+  }
+}

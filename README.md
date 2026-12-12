@@ -2,6 +2,8 @@
 
 # P-Accept
 
+[Codex Desktop review panel · local installation](docs/codex-panel.md)
+
 ### Know where your AI paper really stands — *before* you wait 6 months for reviews.
 
 **Blind, peer-anchored acceptance probability & positioning for top AI conferences (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`) — and technically works for *any* peer-reviewed conference or journal (`ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `OSDI`, `SOSP`, `CHI`, `CCS`, or any custom venue).**
