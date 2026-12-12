@@ -22,7 +22,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
+from p_accept.calibration import (
+    POSITIONING_TIERS,
+    apply_stage2_strong_accept_gate,
+    classify_positioning,
+    oracle_merit_probability,
+)
 from p_accept.protocol import format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2
 from p_accept.report import oral_summary, order_margins
@@ -129,6 +134,7 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         lo_main = oracle_merit_probability(ss_lo, pi_v, venue_noise_ratio=noise_v, venue_n_reviewers=n_rev)
         hi_main = oracle_merit_probability(ss_hi, pi_v, venue_noise_ratio=noise_v, venue_n_reviewers=n_rev)
 
+    oral = payload.get("oral_comparison") or {}
     pos = cal.get("positioning") or classify_positioning(
         p_main,
         pi_v,
@@ -138,6 +144,7 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         venue_noise_ratio=noise_v,
         venue_n_reviewers=n_rev,
     )
+    pos = apply_stage2_strong_accept_gate(pos, oral)
 
     cand_raw = str(payload.get("candidate_title") or "").strip()
     if not cand_raw:
@@ -1053,16 +1060,18 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
 
     if is_zh:
         base_sum = _ZH_TIER_SUMMARIES.get(tier_idx, str(pos.get("summary", "")))
+        s2_gate = f"{pos['stage2_gate_note_zh']}" if (pos.get("stage2_capped") and pos.get("stage2_gate_note_zh")) else ""
         card_summary = (
             f"{base_sum}与 {vm['k_refs']} 篇 {vm['venue']} 往年录用论文匿名对比后，"
             f"本稿综合排名第 {vm['overall_rank']:.1f}/{n_total} 位"
-            f"（约为该会议 {pi_pct:.1f}% 历史录用率的 {lift:.2f} 倍）。{pw_clause}"
+            f"（约为该会议 {pi_pct:.1f}% 历史录用率的 {lift:.2f} 倍）。{pw_clause}{s2_gate}"
         )
     else:
+        s2_gate = f" {pos['stage2_gate_note']}" if (pos.get("stage2_capped") and pos.get("stage2_gate_note")) else ""
         card_summary = (
             f"{pos.get('summary', '')} "
             f"Evaluated blindly against {vm['k_refs']} accepted {vm['venue']} papers, this manuscript ranks "
-            f"#{vm['overall_rank']:.1f} of {n_total} ({lift:.2f}× the venue's {pi_pct:.1f}% acceptance rate).{pw_clause}"
+            f"#{vm['overall_rank']:.1f} of {n_total} ({lift:.2f}× the venue's {pi_pct:.1f}% acceptance rate).{pw_clause}{s2_gate}"
         )
 
     # Part II — Strengths & Revisions

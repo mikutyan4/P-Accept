@@ -49,13 +49,13 @@
 
 | 定位档位 | 投稿含义 |
 | :--- | :--- |
-| **Strong Accept（强烈推荐）** | 显著领先往年录用论文，具备 Oral / Spotlight / Best Paper 竞争力 |
-| **Accept（建议录用）** | 稳健高于目标会议往年平均录用门槛 |
+| **Strong Accept（强烈推荐）** | 显著领先往年录用论文**且第二阶段录用论文内得分 > 50%**，具备 Oral / Spotlight / Best Paper 竞争力 |
+| **Accept（建议录用）** | 稳健高于目标会议往年平均录用门槛*（若第一阶段达到强烈推荐线但第二阶段得分 ≤ 50%，亦归入此档）* |
 | **Borderline Accept（边缘录用）** | 处于录用分数线附近，审稿人匹配与 Rebuttal 影响较大 |
 | **Borderline Reject（边缘拒稿）** | 略低于往年录用中位数，建议按诊断意见补强后再投 |
 | **Reject（拒稿风险高）** | 与往年录用水平差距明显，建议进行较大规模重做 |
 
-*查看真实生成的 v3.0 完整 PDF 与 Markdown 示例报告：**[ICLR 2025 Oral 中文 PDF（`Kinetix` — 强烈推荐，91.3% · 第二阶段得分 70%）](examples/example_report_ICLR2025_Oral_zh.pdf)** · **[英文 PDF](examples/example_report_ICLR2025_Oral.pdf)**（[MD](examples/example_report_ICLR2025_Oral.md)） · **[跨学科体系结构（`RPU` vs. ISCA — 边缘拒稿，17.7% PDF）](examples/example_report_RPU_vs_ISCA2025.pdf)**（[MD](examples/example_report_RPU_vs_ISCA2025.md)） · **[统计学习理论（`Scale-Sensitive Shattering`，ICLR 2027 — 边缘拒稿，11.8% PDF）](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)**（[MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)）。*
+*查看真实生成的 v3.0 完整 PDF 与 Markdown 示例报告：**[ICLR 2025 Oral 中文 PDF（`Kinetix` — 强烈推荐，91.3% · 第二阶段得分 70%）](examples/example_report_ICLR2025_Oral_zh.pdf)** · **[英文 PDF](examples/example_report_ICLR2025_Oral.pdf)**（[MD](examples/example_report_ICLR2025_Oral.md)） · **[大语言模型（`Context Language Models / CLM`，ICLR 2027 — 建议录用，86.9% · 第二阶段得分 56% PDF）](examples/example_report_CLM_ICLR2027.pdf)**（[MD](examples/example_report_CLM_ICLR2027.md)） · **[跨学科体系结构（`RPU` vs. ISCA — 边缘拒稿，17.7% PDF）](examples/example_report_RPU_vs_ISCA2025.pdf)**（[MD](examples/example_report_RPU_vs_ISCA2025.md)） · **[统计学习理论（`Scale-Sensitive Shattering`，ICLR 2027 — 边缘拒稿，11.8% PDF）](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)**（[MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)）。*
 
 ---
 
@@ -106,6 +106,8 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 # 随时将任意已有 JSON 报告重新渲染为中文或英文 PDF：
 p-accept render-pdf ./report.json --lang zh --out ./report_zh.pdf
 ```
+
+**推荐评估模型：** **GPT 6.3 Astra**、**GPT 6.2 Sol**、**Gemini 4 Neon**、**Gemini 4 Carbon**、**Opus 5.5**、**Fable 5.2**。
 
 *支持严格离线后端：`codex:*`、`openai:*`、`gemini:*`、`claude:*`、`deepseek:*` 与 `ollama:*`。*
 

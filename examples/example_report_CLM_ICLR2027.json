@@ -1,0 +1,716 @@
+{
+  "candidate": "CLM.pdf",
+  "candidate_title": "Context Language Models",
+  "venue": "ICLR",
+  "year": 2027,
+  "ref_year": 2026,
+  "pipeline": "v2.5",
+  "venue_noise_info": {
+    "noise_ratio_v": 4.21,
+    "n_reviewers": 3.09
+  },
+  "protocol_audit": {
+    "compliant": true,
+    "status_label": "STANDARD PROTOCOL VERIFIED",
+    "override_reason": null,
+    "deviations": [],
+    "k_refs": 10,
+    "permutations": 3,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "auto_openalex_arxiv",
+    "ref_year": 2026,
+    "vision": true,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "mean_topic_similarity": 0.1408,
+    "min_topic_similarity": 0.1076,
+    "references": [
+      {
+        "paper_id": "ICLR2026_0GNBqoYcAP",
+        "title": "Context and Diversity Matter: The Emergence of In-Context Learning in World Models",
+        "pages": 24,
+        "topic_similarity": 0.1594,
+        "sha256_short": "3f32c0618f72",
+        "source_path": "refs_ICLR_2026/ICLR2026_0GNBqoYcAP.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.22353.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_83F6YF4Hz6",
+        "title": "SPELL: Self-Play Reinforcement Learning for Evolving Long-Context Language Models",
+        "pages": 33,
+        "topic_similarity": 0.1439,
+        "sha256_short": "87c96ffe6ff4",
+        "source_path": "refs_ICLR_2026/ICLR2026_83F6YF4Hz6.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.23863.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_J2peqXPQbB",
+        "title": "In-Context Algebra",
+        "pages": 35,
+        "topic_similarity": 0.1529,
+        "sha256_short": "ef56181ad629",
+        "source_path": "refs_ICLR_2026/ICLR2026_J2peqXPQbB.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2512.16902.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_NuGAhTDYTd",
+        "title": "Scalable In-Context Q-Learning",
+        "pages": 21,
+        "topic_similarity": 0.1861,
+        "sha256_short": "b4dd57a803dd",
+        "source_path": "refs_ICLR_2026/ICLR2026_NuGAhTDYTd.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2506.01299.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_T1h5em349L",
+        "title": "InftyThink: Breaking the Length Limits of Long-Context Reasoning in Large Language Models",
+        "pages": 40,
+        "topic_similarity": 0.1271,
+        "sha256_short": "a4222e3038df",
+        "source_path": "refs_ICLR_2026/ICLR2026_T1h5em349L.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2503.06692.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_VAv1rrPR1A",
+        "title": "Mechanism of Task-oriented Information Removal in In-context Learning",
+        "pages": 87,
+        "topic_similarity": 0.1393,
+        "sha256_short": "a69f47e6e0ab",
+        "source_path": "refs_ICLR_2026/ICLR2026_VAv1rrPR1A.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.21012.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_ZBbKLvH0w4",
+        "title": "In-Context Compositional Q-Learning for Offline Reinforcement Learning",
+        "pages": 30,
+        "topic_similarity": 0.1076,
+        "sha256_short": "ada30835428a",
+        "source_path": "refs_ICLR_2026/ICLR2026_ZBbKLvH0w4.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.24067.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_bIS0BbYjjd",
+        "title": "Is In-Context Learning Learning?",
+        "pages": 39,
+        "topic_similarity": 0.1088,
+        "sha256_short": "f4b019291a14",
+        "source_path": "refs_ICLR_2026/ICLR2026_bIS0BbYjjd.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.10414.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_giA3v1Lo0G",
+        "title": "Learning to Adapt: In-Context Learning Beyond Stationarity",
+        "pages": 25,
+        "topic_similarity": 0.1458,
+        "sha256_short": "a5a93686410e",
+        "source_path": "refs_ICLR_2026/ICLR2026_giA3v1Lo0G.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2604.10946.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_omVhYvyTPJ",
+        "title": "LongRLVR: Long-Context Reinforcement Learning Requires Verifiable Context Rewards",
+        "pages": 17,
+        "topic_similarity": 0.1369,
+        "sha256_short": "a3f36aff5e64",
+        "source_path": "refs_ICLR_2026/ICLR2026_omVhYvyTPJ.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2603.02146.pdf"
+      }
+    ],
+    "provenance_counts": {
+      "arxiv_venue_verified": 10
+    }
+  },
+  "reference_pool": [
+    {
+      "paper_id": "ICLR2026_0GNBqoYcAP",
+      "title": "Context and Diversity Matter: The Emergence of In-Context Learning in World Models",
+      "pages": 24,
+      "topic_similarity": 0.1594,
+      "sha256_short": "3f32c0618f72",
+      "source_path": "refs_ICLR_2026/ICLR2026_0GNBqoYcAP.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.22353.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_83F6YF4Hz6",
+      "title": "SPELL: Self-Play Reinforcement Learning for Evolving Long-Context Language Models",
+      "pages": 33,
+      "topic_similarity": 0.1439,
+      "sha256_short": "87c96ffe6ff4",
+      "source_path": "refs_ICLR_2026/ICLR2026_83F6YF4Hz6.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.23863.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_J2peqXPQbB",
+      "title": "In-Context Algebra",
+      "pages": 35,
+      "topic_similarity": 0.1529,
+      "sha256_short": "ef56181ad629",
+      "source_path": "refs_ICLR_2026/ICLR2026_J2peqXPQbB.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2512.16902.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_NuGAhTDYTd",
+      "title": "Scalable In-Context Q-Learning",
+      "pages": 21,
+      "topic_similarity": 0.1861,
+      "sha256_short": "b4dd57a803dd",
+      "source_path": "refs_ICLR_2026/ICLR2026_NuGAhTDYTd.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2506.01299.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_T1h5em349L",
+      "title": "InftyThink: Breaking the Length Limits of Long-Context Reasoning in Large Language Models",
+      "pages": 40,
+      "topic_similarity": 0.1271,
+      "sha256_short": "a4222e3038df",
+      "source_path": "refs_ICLR_2026/ICLR2026_T1h5em349L.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2503.06692.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_VAv1rrPR1A",
+      "title": "Mechanism of Task-oriented Information Removal in In-context Learning",
+      "pages": 87,
+      "topic_similarity": 0.1393,
+      "sha256_short": "a69f47e6e0ab",
+      "source_path": "refs_ICLR_2026/ICLR2026_VAv1rrPR1A.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.21012.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_ZBbKLvH0w4",
+      "title": "In-Context Compositional Q-Learning for Offline Reinforcement Learning",
+      "pages": 30,
+      "topic_similarity": 0.1076,
+      "sha256_short": "ada30835428a",
+      "source_path": "refs_ICLR_2026/ICLR2026_ZBbKLvH0w4.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.24067.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_bIS0BbYjjd",
+      "title": "Is In-Context Learning Learning?",
+      "pages": 39,
+      "topic_similarity": 0.1088,
+      "sha256_short": "f4b019291a14",
+      "source_path": "refs_ICLR_2026/ICLR2026_bIS0BbYjjd.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.10414.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_giA3v1Lo0G",
+      "title": "Learning to Adapt: In-Context Learning Beyond Stationarity",
+      "pages": 25,
+      "topic_similarity": 0.1458,
+      "sha256_short": "a5a93686410e",
+      "source_path": "refs_ICLR_2026/ICLR2026_giA3v1Lo0G.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2604.10946.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_omVhYvyTPJ",
+      "title": "LongRLVR: Long-Context Reinforcement Learning Requires Verifiable Context Rewards",
+      "pages": 17,
+      "topic_similarity": 0.1369,
+      "sha256_short": "a3f36aff5e64",
+      "source_path": "refs_ICLR_2026/ICLR2026_omVhYvyTPJ.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2603.02146.pdf"
+    }
+  ],
+  "calibration": {
+    "p_accept": 0.8691060193682699,
+    "ci_low": 0.7087464797415158,
+    "ci_high": 0.9619741738966754,
+    "p_oracle": 0.8691060193682699,
+    "oracle_ci_low": 0.7087464797415158,
+    "oracle_ci_high": 0.9619741738966754,
+    "p_single_shot": 0.6269153131163531,
+    "single_shot_ci_low": 0.5158682571206249,
+    "single_shot_ci_high": 0.741185292061003,
+    "ci_level": 0.9,
+    "venue_accept_rate": 0.28,
+    "venue_noise_gamma": 0.8379577314086872,
+    "recency_logit_offset": -0.45,
+    "p_listwise": 0.9446247646382783,
+    "p_pairwise": 0.5885516007998417,
+    "p_listwise_single_shot": 0.7116149932668018,
+    "p_pairwise_single_shot": 0.4515097642514613,
+    "alpha_pw": 0.35,
+    "positioning": {
+      "tier_key": "accept",
+      "tier_index": 3,
+      "label": "Accept",
+      "short_label": "Accept",
+      "label_zh": "建议录用",
+      "color": "#0d9488",
+      "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
+      "llr_vs_prior": 2.8375,
+      "single_shot_llr_vs_prior": 1.4635,
+      "lift_vs_prior": 3.104,
+      "odds_ratio_vs_prior": 17.074,
+      "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.10806629876678597,
+        "borderline_accept": 0.322005590287978,
+        "accept": 0.6603166883760299,
+        "strong_accept": 0.9120122039674554
+      },
+      "single_shot_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.19869644155609714,
+        "borderline_accept": 0.32202928420036214,
+        "accept": 0.4888864285372427,
+        "strong_accept": 0.669414558910457
+      },
+      "veto_capped": false
+    }
+  },
+  "ranking": {
+    "candidate_key": "CAND_CLM",
+    "model": "codex-cli:gpt-6.3-astra",
+    "k_refs": 10,
+    "n_permutations": 3,
+    "dim_percentiles": {
+      "novelty": 0.9333333333333333,
+      "methodology": 0.9,
+      "experiments": 0.8333333333333334,
+      "clarity": 0.9,
+      "veto_resistance": 0.9333333333333333,
+      "overall": 1.0
+    },
+    "dim_mean_ranks": {
+      "novelty": 1.6666666666666667,
+      "methodology": 2.0,
+      "experiments": 2.6666666666666665,
+      "clarity": 2.0,
+      "veto_resistance": 1.6666666666666667,
+      "overall": 1.0
+    },
+    "pl_theta_candidate": 2.8314871111536957,
+    "pl_margin": 3.114635822269065,
+    "rel_score_candidate": 7.8,
+    "rel_score_ref_mean": 5.1,
+    "rel_score_ref_std": 1.697868846728055,
+    "rel_score_z": 1.590228836110128,
+    "perm_std_overall": 0.0,
+    "per_perm_overall_pct": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "candidate_rationales": [
+      "The programmable context abstraction and unusually demanding downstream experiments deliver the cohort's strongest combination of originality and practical impact, despite unresolved attribution and cache-consistency risks.",
+      "The programmable live-context abstraction and broad long-horizon accuracy–compute gains provide the strongest overall contribution, with unresolved attribution and cache-consistency risks preventing Best-Paper-level confidence.",
+      "Leads the cohort through a substantially novel context-management abstraction and compelling long-horizon efficiency results, although incomplete causal isolation and approximate cache validation cap its score."
+    ],
+    "ref_ordered_keys": [
+      "ICLR2026_J2peqXPQbB",
+      "ICLR2026_83F6YF4Hz6",
+      "ICLR2026_NuGAhTDYTd",
+      "ICLR2026_VAv1rrPR1A",
+      "ICLR2026_0GNBqoYcAP",
+      "ICLR2026_omVhYvyTPJ",
+      "ICLR2026_T1h5em349L",
+      "ICLR2026_giA3v1Lo0G",
+      "ICLR2026_ZBbKLvH0w4",
+      "ICLR2026_bIS0BbYjjd"
+    ],
+    "ref_mean_ranks_overall": {
+      "ICLR2026_0GNBqoYcAP": 6.0,
+      "ICLR2026_83F6YF4Hz6": 3.0,
+      "ICLR2026_J2peqXPQbB": 2.0,
+      "ICLR2026_NuGAhTDYTd": 4.0,
+      "ICLR2026_T1h5em349L": 8.333,
+      "ICLR2026_VAv1rrPR1A": 5.0,
+      "ICLR2026_ZBbKLvH0w4": 10.0,
+      "ICLR2026_bIS0BbYjjd": 11.0,
+      "ICLR2026_giA3v1Lo0G": 8.667,
+      "ICLR2026_omVhYvyTPJ": 7.0
+    },
+    "champion_delta": 0.2,
+    "veto_delta": 0.0,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_latency_s": 203.219
+  },
+  "dossier": {
+    "research_area": "Agentic Language Model Context Management",
+    "novelty_and_delta_audit": "The conceptual delta is substantial, although the architectural delta is modest. Exposing the entire synchronized live context as a programmable file extends model-triggered compaction, fragment selection, offloading and recursive input access into a general context-transformation interface. Equation 2 largely formalizes this interface, while textual evolution and stepwise GRPO reuse established optimization machinery with a relatively small contribution in success-gated cost weighting. The strongest novelty lies in demonstrating that unrestricted editing supports useful learned behaviors across workloads, although missing comparisons against Sculptor and the cited Memento leave priority and incremental advantage incompletely established.",
+    "methodology_and_soundness_audit": "The synchronized-file implementation is technically plausible, and Equation 3 appropriately charges for re-prefilling after prefix mismatches that simpler token-count comparisons would overlook. Equation 6 sensibly restricts efficiency rewards to successful trajectories, but assigning the same trajectory-level advantage to every segment provides weak credit assignment for individual edits and cannot isolate context-management learning from general reasoning improvements. Figure 4 explicitly reuses suffix states conditioned on obsolete prefixes, making SCR an approximation that can retain deleted information and produce history-dependent behavior even for identical visible contexts. The paper provides insufficient evidence about repeated-edit degradation, cache consistency, synchronization overhead, or realized serving latency and throughput.",
+    "full_evaluation_and_visual_audit": "Figure 2 shows striking synthetic results across four ContextBench tasks at 32K context and pressures up to 24×, while Figure 5 extends evaluation to real coding and research workloads with a shared 100-turn cap, achieving 59.4% BrowseComp-Plus accuracy with 21.5% fewer prefix-reuse FLOPs than summarization and 73.7% versus 67.0% on TBLite. Table 1 reports convincing Heilbronn improvements from 0.03127 to 0.03653 against OpenEvolve, although the Erdős improvement from 0.38123 to 0.38094 is small and best-of-run results lack uncertainty estimates. Figure 6 reports 44.6 versus 42.3 at 179 versus 437 PFLOPs on ten 12-hour EdgeBench tasks using best-of-three scores, while the six-agent, 24-hour experiment's advertised 65% greater improvement corresponds to geometric-mean speedups of only 1.044 versus 1.026 across 17 held-out tasks. Table 2 shows RL improving CLM from 28.8% to 42.5%, barely exceeding trained summarization at 42.1% but consuming 1.34 versus 2.19 PFLOPs per question, and Figure 9 shows SCR reducing 10.98 to 7.14 PFLOPs at identical 60.2% accuracy on one benchmark. The broad zero-shot efficiency claim is convincingly supported, but the missing referenced appendices, reward ablations, statistical uncertainty and hardware measurements leave the strongest learning and serving claims under-validated.",
+    "writing_and_presentation_audit": "The implementation and qualitative examples are unusually concrete, particularly Figure 3's reusable editing functions and agent trackers. Reproducibility suffers because the supplied manuscript omits Appendices A–F containing essential experimental settings, cache implementation details and ablations, while relative headline percentages obscure some modest absolute gains.",
+    "fatal_flaw_severity": "major",
+    "fatal_flaw_reason": "The central attribution claim remains unresolved because the evaluation lacks matched comparisons against the closest programmable context-management alternatives and controlled ablations separating unrestricted editing from accompanying harness, prompting and orchestration changes. This materially weakens the evidence that the proposed abstraction itself drives the reported gains.",
+    "champion_strength": "solid",
+    "champion_reason": "A senior reviewer could credibly champion acceptance on the breadth of substantive long-horizon experiments and the demonstrated accuracy–compute improvements under standard prefix caching. Best-paper consideration would require substantially stronger causal isolation, reproducibility and validation of approximate cache reuse.",
+    "key_strengths": [
+      "Figure 5 demonstrates useful zero-shot accuracy–compute tradeoffs with a shared backbone, including 59.4% BrowseComp-Plus accuracy and approximately 30% lower compute at matched TerminalBench 2.1 performance.",
+      "Figure 6 extends evaluation to demanding 12-hour repository optimization and a 24-hour multi-agent workload with genuinely held-out downstream packages.",
+      "Figure 3 provides concrete evidence of programmable context management, including 163 in-place scoreboard edits within 6–8K tokens and 37 invocations of a learned compaction helper.",
+      "Table 2 and Figure 9 separately demonstrate promising training and serving efficiency gains, with trained CLM using 38.8% fewer PFLOPs than trained summarization and SCR reducing measured inference compute by 35%."
+    ],
+    "key_weaknesses_and_gaps": [
+      "No direct comparison with the cited Sculptor or Memento approaches and no matched restriction ablation establishing the marginal benefit of arbitrary live-context editing over sufficiently expressive predefined operations.",
+      "SCR deliberately retains stale prefix-dependent states, yet validation covers only one reported model–benchmark pairing and lacks deletion-consistency tests, repeated-edit stress tests and end-to-end hardware measurements.",
+      "The supplied manuscript omits the referenced appendices containing essential implementation details, experimental protocols, reward ablations and supporting results for the claimed 35.9-point skill-evolution improvement.",
+      "Best-of-three repository scores and best-of-run mathematical optimization results lack adequate uncertainty reporting, while the prominently advertised swarm improvement amounts to approximately 1.8 percentage points of additional speedup over the original releases.",
+      "The RL experiment establishes improved downstream efficiency but does not disentangle better context editing from general task learning, and the trained accuracy advantage over summarization is only 0.4 percentage points."
+    ]
+  },
+  "oral_comparison": {
+    "status": "scored",
+    "methodology": "stage1_cohort_reuse",
+    "cohort_tier": "award_and_oral",
+    "cohort_label": "Best Paper & Oral",
+    "cohort_label_zh": "最佳论文与口头报告",
+    "tier_counts": {
+      "award": 3,
+      "oral": 7
+    },
+    "basket_mix": "3 Best/Award + 7 Oral",
+    "basket_mix_zh": "3 篇最佳/获奖 + 7 篇口头报告",
+    "award_standing": {
+      "n_awards": 3,
+      "beaten": 1,
+      "tied": 0
+    },
+    "k_refs": 10,
+    "ref_year": 2026,
+    "source": "preset",
+    "mean_topic_similarity": 0.1303,
+    "overall_percentile": 0.7333,
+    "accepted_score": 0.5558,
+    "recency_logit_offset": -0.45,
+    "overall_mean_rank": 3.667,
+    "standing": {
+      "key": "competitive",
+      "label_en": "Strong Top-Tier Standing",
+      "label_zh": "高分录用中上游"
+    },
+    "ranking": {
+      "candidate_key": "CAND_CLM",
+      "model": "codex-cli:gpt-6.3-astra",
+      "k_refs": 10,
+      "n_permutations": 3,
+      "dim_percentiles": {
+        "novelty": 0.7,
+        "methodology": 0.5666666666666667,
+        "experiments": 0.8333333333333334,
+        "clarity": 0.8,
+        "veto_resistance": 0.6,
+        "overall": 0.7333333333333334
+      },
+      "dim_mean_ranks": {
+        "novelty": 4.0,
+        "methodology": 5.333333333333333,
+        "experiments": 2.6666666666666665,
+        "clarity": 3.0,
+        "veto_resistance": 5.0,
+        "overall": 3.6666666666666665
+      },
+      "pl_theta_candidate": 1.1767172747904977,
+      "pl_margin": 1.2943890022695475,
+      "rel_score_candidate": 6.933333333333334,
+      "rel_score_ref_mean": 5.449999999999999,
+      "rel_score_ref_std": 1.9361800286771569,
+      "rel_score_z": 0.7661133321092988,
+      "perm_std_overall": 0.05773502691896263,
+      "per_perm_overall_pct": [
+        0.8,
+        0.7,
+        0.7
+      ],
+      "candidate_rationales": [
+        "Programmable live-context editing offers substantial conceptual novelty and broad empirical utility, although missing direct competitors and weak causal isolation prevent a stronger recommendation.",
+        "Substantial conceptual novelty and unusually broad accuracy–compute improvements earn upper-tier placement, although missing comparisons and uncontrolled orchestration changes undermine causal attribution.",
+        "Programmable live-context editing delivers compelling accuracy–compute improvements across demanding workloads, although missing closest-method comparisons and unresolved cache consistency prevent stronger endorsement."
+      ],
+      "ref_ordered_keys": [
+        "ICLR2026_yRtgZ1K8hO",
+        "ICLR2026_RQm2KQTM5r",
+        "ICLR2026_kmK3WSCOCT",
+        "ICLR2026_VKGTGGcwl6",
+        "ICLR2026_Yxz92UuPLQ",
+        "ICLR2026_k5nIOvYGCL",
+        "ICLR2026_MS9nWFY7LG",
+        "ICLR2026_blJXE07r7I",
+        "ICLR2026_vnipyA8c9V",
+        "ICLR2026_cDc95lucVL"
+      ],
+      "ref_mean_ranks_overall": {
+        "ICLR2026_VKGTGGcwl6": 5.667,
+        "ICLR2026_Yxz92UuPLQ": 2.0,
+        "ICLR2026_yRtgZ1K8hO": 1.0,
+        "ICLR2026_cDc95lucVL": 11.0,
+        "ICLR2026_MS9nWFY7LG": 7.667,
+        "ICLR2026_kmK3WSCOCT": 5.333,
+        "ICLR2026_k5nIOvYGCL": 7.333,
+        "ICLR2026_RQm2KQTM5r": 3.333,
+        "ICLR2026_vnipyA8c9V": 10.0,
+        "ICLR2026_blJXE07r7I": 9.0
+      },
+      "champion_delta": 0.15000000000000002,
+      "veto_delta": 0.03199999999999997,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0,
+      "total_latency_s": 195.528
+    },
+    "pairwise": {
+      "candidate_key": "CAND_CLM",
+      "model": "codex-cli:gpt-6.3-astra",
+      "n_anchors": 3,
+      "pw_win_rate": 0.6666666666666666,
+      "pw_margin_mean": 0.3333333333333333,
+      "anchor_keys": [
+        "ICLR2026_RQm2KQTM5r",
+        "ICLR2026_Yxz92UuPLQ",
+        "ICLR2026_blJXE07r7I"
+      ],
+      "anchor_details": [
+        {
+          "ref_key": "ICLR2026_RQm2KQTM5r",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 1.0,
+          "margin_cand_first": 1.0,
+          "margin_ref_first": 1.0,
+          "advocate_cand": "Making live context arbitrarily programmable gives agents a genuinely general mechanism for inventing memory and coordination strategies, extending beyond predefined compaction and retrieval actions. The paper connects this abstraction to reinforcement learning and serving-system design, demonstrating substantial efficiency gains across demanding long-horizon workloads even after accounting for cache invalidation.",
+          "skeptic_cand": "Suffix cache reuse violates exact causal recomputation because surviving states encode superseded context, and matched accuracy on one benchmark cannot establish robustness to consequential edits or reliable deletion. The trained CLM beats the equally trained summary harness by only 0.4 percentage points, while best-of-three repository results and theoretical FLOPs leave uncertainty about typical end-to-end gains.",
+          "verdict_reason": "Paper A narrowly wins because programmable live context introduces a more consequential capability and demonstrates practical gains under standard serving independently of its approximate cache optimization. Paper B offers stronger isolation of its selection mechanism, but its broader contribution combines established optimization ingredients and its headline efficiency comparison leaves substantial resource and supervision differences unresolved."
+        },
+        {
+          "ref_key": "ICLR2026_Yxz92UuPLQ",
+          "bidirectional": true,
+          "cand_won": false,
+          "outcome": "LOSS",
+          "position_consistent": true,
+          "cand_margin": -2.0,
+          "margin_cand_first": -2.0,
+          "margin_ref_first": -2.0,
+          "advocate_cand": "Making live context arbitrarily programmable gives agents a genuinely more general mechanism for developing their own memory and orchestration strategies, with substantial gains across diverse long-horizon workloads. The integration of reinforcement learning, explicit re-prefill cost accounting, and suffix cache reuse makes this an unusually comprehensive demonstration of how model autonomy can improve inference efficiency.",
+          "skeptic_cand": "The conceptual advance over existing model-controlled context tools is partly an interface generalization, and the matched-training comparison yields only a 0.4-point accuracy advantage over summarization, although its compute savings remain substantial. Suffix cache reuse deliberately preserves states conditioned on obsolete prefixes, so matched accuracy on one benchmark cannot establish semantic reliability, and theoretical FLOP reductions do not establish proportional serving-speed improvements.",
+          "verdict_reason": "Paper_B establishes a deeper and more sharply delineated advance through its doubly exponential witness construction, matching translation bounds, and exact verification complexity classification. Paper_A offers compelling practical evidence, but its central abstraction extends an existing trajectory of model-controlled context management, and its strongest additional serving claim depends on an incompletely characterized approximation."
+        },
+        {
+          "ref_key": "ICLR2026_blJXE07r7I",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 2.0,
+          "margin_cand_first": 2.0,
+          "margin_ref_first": 2.0,
+          "advocate_cand": "Paper A introduces a genuinely powerful abstraction by making live context directly programmable, allowing agents to discover and learn context-management strategies beyond predefined operations. Its strongest contribution is the integration of this abstraction with reinforcement learning and serving optimizations, supported by substantial accuracy and compute improvements across diverse long-horizon workloads.",
+          "skeptic_cand": "Suffix Cache Reuse preserves stale causal representations that encode deleted or superseded information, so matching aggregate accuracy on one benchmark cannot establish reliable edit semantics or general serving benefits. The headline 65% swarm improvement also describes relative gains over baseline speedup increments of approximately 2.6% and 4.4%, while theoretical FLOP savings do not establish proportional latency reductions.",
+          "verdict_reason": "Paper A advances a more consequential abstraction and demonstrates its utility through controlled comparisons, learned policies, and substantial compute savings that remain meaningful independently of its approximate cache optimization. Paper B delivers strong engineering and valuable empirical evidence, but its architectural novelty and comparative advantages are less convincing."
+        }
+      ],
+      "bidirectional": true,
+      "swap_consistency_rate": 1.0,
+      "total_latency_s": 129.954
+    },
+    "references": [
+      {
+        "paper_id": "ICLR2026_VKGTGGcwl6",
+        "title": "LLMs Get Lost In Multi-Turn Conversation",
+        "pages": 36,
+        "topic_similarity": 0.0599,
+        "sha256_short": "3f0b0783a92d",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_VKGTGGcwl6.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2505.06120.pdf",
+        "tier": "award",
+        "award_name": "Outstanding Paper",
+        "blind_mean_rank": 5.667
+      },
+      {
+        "paper_id": "ICLR2026_Yxz92UuPLQ",
+        "title": "Transformers are Inherently Succinct",
+        "pages": 21,
+        "topic_similarity": 0.0643,
+        "sha256_short": "f4731fe6aef2",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_Yxz92UuPLQ.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2510.19315.pdf",
+        "tier": "award",
+        "award_name": "Outstanding Paper",
+        "blind_mean_rank": 2.0
+      },
+      {
+        "paper_id": "ICLR2026_yRtgZ1K8hO",
+        "title": "The Polar Express: Optimal Matrix Sign Methods and their Application to the Muon Algorithm",
+        "pages": 38,
+        "topic_similarity": 0.0604,
+        "sha256_short": "9e7badb9f4fd",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_yRtgZ1K8hO.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2505.16932.pdf",
+        "tier": "award",
+        "award_name": "Honorable Mention",
+        "blind_mean_rank": 1.0
+      },
+      {
+        "paper_id": "ICLR2026_cDc95lucVL",
+        "title": "Modality-free Graph In-context Alignment",
+        "pages": 27,
+        "topic_similarity": 0.1457,
+        "sha256_short": "d57575730e7d",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_cDc95lucVL.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2603.13434.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 11.0
+      },
+      {
+        "paper_id": "ICLR2026_MS9nWFY7LG",
+        "title": "Q-RAG: Long Context Multi‑Step Retrieval via Value‑Based Embedder Training",
+        "pages": 26,
+        "topic_similarity": 0.1585,
+        "sha256_short": "5a201afbea34",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_MS9nWFY7LG.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2511.07328.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 7.667
+      },
+      {
+        "paper_id": "ICLR2026_kmK3WSCOCT",
+        "title": "From Markov to Laplace: How Mamba In-Context Learns Markov Chains",
+        "pages": 31,
+        "topic_similarity": 0.0944,
+        "sha256_short": "bf21d06c28a6",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_kmK3WSCOCT.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2502.10178.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 5.333
+      },
+      {
+        "paper_id": "ICLR2026_k5nIOvYGCL",
+        "title": "MemAgent: Reshaping Long-Context LLM with Multi-Conv RL-based Memory Agent",
+        "pages": 29,
+        "topic_similarity": 0.2435,
+        "sha256_short": "690330cb2396",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_k5nIOvYGCL.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2507.02259.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 7.333
+      },
+      {
+        "paper_id": "ICLR2026_RQm2KQTM5r",
+        "title": "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning",
+        "pages": 96,
+        "topic_similarity": 0.107,
+        "sha256_short": "ab3a5139bac8",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_RQm2KQTM5r.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2507.19457.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 3.333
+      },
+      {
+        "paper_id": "ICLR2026_vnipyA8c9V",
+        "title": "Intrinsic Entropy of Context Length Scaling in LLMs",
+        "pages": 36,
+        "topic_similarity": 0.2933,
+        "sha256_short": "8ad42ee3c447",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_vnipyA8c9V.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2502.01481.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 10.0
+      },
+      {
+        "paper_id": "ICLR2026_blJXE07r7I",
+        "title": "EditVerse: Unifying Image and Video Editing and Generation with In-Context Learning",
+        "pages": 22,
+        "topic_similarity": 0.0758,
+        "sha256_short": "e12cfba99096",
+        "source_path": "refs_ICLR_2026/oral/ICLR2026_blJXE07r7I.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2509.20360.pdf",
+        "tier": "oral",
+        "blind_mean_rank": 9.0
+      }
+    ]
+  },
+  "pairwise": {
+    "candidate_key": "CAND_CLM",
+    "model": "codex-cli:gpt-6.3-astra",
+    "n_anchors": 3,
+    "pw_win_rate": 1.0,
+    "pw_margin_mean": 2.0,
+    "anchor_keys": [
+      "ICLR2026_83F6YF4Hz6",
+      "ICLR2026_0GNBqoYcAP",
+      "ICLR2026_giA3v1Lo0G"
+    ],
+    "anchor_details": [
+      {
+        "ref_key": "ICLR2026_83F6YF4Hz6",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Making live context arbitrarily programmable gives agents a genuinely general mechanism for inventing, executing, and learning memory-management strategies across single-agent and multi-agent workloads. The paper demonstrates substantial performance–compute gains under standard prefix caching, then independently validates reinforcement learning and an approximate serving optimization that saves another 35% of FLOPs at matched accuracy.",
+        "skeptic_cand": "Suffix Cache Reuse violates exact causal recomputation because surviving states encode deleted or modified prefixes, and matched accuracy on one benchmark cannot establish general semantic fidelity or actual latency savings. The broader novelty claim also deserves qualification because editable context remains a harness-mediated interface, while the trained model beats the equally trained summary baseline by only 0.4 accuracy points despite substantial compute savings.",
+        "verdict_reason": "Paper A offers a more general conceptual advance and stronger evidence of practical efficiency across heterogeneous long-horizon tasks, with its central results surviving independently of approximate cache reuse. Paper B delivers credible and broad empirical improvements, but its circular verification mechanism and unresolved compute fairness weaken the case for a comparable breakthrough."
+      },
+      {
+        "ref_key": "ICLR2026_0GNBqoYcAP",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Making the live context arbitrarily programmable gives agents a genuinely general mechanism for inventing, composing, and learning memory-management strategies beyond predefined compaction and retrieval operations. The combination of controlled zero-shot comparisons, reinforcement learning, long-horizon multi-agent experiments, and serving-system co-design provides unusually broad evidence that this abstraction improves the accuracy–compute frontier.",
+        "skeptic_cand": "Suffix Cache Reuse preserves states conditioned on deleted or modified tokens, so its reported FLOP savings come from approximate inference that can violate the intended semantics of context edits, with limited evidence establishing robustness or actual latency gains. The strongest long-horizon claims also warrant caution because best-of-three reporting obscures variability and the advertised 65% greater improvement corresponds to modest absolute downstream speedups of approximately 1.044 versus 1.026.",
+        "verdict_reason": "Paper_A establishes a broadly useful context-management abstraction whose principal empirical gains survive standard prefix-cache accounting independently of its approximate serving optimization. Paper_B offers valuable empirical findings, but the logical gap between its error bounds and its central claims about mechanism emergence substantially weakens its theoretical contribution."
+      },
+      {
+        "ref_key": "ICLR2026_giA3v1Lo0G",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Paper A turns unrestricted editing of live model context into a programmable capability, enabling agents to invent memory-management procedures and coordinate across multiple contexts. Its strongest contribution is the integration of this abstraction with reinforcement learning and cache-aware serving, supported by substantial accuracy and compute improvements across diverse long-horizon tasks.",
+        "skeptic_cand": "Suffix cache reuse preserves representations conditioned on obsolete prefixes, so matched aggregate accuracy on one benchmark cannot establish reliable behavior after arbitrary edits, and FLOP savings alone do not establish latency or bandwidth improvements. The trained summarization baseline also finishes within 0.4 accuracy points of CLM, while the headline swarm improvement represents a relatively small absolute speedup difference.",
+        "verdict_reason": "Paper A establishes a more consequential and broadly validated capability, with efficiency gains that remain substantial under conventional serving independently of its approximate cache optimization. Paper B offers valuable theoretical progress, but the gap between fixed exponential decay and learned adaptation limits its central architectural claim."
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "total_latency_s": 129.91
+  }
+}

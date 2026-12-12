@@ -203,7 +203,60 @@ def classify_positioning(
         "venue_cutoffs": cutoffs,
         "single_shot_cutoffs": ss_cutoffs,
         "veto_capped": veto_capped,
+        "stage2_capped": False,
     }
+
+
+STRONG_ACCEPT_STAGE2_MIN_SCORE = 0.50  # Strong Accept also requires Stage 2 Accepted Score > 50%
+
+
+def apply_stage2_strong_accept_gate(
+    positioning: dict[str, Any],
+    oral_comparison: dict[str, Any] | None,
+    *,
+    min_stage2_score: float = STRONG_ACCEPT_STAGE2_MIN_SCORE,
+) -> dict[str, Any]:
+    """Require Stage 2 Accepted Score > 50% to retain the Strong Accept positioning tier.
+
+    Preserves the reported Stage 1 Oracle P(Accept) untouched (no recalibration). When Stage 1
+    clears the Strong Accept probability cutoff (tier_index == 4) and Stage 2 ran, the tier is
+    capped at Accept (tier_index = 3) unless Stage 2 Accepted Score strictly exceeds 50%.
+    """
+    out = dict(positioning)
+    out.setdefault("stage2_capped", False)
+    if not isinstance(oral_comparison, dict) or oral_comparison.get("status") != "scored":
+        return out
+
+    raw_s2 = oral_comparison.get("accepted_score")
+    if raw_s2 is None:
+        raw_s2 = oral_comparison.get("overall_percentile")
+    if raw_s2 is None:
+        return out
+
+    s2_score = float(raw_s2)
+    if int(out.get("tier_index", 0)) >= 4 and s2_score <= float(min_stage2_score):
+        accept_tier = POSITIONING_TIERS[3]
+        out.update(
+            {
+                "tier_key": accept_tier["key"],
+                "tier_index": 3,
+                "label": accept_tier["label"],
+                "short_label": accept_tier["short"],
+                "label_zh": accept_tier["zh"],
+                "color": accept_tier["color"],
+                "summary": accept_tier["summary"],
+                "stage2_capped": True,
+                "stage2_gate_note": (
+                    f"Cleared the Stage 1 Strong Accept probability bar, capped at Accept because "
+                    f"Stage 2 Accepted Score ({s2_score * 100.0:.0f}%) did not exceed 50%."
+                ),
+                "stage2_gate_note_zh": (
+                    f"第一阶段达到强烈推荐概率线，但因第二阶段录用论文内得分（{s2_score * 100.0:.0f}%）未超过 50%，"
+                    f"综合定位定档为建议录用。"
+                ),
+            }
+        )
+    return out
 
 
 def clip_prob(p: np.ndarray | float, eps: float = 1e-5) -> np.ndarray:

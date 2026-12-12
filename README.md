@@ -49,13 +49,13 @@ Just ask your AI agent to evaluate your manuscript PDF. P-Accept automatically o
 
 | Positioning Tier | What It Means for Your Submission |
 | :--- | :--- |
-| **Strong Accept** | Well above accepted peers — competitive for Oral / Spotlight / Best Paper |
-| **Accept** | Comfortably above the target venue's typical acceptance bar |
+| **Strong Accept** | Well above accepted peers **and** Stage 2 Accepted Score **> 50%** — competitive for Oral / Spotlight / Best Paper |
+| **Accept** | Comfortably above the target venue's typical acceptance bar *(also caps Stage 1 Strong Accept drafts whose Stage 2 score is ≤ 50%)* |
 | **Borderline Accept** | Right around the cutoff — reviewer assignment and rebuttal matter heavily |
 | **Borderline Reject** | Below accepted peer median — targeted revisions recommended before submitting |
 | **Reject** | Substantially below accepted peers — major technical or empirical rework needed |
 
-*Inspect real v3.0 generated PDF & Markdown reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, 91.3% · Stage 2 Accepted Score 70% PDF)](examples/example_report_ICLR2025_Oral.pdf)** ([中文 PDF](examples/example_report_ICLR2025_Oral_zh.pdf) · [MD](examples/example_report_ICLR2025_Oral.md)) · **[Cross-Domain Architecture (`RPU` vs. ISCA — Borderline Reject, 17.7% PDF)](examples/example_report_RPU_vs_ISCA2025.pdf)** ([MD](examples/example_report_RPU_vs_ISCA2025.md)) · **[Statistical Learning Theory (`Scale-Sensitive Shattering`, ICLR 2027 — Borderline Reject, 11.8% PDF)](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)** ([MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)).*
+*Inspect real v3.0 generated PDF & Markdown reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, 91.3% · Stage 2 Accepted Score 70% PDF)](examples/example_report_ICLR2025_Oral.pdf)** ([中文 PDF](examples/example_report_ICLR2025_Oral_zh.pdf) · [MD](examples/example_report_ICLR2025_Oral.md)) · **[Language Modeling (`Context Language Models / CLM`, ICLR 2027 — Accept, 86.9% · Stage 2 Accepted Score 56% PDF)](examples/example_report_CLM_ICLR2027.pdf)** ([MD](examples/example_report_CLM_ICLR2027.md)) · **[Cross-Domain Architecture (`RPU` vs. ISCA — Borderline Reject, 17.7% PDF)](examples/example_report_RPU_vs_ISCA2025.pdf)** ([MD](examples/example_report_RPU_vs_ISCA2025.md)) · **[Statistical Learning Theory (`Scale-Sensitive Shattering`, ICLR 2027 — Borderline Reject, 11.8% PDF)](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)** ([MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)).*
 
 ---
 
@@ -107,6 +107,8 @@ p-accept evaluate --candidate ./my_draft.pdf --refs-dir ./refs_ISCA_2025 --venue
 p-accept render-pdf ./report.json --lang en --out ./report.pdf
 p-accept render-pdf ./report.json --lang zh --out ./report_zh.pdf
 ```
+
+**Recommended Evaluator Models:** **GPT 6.3 Astra**, **GPT 6.2 Sol**, **Gemini 4 Neon**, **Gemini 4 Carbon**, **Opus 5.5**, and **Fable 5.2**.
 
 *Supports offline backends `codex:*`, `openai:*`, `gemini:*`, `claude:*`, `deepseek:*`, and `ollama:*`.*
 

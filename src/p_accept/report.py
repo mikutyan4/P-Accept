@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from p_accept.calibration import POSITIONING_TIERS, classify_positioning, oracle_merit_probability
+from p_accept.calibration import (
+    POSITIONING_TIERS,
+    apply_stage2_strong_accept_gate,
+    classify_positioning,
+    oracle_merit_probability,
+)
 from p_accept.oral import ordinal
 from p_accept.protocol import PEER_SOURCE_LABELS, format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2, DirectPairwiseResult
@@ -162,10 +167,14 @@ def format_report_markdown(
         venue_noise_ratio=noise_v,
         venue_n_reviewers=n_rev,
     )
+    pos = apply_stage2_strong_accept_gate(pos, oral_comparison)
     tier_idx = int(pos["tier_index"])
     tier_label = str(pos["label"])
     lift = float(pos["lift_vs_prior"])
     cutoffs = pos["venue_cutoffs"]
+    takeaway_text = str(pos["summary"])
+    if pos.get("stage2_capped") and pos.get("stage2_gate_note"):
+        takeaway_text = f"{takeaway_text} *({pos['stage2_gate_note']})*"
 
     model_label = " + ".join(f"`{m}`" for m in ensemble_models) if ensemble_models else f"`{rank_res.model}`"
     noise_note = (
@@ -217,13 +226,13 @@ def format_report_markdown(
             _positioning_track(tier_idx),
             "```",
             "",
-            f"> **Takeaway:** {pos['summary']}",
+            f"> **Takeaway:** {takeaway_text}",
             "",
             "| Metric | Value | Interpretation |",
             "| :--- | :--- | :--- |",
             f"| **$P(\\text{{Accept}})$ (Oracle Consensus Merit)** | **{p:.1f}%** *(90% CI: {lo:.1f}%–{hi:.1f}%)* | **{lift:.2f}×** the {venue} base rate ({pi_v*100:.1f}%) — de-noised probability of clearing the consensus bar ($s^* > \\tau^*$, removing committee lottery noise $v_v/m_v$) |",
             f"| **Single-Shot Committee Lottery ($P_{{\\text{{1-shot}}}}$)** | **{p_ss:.1f}%** *(90% CI: {ss_lo:.1f}%–{ss_hi:.1f}%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |",
-            f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` |",
+            f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.0f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.0f}%` · B-Acc `<{cutoffs['accept']*100:.0f}%` · Acc `<{cutoffs['strong_accept']*100:.0f}%` · Strong `≥{cutoffs['strong_accept']*100:.0f}%` & Stage 2 `>50%` |",
             f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ prior-year accepted peers ($M = {rank_res.n_permutations}$ permutations) |",
             f"| **Offline Evaluator** | {model_label} | Strictly blind & offline (zero web search, automated leak audit passed) |",
         ]

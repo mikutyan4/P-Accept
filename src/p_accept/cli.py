@@ -28,6 +28,7 @@ from p_accept.calibration import (
     FEATURE_COLUMNS,
     FEATURE_COLUMNS_V2,
     PriorAdjustedCalibrator,
+    apply_stage2_strong_accept_gate,
     classify_positioning,
     predict_fused_with_ci,
 )
@@ -933,6 +934,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         workers=workers,
         ckpt=ckpt,
         recency_offset=recency_offset,
+    )
+    cal_pred["positioning"] = apply_stage2_strong_accept_gate(
+        cal_pred["positioning"], oral_comparison
     )
 
     display_title = cand.title.strip() if (cand.title and cand.title.strip()) else cand_path.name
