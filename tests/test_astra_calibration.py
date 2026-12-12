@@ -129,6 +129,44 @@ def test_export_requires_six_margins_matching_the_saved_judgments(monkeypatch):
             _margins(invalid)
 
 
+def test_repeat_panels_hold_the_original_fold_fixed_and_exclude_prior_peers(calibration, rows):
+    from experiments.astra_stability import assess_stability
+    from p_accept.oral import eligible
+
+    alternate = ["a", "b", "c"]
+    gated = []
+    for row in rows:
+        row.update(oral_ids=["d", "e", "f"], ref_ids=["g"])
+        if eligible(row["positioning"]):
+            gated.append(row["paper_id"])
+    repeats = [
+        dict(paper_id=k, status="scored", oral_ids=alternate, oral_margins=[[3, 3]] * 3, oral_raw=1)
+        for k in gated
+    ]
+    repeats[-1] = {"paper_id": gated[-1], "status": "unavailable"}
+    allowed = set(alternate + ["d", "g"])
+    summary = assess_stability(rows, repeats, allowed)
+    assert summary["eligible"] == len(gated) and summary["paired"] == len(gated) - 1
+    original = calibration.cross_fit(rows)
+    changes = []
+    for row in original:
+        if row["paper_id"] in gated[:-1]:
+            fit = calibration.fit([r for r in original if r["fold"] != row["fold"]])
+            _, pred = adjusted_probability(
+                row["p_single_shot"], calibration.PRIOR, quality=fit.percentile(1), profile=fit
+            )
+            changes.append(abs(row["adjusted_oof"] - pred))
+    assert summary["absolute_change"]["adjusted_oof"]["mean"] == pytest.approx(np.mean(changes))
+    with pytest.raises(ValueError, match="every eligible"):
+        assess_stability(rows, repeats[:-1], allowed)
+    for peer in ["d", "g", "a", "unknown"]:
+        invalid = repeats[0] | {"oral_ids": ["a", "b", peer]}
+        with pytest.raises(ValueError, match="distinct"):
+            assess_stability(rows, [invalid, *repeats[1:]], allowed)
+    with pytest.raises(ValueError, match="disagree"):
+        assess_stability(rows, [repeats[0] | {"oral_raw": 0}, *repeats[1:]], allowed)
+
+
 def test_plot_uses_the_fitted_model(tmp_path, calibration, rows):
     figure = tmp_path / "forecast.png"
     calibration.plot_curves(calibration.fit(rows), figure)
