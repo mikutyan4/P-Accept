@@ -1,5 +1,4 @@
 """Exercise the same app-only MCP operations as Codex, without a login or inference."""
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -7,10 +6,10 @@ import sys
 
 import pytest
 
+from p_accept.app import jobs, panel, worker
+from p_accept.app.library import Library, load, save
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("panel", ROOT / "codex_plugin/server.py")
-panel = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(panel)
 
 
 def test_independent_native_entrypoints():
@@ -56,7 +55,7 @@ def test_signed_in_checks_chatgpt_and_drops_keys(monkeypatch):
     monkeypatch.setenv("CODEX_API_KEY", "dummy")
     monkeypatch.setenv("AZURE_OPENAI_API_KEY", "dummy")
     monkeypatch.setenv("CODEX_HOME", "test")
-    monkeypatch.setattr(panel.shutil, "which", lambda _: "codex")
+    monkeypatch.setattr(jobs.shutil, "which", lambda _: "codex")
     def login(cmd, **kw):
         assert cmd == ["codex", "login", "status"]
         assert kw["env"]["CODEX_HOME"] == "test"
@@ -64,9 +63,9 @@ def test_signed_in_checks_chatgpt_and_drops_keys(monkeypatch):
             assert key not in kw["env"]
         return subprocess.CompletedProcess(cmd, 0, b"", b"Logged in using ChatGPT")
     monkeypatch.setattr(subprocess, "run", login)
-    assert panel.signed_in()
+    assert jobs.signed_in()
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0, b"API key", b""))
-    assert not panel.signed_in()
+    assert not jobs.signed_in()
 
 
 def request(token):
@@ -75,7 +74,7 @@ def request(token):
 
 def test_reject_untrusted_arguments_and_missing_login(tmp_path, monkeypatch):
     client = panel.Panel()
-    monkeypatch.setattr(panel, "signed_in", lambda: False)
+    monkeypatch.setattr(jobs, "signed_in", lambda: False)
     with pytest.raises(panel.PanelError):
         client.call("pick_pdf", {"path": str(panel.EXAMPLE)})
     with pytest.raises(panel.PanelError):
@@ -90,19 +89,19 @@ def test_reject_untrusted_arguments_and_missing_login(tmp_path, monkeypatch):
                 dict(selection="missing"), dict(model="openai:fake"), dict(out="./report.pdf")]:
         with pytest.raises(panel.PanelError) as e:
             client.call("start_review", {**a, **bad})
-        assert "ChatGPT" not in str(e)
-    with pytest.raises(panel.PanelError, match="ChatGPT"):
+        assert "login" not in str(e)
+    with pytest.raises(panel.PanelError, match="login"):
         client.call("start_review", a)
     path.unlink()
-    with pytest.raises(panel.PanelError, match="改变"):
+    with pytest.raises(panel.PanelError, match="changed"):
         client.call("start_review", a)
 
 
 def test_cli_uses_standard_protocol(tmp_path):
     from p_accept.cli import build_parser
     from p_accept.protocol import validate_protocol_args
-    for model in panel.MODELS:
-        cmd = panel.command(tmp_path / "稿件.pdf", dict(request("token"), model=model), tmp_path / "report.pdf")
+    for model in jobs.MODELS:
+        cmd = jobs.command(tmp_path / "稿件.pdf", dict(request("token"), model=model), tmp_path / "report.pdf")
         args = build_parser().parse_args(cmd[cmd.index("evaluate"):])
         assert args.model == "codex:" + model
         assert not args.no_oral and not args.no_pdf and not args.allow_nonstandard_protocol
@@ -110,28 +109,37 @@ def test_cli_uses_standard_protocol(tmp_path):
 
 
 def test_job_lifecycle_with_offline_report(tmp_path, monkeypatch):
-    monkeypatch.setattr(panel, "OUTPUT", tmp_path)
-    monkeypatch.setattr(panel, "signed_in", lambda: True)
+    monkeypatch.setattr(jobs, "signed_in", lambda: True)
     monkeypatch.setattr(panel, "pick", lambda: panel.EXAMPLE)
     opened = []
     monkeypatch.setattr(panel, "open_pdf", opened.append)
     def offline(path, args, pdf):
         # Simulate the CLI writing a report. Never call Codex.
-        script = ("import shutil,sys;print('[Oral] sample');print('[PDF] rendering');"
+        script = ("import shutil,sys;print('P_ACCEPT_EVENT oral');print('P_ACCEPT_EVENT pdf');"
+                  "print('P_ACCEPT_EVENT attempt');print('P_ACCEPT_EVENT cached');"
+                  "print('P_ACCEPT_EVENT computed');"
                   "shutil.copyfile(sys.argv[1],'report.json');shutil.copyfile(sys.argv[2],'report.pdf')")
         return [sys.executable, "-c", script, str(panel.EXAMPLE.with_suffix(".json")), str(panel.EXAMPLE)]
-    monkeypatch.setattr(panel, "command", offline)
-    client = panel.Panel()
+    monkeypatch.setattr(worker, "command", offline)
+    client = panel.Panel(library=Library(tmp_path))
+    real_spawn = subprocess.Popen
+    def synchronous(cmd, **kwargs):
+        assert cmd[-2] == "p_accept.app.worker"
+        monkeypatch.setattr(subprocess, "Popen", real_spawn)
+        worker.run(kwargs["cwd"], Path(cmd[-1]))
+        return real_spawn([sys.executable, "-c", "pass"])
+    monkeypatch.setattr(subprocess, "Popen", synchronous)
     args = request(client.call("pick_pdf", {})["selection"])
     job = client.call("start_review", args)["job"]
-    client.review.thread.join(10)
-    status = client.call("review_status", dict(job=job))
-    assert status["status"] == "done" and status["stage"] == "pdf"
+    fresh = panel.Panel(library=Library(tmp_path))
+    status = fresh.call("review_status", dict(job=job))
+    assert status["status"] == "done" and status["stage"] == "complete"
+    assert status["computed"] == status["cached"] == status["attempts"] == 1
     assert status["result"] == client.call("example", {})
     with pytest.raises(panel.PanelError):
         client.call("start_review", args)
-    client.call("open_pdf", dict(job=job))
-    assert opened == [client.review.pdf]
+    fresh.call("open_pdf", dict(job=job))
+    assert opened == [tmp_path / job / "report.pdf"]
 
 
 def test_below_threshold_projection(tmp_path):

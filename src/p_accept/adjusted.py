@@ -14,11 +14,12 @@ from typing import Any
 
 from scipy.special import expit, logit
 
+from p_accept import RESOURCE_ROOT
 from p_accept.calibration import POSITIONING_TIERS
 from p_accept.oral import eligible
 
 ASTRA = "codex:gpt-6.3-astra"
-ASTRA_PROFILE = Path(__file__).resolve().parents[2] / "configs" / "adjusted_codex_gpt-6.3-astra.json"
+ASTRA_PROFILE = RESOURCE_ROOT / "configs" / "adjusted_codex_gpt-6.3-astra.json"
 ACCEPT_LIFT = next(t["min_llr"] for t in POSITIONING_TIERS if t["key"] == "accept")
 STRONG_LIFT = next(t["min_llr"] for t in POSITIONING_TIERS if t["key"] == "strong_accept")
 # Two tier widths bound the extrapolation beyond observed accepted peers.

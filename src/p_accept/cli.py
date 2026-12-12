@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -15,7 +16,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from p_accept import RESOURCE_ROOT
 from p_accept.adjusted import apply_adjustment, profile_for_run
+from p_accept.progress import progress
 from p_accept.blind import (
     RawPaper,
     _strip_preamble_keep_from_abstract,
@@ -71,10 +74,10 @@ from p_accept.protocol import (
 )
 from p_accept.report import format_report_markdown
 
-DEFAULT_VENUES_YAML = Path(__file__).resolve().parents[2] / "configs" / "venues.yaml"
-DEFAULT_WEIGHTS_V1_JSON = Path(__file__).resolve().parents[2] / "configs" / "calibration_weights_codex_gpt-6.2-sol.json"
-DEFAULT_WEIGHTS_V2_JSON = Path(__file__).resolve().parents[2] / "configs" / "calibration_weights_v2_codex_gpt-6.2-sol.json"
-DEFAULT_WEIGHTS_PW_JSON = Path(__file__).resolve().parents[2] / "configs" / "calibration_weights_v25_pairwise_sol.json"
+DEFAULT_VENUES_YAML = RESOURCE_ROOT / "configs" / "venues.yaml"
+DEFAULT_WEIGHTS_V1_JSON = RESOURCE_ROOT / "configs" / "calibration_weights_codex_gpt-6.2-sol.json"
+DEFAULT_WEIGHTS_V2_JSON = RESOURCE_ROOT / "configs" / "calibration_weights_v2_codex_gpt-6.2-sol.json"
+DEFAULT_WEIGHTS_PW_JSON = RESOURCE_ROOT / "configs" / "calibration_weights_v25_pairwise_sol.json"
 DEFAULT_WEIGHTS_JSON = DEFAULT_WEIGHTS_V2_JSON if DEFAULT_WEIGHTS_V2_JSON.exists() else DEFAULT_WEIGHTS_V1_JSON
 
 
@@ -313,6 +316,7 @@ def _run_single_model_stages(
     for r, r_txt, r_imgs in zip(refs, ref_blind_texts, ref_imgs_list):
         all_jobs.append((r.paper_id, r_txt, r_imgs))
 
+    progress("dossiers")
     dossiers_by_id: dict[str, TechnicalDossier] = {}
     if workers <= 1:
         for pid, txt, imgs in all_jobs:
@@ -339,6 +343,7 @@ def _run_single_model_stages(
 
     cand_dossier = dossiers_by_id[cand.paper_id]
     ref_dossiers = [dossiers_by_id[r.paper_id] for r in refs]
+    progress("ranking")
     rank_res = run_comparative_ranking(
         cand_dossier,
         ref_dossiers,
@@ -371,13 +376,20 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         return 2
 
     cand_path = Path(args.candidate)
+    progress("extract")
     cand = _load_candidate(cand_path)
+    # Stage B seeds its blind permutations from paper IDs. A temporary upload
+    # filename must not change them. A locked revision reuses its original ID.
+    if os.environ.get("P_ACCEPT_PLUGIN") == "1":
+        cand.paper_id = os.environ.pop("P_ACCEPT_PANEL_KEY", cand.paper_id)
+    progress("peers")
     cand_query_text = f"{cand.title}\n{cand.abstract or cand.raw_text[:2500]}".strip()
     ref_selection = getattr(args, "ref_selection", "topic_matched")
     prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
     required_k = max(STANDARD_MIN_K, int(args.k)) if not override_reason else max(3, int(args.k))
 
     auto_fetched = False
+    pinned = os.environ.get("P_ACCEPT_PLUGIN") == "1" and os.environ.pop("P_ACCEPT_PINNED", "") == "1"
     if args.refs_dir:
         refs_dir = Path(args.refs_dir)
     else:
@@ -389,6 +401,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
         min_pages = min_pages_for_venue(args.venue)
         existing = [path for path in refs_dir.glob("*.pdf") if is_valid_pdf(path.read_bytes(), min_pages)]
+        if pinned and len(existing) != required_k:
+            print("Reference pool audit failed: incomplete pinned panel.", file=sys.stderr)
+            return 2
         if len(existing) < required_k:
             print(
                 f"[0/4] Auto-fetching {required_k} same-field prior-year accepted {args.venue} ({prior_yr}) papers "
@@ -416,6 +431,14 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         seed=args.seed,
         prefer_verified=auto_fetched,
     )
+    if pinned:
+        # The local app copied verified peers in the first run's exact order.
+        # Keep their permutation seeds fixed, then repeat the normal audit.
+        by_file = {Path(r.source_path).name: r for r in raw_refs}
+        if len(peer_provenance) != required_k or set(peer_provenance) != set(by_file):
+            print("Reference pool audit failed: pinned panel changed.", file=sys.stderr)
+            return 2
+        raw_refs = [by_file[name] for name in peer_provenance]
     pool_audit = audit_reference_pool(
         cand,
         raw_refs,
@@ -484,6 +507,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         print(str(exc), file=sys.stderr)
         return 1
     oral = _oral_comparison(args, cand, refs, refs_dir, prior_yr, ckpt, payload["calibration"])
+    progress("forecast")
     profile = profile_for_run(args, payload)
     apply_adjustment(payload["calibration"], oral, profile)
     payload["oral_comparison"] = oral
@@ -507,6 +531,7 @@ def _oral_comparison(
     explicit = getattr(args, "oral_refs_dir", None)
     directory = Path(explicit) if explicit else refs_dir / "oral"
     fetch = not (explicit or getattr(args, "refs_dir", None))
+    progress("oral")
     print(f"[Oral] Finding {ORAL_K} additional {args.venue} {year} oral or award papers...")
     try:
         pool = oral_references(cand, refs, args.venue, year, directory=directory, fetch=fetch)
@@ -573,6 +598,7 @@ def evaluate_accepted_pool(
             f"to match {args.venue} reference page format."
         )
 
+    progress("blind")
     blind_by_pid: dict[str, str] = {}
     slot_by_pid: dict[str, int] = {}
     for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
@@ -644,6 +670,7 @@ def evaluate_accepted_pool(
             f"[3/4] Running Stage C parallel direct Advocate+Skeptic pairwise verification "
             f"({len(anchors)} anchors, {duel_mode}, workers={workers})..."
         )
+        progress("duels")
         primary_eval = create_evaluator(args.model)
         pairwise_res = run_direct_pairwise_verification(
             cand.paper_id,
@@ -658,6 +685,7 @@ def evaluate_accepted_pool(
     else:
         print("[3/4] Skipping Stage C direct pairwise verification (--no-pairwise or v1 pipeline).")
 
+    progress("calibration")
     print("[4/4] Applying OpenReview-calibrated Bayesian prior-odds & venue-noise model...")
     default_w = DEFAULT_WEIGHTS_V2_JSON if (use_v2 and DEFAULT_WEIGHTS_V2_JSON.exists()) else DEFAULT_WEIGHTS_V1_JSON
     weights_path = Path(args.weights) if args.weights else default_w
@@ -804,6 +832,7 @@ def _write_reports(args: argparse.Namespace, payload: dict[str, Any]) -> int:
         from p_accept.pdf_report import render_report_pdf
 
         pdf_lang = str(getattr(args, "lang", "en") or "en")
+        progress("pdf")
         print("[PDF] Rendering review report...")
         engine = render_report_pdf(payload, pdf_out, lang=pdf_lang)
         saved_msg += f" and PDF ({engine}, {pdf_lang}) to {pdf_out}"
@@ -902,7 +931,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
 
 def cmd_install_skill(args: argparse.Namespace) -> int:
     """Install the P-Accept Agent Skill into Codex, Claude Code, Gemini/Antigravity, and/or Cursor."""
-    repo_root = Path(__file__).resolve().parents[2]
+    repo_root = RESOURCE_ROOT
     src_skill = repo_root / ".agents" / "skills" / "p-accept"
     if not src_skill.exists():
         print(f"Skill directory not found at {src_skill}", file=sys.stderr)
@@ -938,6 +967,11 @@ def cmd_install_skill(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="p-accept", description="Blind peer-anchored calibrated paper acceptance estimator")
     sub = p.add_subparsers(dest="command", required=True)
+
+    from p_accept.app import add_options, serve_web
+    web = sub.add_parser("web", help="Open the local P-Accept review workspace")
+    add_options(web)
+    web.set_defaults(func=serve_web)
 
     p_presets = sub.add_parser("presets", help="List local accepted-paper catalogs")
     p_presets.add_argument("--venue", help="Filter by conference acronym")

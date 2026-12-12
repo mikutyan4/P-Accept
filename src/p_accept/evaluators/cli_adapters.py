@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract_json_object
+from p_accept.progress import progress
 
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
@@ -77,6 +78,7 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                             cmd.extend(["-i", str(img_p.resolve())])
                 cmd.append("-")
                 try:
+                    progress("attempt")
                     proc = subprocess.run(
                         cmd,
                         cwd=tmpdir,

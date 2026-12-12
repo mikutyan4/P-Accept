@@ -19,6 +19,8 @@ import numpy as np
 import pymupdf
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from p_accept import RESOURCE_ROOT
+
 _VENUES = {
     name.casefold(): name
     for name in (
@@ -78,7 +80,7 @@ def _presets_dir() -> Path:
     override = os.environ.get("P_ACCEPT_PRESETS_DIR")
     if override:
         return Path(override).expanduser()
-    return Path(__file__).resolve().parents[2] / "data" / "presets"
+    return RESOURCE_ROOT / "data" / "presets"
 
 
 def list_presets() -> list[dict]:

@@ -8,6 +8,7 @@ Guarantees offline isolation during inference by:
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -17,6 +18,7 @@ from typing import Any
 from openai import OpenAI
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract_json_object
+from p_accept.progress import progress
 
 PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     "openrouter": {
@@ -70,6 +72,24 @@ def _resolve_api_key(provider: str, api_key: str | None = None) -> str:
     )
 
 
+def _content(text: str, images: list[str | Path] | None):
+    """Pass only the locally masked montages. Never send filenames or remote URLs."""
+    if not images:
+        return text
+    parts = [{"type": "text", "text": text}]
+    for path in images:
+        data = Path(path).read_bytes()
+        if data.startswith(b"\xff\xd8\xff"):
+            mime = "image/jpeg"
+        elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+            mime = "image/png"
+        else:
+            raise ValueError("Expected a masked JPEG or PNG image.")
+        encoded = base64.b64encode(data).decode("ascii")
+        parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
+    return parts
+
+
 class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
     """Pure chat-completion evaluator with zero tools and web search disabled."""
 
@@ -106,6 +126,7 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
             api_key=resolved_key,
             base_url=resolved_base,
             timeout=timeout,
+            max_retries=0,  # Account for retries in the outer loop.
             default_headers=default_headers or None,
         )
 
@@ -120,6 +141,7 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
         image_paths: list[str | Path] | None = None,
         retries: int = 3,
     ) -> EvalResponse:
+        content = _content(user_prompt, image_paths)
         last_err: Exception | None = None
         for attempt in range(retries):
             t0 = time.perf_counter()
@@ -128,12 +150,14 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
                     "model": self.model,
                     "messages": [
                         {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
+                        {"role": "user", "content": content},
                     ],
-                    "max_tokens": max_tokens,
                 }
-                # Some reasoning models reject non-default temperature; only pass temperature if compatible
-                if not any(tag in self.model.lower() for tag in ("o1", "o3", "r1")):
+                if self.provider == "openai":
+                    kwargs["max_completion_tokens"] = max_tokens
+                else:
+                    kwargs["max_tokens"] = max_tokens
+                if not any(tag in self.model.lower() for tag in ("o1", "o3", "o4", "r1", "gpt-5", "gpt-6")):
                     kwargs["temperature"] = temperature
 
                 if self.use_response_format:
@@ -154,6 +178,7 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
                 if extra_body:
                     kwargs["extra_body"] = extra_body
 
+                progress("attempt")
                 resp = self._client.chat.completions.create(**kwargs)
                 latency = time.perf_counter() - t0
                 msg = resp.choices[0].message
@@ -181,8 +206,8 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
                     self.use_response_format = False
                 if "reasoning" in err_str and attempt == 0:
                     self.reasoning_effort = None
-                sleep_s = min(2.0 ** (attempt + 1), 15.0)
-                time.sleep(sleep_s)
+                if attempt + 1 < retries:
+                    time.sleep(min(2.0 ** (attempt + 1), 15.0))
 
         raise RuntimeError(
             f"Offline evaluator ({self.provider}/{self.model}) failed after {retries} attempts: {last_err}"

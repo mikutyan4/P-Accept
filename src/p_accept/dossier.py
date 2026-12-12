@@ -183,14 +183,15 @@ def extract_dossier(
                 raise ValueError(f"Blinding violation: role-revealing image path reached Stage A: {ip}")
 
     use_vision = bool(image_paths)
-    n_imgs = len(image_paths) if image_paths else 0
-    # Content-hash neutralized text + image count so revised drafts never hit stale dossiers,
-    # while unchanged reference PDFs reuse cached dossiers across runs for ~3-5x faster turnaround.
+    # A revision can change a chart without changing the extracted text or
+    # montage count. Include the ordered, masked pixels seen by the reviewer.
+    # Legacy vision entries lack this evidence and are intentionally skipped.
+    images = [hashlib.sha256(Path(ip).read_bytes()).hexdigest() for ip in image_paths or []]
     text_sha = hashlib.sha256(neutral_text.encode("utf-8")).hexdigest()[:16]
     cache_key = CheckpointStore.make_key(
         "dossier_v2",
         prompt_version,
-        f"vis{n_imgs}" if use_vision else "txt",
+        images or "txt",
         evaluator.provider,
         evaluator.model,
         text_sha,

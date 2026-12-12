@@ -12,6 +12,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from p_accept.progress import progress
+
 
 @dataclass
 class EvalResponse:
@@ -100,7 +102,10 @@ class CheckpointStore:
 
     def get(self, key: str) -> dict[str, Any] | None:
         with self._lock:
-            return self._cache.get(key)
+            record = self._cache.get(key)
+            if record is not None:
+                progress("cached")
+            return record
 
     def put(self, key: str, record: dict[str, Any]) -> None:
         entry = {"cache_key": key, "saved_at": time.time(), **record}
@@ -109,6 +114,7 @@ class CheckpointStore:
             self._cache[key] = entry
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(line + "\n")
+            progress("computed")
 
     def __len__(self) -> int:
         return len(self._cache)

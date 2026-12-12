@@ -184,6 +184,19 @@ def test_stage_a_zero_candidate_header_and_filename_leak(tmp_path: Path) -> None
     td = extract_dossier("p_ok", "# [Paper_03]\n\nBody.", ev, prompt_version="v3_full_veto", image_paths=[good_img])
     assert td.dossier["research_area"] == "eda"
 
+    # A graph-only change must invalidate an otherwise identical cached review.
+    from p_accept.evaluators.base import CheckpointStore
+    cache = CheckpointStore(tmp_path / "cache.jsonl")
+    def review():
+        return extract_dossier("p_ok", "# [Paper_03]\n\nBody.", ev, checkpoint=cache,
+                               prompt_version="v3_full_veto", image_paths=[good_img])
+    review()
+    review()
+    assert len(cache) == 1 and len(seen_prompts) == 4
+    good_img.write_bytes(b"updated")
+    review()
+    assert len(cache) == 2 and len(seen_prompts) == 5
+
 
 @pytest.mark.skipif(not BEST_PAPERS_JSON.exists(), reason="Architecture best-paper manifest unavailable")
 def test_all_26_real_architecture_best_papers_pass_strict_blinding() -> None:

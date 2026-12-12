@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p-accept"
-version = "0.2.5"
+version = "0.3.0"
 description = "Calibrated paper acceptance probability estimation via blind, peer-anchored comparative ranking"
 readme = "README.md"
 license = {text = "MIT"}
@@ -33,9 +33,13 @@ dev = [
 
 [project.scripts]
 p-accept = "p_accept.cli:main"
+p-accept-web = "p_accept.app.web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"p_accept.app" = ["*.html", "*.css", "*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -2,7 +2,7 @@
 
 # P-Accept
 
-[Codex Desktop review panel · local installation](docs/codex-panel.md)
+[Codex side panel and standalone web app · installation and privacy](docs/codex-panel.md)
 
 ### Know where your AI paper really stands — *before* you wait 6 months for reviews.
 
@@ -24,6 +24,12 @@
 > *Full methodology, three-verifier Oracle analysis, calibration theory, ablations, and 3-model benchmarks (`GPT-6.2-Sol`, `GPT-6.2-Astra`, `Gemini 4 Neon`) are in the **[16-Page Technical Report (PDF)](docs/P_Accept_Technical_Report.pdf)**.*
 
 ---
+
+## Review a PDF on your computer
+
+The [desktop and web guide](docs/codex-panel.md) covers the Codex plugin, standalone launchers and local API option. Both interfaces use the same two-stage evaluator, history and reports. You can compare up to four runs and keep the references fixed when reviewing a revision.
+
+From a checkout, run `python scripts/install_codex_plugin.py` to install the desktop plugin or `python scripts/install_codex_plugin.py --web` to open the standalone interface. With an installed wheel, run `p-accept web`. The Codex path uses the local ChatGPT sign-in. New reviews consume quota. Viewing the bundled example or an existing report makes no model requests.
 
 ## How to read the two scores
 

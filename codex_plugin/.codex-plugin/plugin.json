@@ -1,6 +1,7 @@
 {
   "name": "p-accept",
-  "version": "0.2.1",
+  "version": "0.3.0",
+  "skills": "./skills/",
   "description": "Blind paper review with the local P-Accept engine and ChatGPT sign-in.",
   "mcpServers": "./.mcp.json",
   "interface": {

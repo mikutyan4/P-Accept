@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P-Accept · 论文盲评</title>
+<style>__CSS__</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#11634d"/><path d="M15 36V12h10a9 9 0 0 1 0 18H15" stroke="#fff" stroke-width="4" fill="none"/><path d="m21 21 3 3 7-8" fill="none" stroke="#baffb9" stroke-width="3"/></svg>P-Accept</div>
+  <small id="surface"></small><button id="locale" class="ghost">EN</button>
+</header>
+<nav><button id="new" data-i="new"></button><button id="history" data-i="history"></button></nav>
+<div id="issue" role="alert"></div>
+<section id="setup">
+  <h1 data-i="create">新建论文盲评</h1><p data-i="intro"></p>
+  <button id="active" hidden></button>
+  <div id="baseline" class="note line" hidden><span id="baseTitle"></span><button class="ghost" id="clear" data-i="clear"></button></div>
+  <fieldset id="fields" disabled>
+    <div class="layout">
+      <div>
+        <input id="localFile" type="file" accept=".pdf,application/pdf" hidden>
+        <button id="pick">
+          <svg aria-hidden="true" width="28" height="32" viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2h11l7 7v19H4zM15 2v8h7M8 16h10M8 21h7"/></svg>
+          <span><span id="filename"></span><small id="fileHint"></small></span><b>＋</b>
+        </button>
+        <div class="grid">
+          <label><span data-i="venue"></span><select id="venue"></select></label>
+          <label><span data-i="year"></span><input type="number" id="year" min="2000" max="2100" required></label>
+          <label class="wide"><span data-i="model"></span><select id="model"></select></label>
+          <label class="wide"><span data-i="lang"></span><select id="lang"><option value="zh">简体中文</option><option value="en">English</option></select></label>
+        </div>
+        <div class="line" id="auth"><b id="login" role="status"></b><button class="ghost" id="refresh" data-i="refresh"></button></div>
+      </div>
+      <div class="box plan">
+        <h2 data-i="plan"></h2><p data-i="procedure"></p>
+        <div class="note" id="coverage"></div><small id="fit"></small>
+        <hr><small id="quota"></small>
+      </div>
+    </div>
+    <button class="primary" id="start" disabled data-i="start"></button>
+  </fieldset>
+  <footer><button class="ghost" id="example" disabled data-i="example"></button><br><span data-i="free"></span></footer>
+</section>
+<section id="running" hidden>
+  <h1 id="status"></h1><p id="taskTitle"></p>
+  <div class="box">
+    <div class="line"><b id="stage" role="status"></b><small id="elapsed"></small></div>
+    <progress id="progress" max="10" value="0" aria-labelledby="stage"></progress>
+    <p id="counts"></p><ol id="steps"></ol>
+  </div>
+  <p id="runningHint"></p>
+  <button id="resume" hidden data-i="resume"></button>
+  <button id="stop" data-i="stop"></button>
+  <button id="retry" class="primary" hidden data-i="retry"></button>
+</section>
+<section id="archive" hidden>
+  <div class="line"><h1 data-i="local"></h1><button class="ghost" id="reload" data-i="refresh"></button></div>
+  <p data-i="compareHint"></p>
+  <div id="records"></div>
+  <small id="skipped"></small>
+  <button class="ghost" id="more" data-i="more" hidden></button>
+  <div id="comparisonActions" class="line" hidden><button id="reset" class="ghost" data-i="reset"></button><button class="primary" id="compare"></button></div>
+</section>
+<section id="comparison" hidden>
+  <button class="ghost" id="backHistory" data-i="backHistory"></button>
+  <h1 data-i="comparison"></h1><p data-i="compareIntro"></p>
+  <div id="comparisonList"></div>
+</section>
+<section id="report" hidden>
+  <div class="line"><button class="ghost" id="back"></button><small class="accent" id="exampleTag"></small></div>
+  <h2 id="title"></h2><small id="meta"></small>
+  <div class="hero">
+    <div class="line"><small data-i="adjusted"></small><b id="tier"></b></div>
+    <strong id="adjusted"></strong>
+    <div class="metrics">
+      <div><small data-i="first"></small><span id="first"></span></div>
+      <div><small data-i="original"></small><span id="original"></span></div>
+      <div><small data-i="prior"></small><span id="prior"></span></div>
+    </div>
+  </div>
+  <div class="box" id="scores"><div id="standing"></div><p id="explain"></p></div>
+  <button class="primary" id="open"></button>
+  <p id="save"></p>
+  <details id="export"><summary data-i="export"></summary>
+    <p data-i="exportHint"></p>
+    <div class="line"><button id="zh">中文 PDF</button><button id="en">English PDF</button></div>
+    <small id="rendering" role="status"></small>
+  </details>
+  <button id="compareBase" data-i="compareBase" hidden></button>
+  <button id="revise" data-i="revise"></button>
+  <p id="reviseNote" data-i="reviseNote"></p>
+  <p id="usage"></p>
+  <details open><summary data-i="dimensions"></summary><div id="dimensions"></div></details>
+  <details><summary data-i="strengths"></summary><ul id="strengths"></ul></details>
+  <details><summary data-i="weaknesses"></summary><ul id="weaknesses"></ul></details>
+  <details><summary data-i="peers"></summary><ol id="peers"></ol></details>
+  <details id="oralDetails"><summary data-i="oralPeers"></summary><ol id="oralPeers"></ol></details>
+</section>
+</main>
+<script>__SCRIPT__</script>
+</body>
+</html>

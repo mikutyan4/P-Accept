@@ -2,7 +2,7 @@
 
 # P-Accept
 
-[Codex 桌面端论文盲评侧栏 · 本机安装说明](docs/codex-panel.md)
+[Codex 原生侧栏与独立网页版 · 安装、使用和隐私说明](docs/codex-panel.md)
 
 ### 在苦等 6 个月审稿结果之前，先看清你的 AI 论文真实站位。
 
@@ -24,6 +24,12 @@
 > *完整算法设计、三验证器 Oracle 理论分析、数学校准推导、消融实验及三款前沿大模型（`GPT-6.2-Sol`、`GPT-6.2-Astra`、`Gemini 4 Neon`）评测细节，请参阅 **[16 页技术报告 (PDF)](docs/P_Accept_Technical_Report.pdf)**。*
 
 ---
+
+## 在本机评审 PDF
+
+在源码目录执行 `python scripts/install_codex_plugin.py` 安装桌面插件，或执行 `python scripts/install_codex_plugin.py --web` 打开独立网页。安装过 Python 包后，也可以直接运行 `p-accept web`。Windows 发行包提供双击启动脚本，详见[使用指南](docs/codex-panel.md)。
+
+插件和网页共用评审引擎、历史记录与报告。可勾选 2–4 次评审进行对比，也可以固定参考论文复评新稿。插件使用本机 Codex 的 ChatGPT 登录。新评审会消耗额度，查看示例、历史记录和重新导出 PDF 均无需调用模型。
 
 ## 如何解读两阶段评分
 

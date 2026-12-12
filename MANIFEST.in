@@ -1,0 +1,4 @@
+include configs/*.json configs/*.yaml
+include data/presets/manifest.json data/presets/*.json.gz
+include examples/example_report_astra_Kinetix.json examples/example_report_astra_Kinetix.pdf
+include .agents/skills/p-accept/SKILL.md .agents/skills/p-accept/references/* .agents/skills/p-accept/scripts/*.sh
