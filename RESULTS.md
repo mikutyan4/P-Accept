@@ -1,5 +1,11 @@
 # P-Accept: Empirical Validation Report
 
+## GPT-6.3-Astra two-stage study
+
+Four-fold evaluation on 96 ICLR 2025 papers yielded 20 Accept or Strong Accept verdicts. Among ten eligible papers that won every first-panel duel, the independent oral panel produced five distinct scores, ranging from 34.7 to 94.4 out of 100. Original and adjusted Brier scores were 0.1989 and 0.2032, respectively. The difference was +0.0043 with a paired 95% interval of [−0.0073, +0.0156]. Five-bin calibration error improved from 6.53% to 4.36%, but predictive improvement remains unproven. See the [study](docs/astra-calibration.md) and [out-of-fold results](results/astra/validation.json).
+
+## Earlier studies of the original scoring systems
+
 All numbers below are directly measured from resumable, strict-offline evaluations (`results/*.json`). 95% confidence intervals use 2,000 bootstrap resamples. Raw per-call checkpoints are stored locally under `results/raw_evals/` (gitignored).
 
 > [!IMPORTANT]

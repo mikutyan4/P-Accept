@@ -2,6 +2,8 @@
 
 All data sources below were verified directly via HTTP and local manifest audits.
 
+The [GPT-6.3-Astra calibration study](docs/astra-calibration.md) lists the pinned ReviewerToo table, the independent decision check, the ICLR catalog and the early arXiv manuscript hashes. The [public manifest](results/astra/cohort.json) partitions candidates, accepted references and oral references. The repository excludes the source PDFs.
+
 ---
 
 ## 1. OpenReview Calibration & Benchmark Datasets (Online, Public, Ungated)

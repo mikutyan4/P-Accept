@@ -86,7 +86,7 @@ Ask the user for:
 3. **Option C — Guided Agent Gathering (proceedings sites / DBLP / OpenReview):**
    Gather 10 accepted papers from the target venue's previous year into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
 
-> **Important:** Download/collect all reference papers in Step 1 **before** Step 2 begins. Never access the internet during Step 2.
+> Keep reference retrieval separate from judging. In automatic mode, the CLI may search the catalog between the first and second evaluations. The evaluator never gets search access. For local retrieval, collect both sets in advance. Put three or more additional same-year oral or award PDFs in `<refs-dir>/oral/` with `peer_provenance.json` entries keyed by filename and containing `title`, `venue`, `year` and `tier` (`oral` or `award`). To populate this folder from a preset, use `p-accept search-peers --candidate draft.pdf --venue ICLR --year 2026 --oral-only --download-dir refs/oral --k 6`.
 
 ---
 
@@ -116,15 +116,23 @@ p-accept evaluate \
   - *Stage A (Parallel Forensic Audit):* Full-paper + blind-masked 2×2 interior visual audit capturing `fatal_flaw_severity` and `champion_strength` with explicit anti-clarity-tax guidance.
   - *Stage B (KV-Cached Read-Then-Fork Independent Aspect Ranking):* $M=3$ shuffled cohorts; each permutation warms the server-side KV cache with the shared dossier prefix (`overall` fork) then fans out 5 isolated aspect forks (`novelty`, `methodology`, `experiments`, `clarity`, `veto_resistance`) in parallel—preventing cross-aspect LLM balancing without 6× prefill cost—aggregated via Plackett-Luce MLE.
   - *Stage C (Parallel Bidirectional `A/B + B/A` Pairwise Verification):* Direct full-paper head+tail (25k char) Advocate + Skeptic matchups against 3 stratified accepted anchors (`#2 / #5 / #8`) run in **both** orientations concurrently (exact zero position bias; order-flips scored as `0.5` ties), fused via $\alpha_{\text{pw}} = 0.35$.
-  - *Stage D (Prior-Odds + Arbuzov Noise + Oracle De-Attenuation & Veto Guard):* Adjusts LLRs by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ across 18 built-in venues (`references/venues.yaml`) or any custom `--accept-rate`, applies forward-year recency-drift correction (`-0.25` vs. prior-year peers), propagates finite-$K$/permutation/bootstrap uncertainty into a 90% CI, de-attenuates committee lottery noise $v_v/m_v$ so the headline reported $P(\text{Accept})$ reflects **Oracle Consensus Merit** ($P(s^* > \tau^* \mid \hat{s})$, preserving $\mathbb{E}[P(\text{Accept})] = \pi_v$) while showing the noisy single-shot lottery probability $P_{\text{1-shot}}$ alongside, and maps to tightened veto-guarded Positioning tiers.
+  - *Stage D (Prior-Odds + Arbuzov Noise + Oracle De-Attenuation & Veto Guard):* Adjusts LLRs by $\gamma_v = \sqrt{(\sigma_{\text{AI}}^2 + v_{\text{tr}}/m_{\text{tr}})/(\sigma_{\text{AI}}^2 + v_v/m_v)}$ across 18 built-in venues (`references/venues.yaml`) or any custom `--accept-rate`, applies forward-year recency-drift correction (`-0.25` vs. prior-year peers), propagates finite-$K$/permutation/bootstrap uncertainty into a 90% CI, de-attenuates committee lottery noise $v_v/m_v$ so the original $P(\text{Accept})$ reflects **Oracle Consensus Merit** ($P(s^* > \tau^* \mid \hat{s})$, preserving $\mathbb{E}[P(\text{Accept})] = \pi_v$) while showing the noisy single-shot lottery probability $P_{\text{1-shot}}$ alongside, and maps to tightened veto-guarded Positioning tiers.
 
 ---
+
+### Accepted-paper standing and adjusted probability
+
+Use `--model codex:gpt-6.3-astra` with one model and default PDF settings for the Astra fit. Other backends retain their original first score and can show an exploratory raw comparison. Do not apply the Astra percentile to an ensemble or another evaluator.
+
+- The CLI checks the final veto-aware tier. Only **Accept** and **Strong Accept** trigger three additional, disjoint oral or award comparisons with both orders. The six judgments are separate from the original three pairwise anchors.
+- Use `--oral-refs-dir` for a different local folder or `--no-oral` to skip this step. If the panel is absent, incomplete or off topic, report the first estimate and the reason in `oral_comparison.status`. Never substitute posters or spotlights.
+- Read `calibration.p_accept_adjusted` as a one-committee estimate. For a scored panel, give the raw score out of 100 and, when present, `oral_comparison.accepted_percentile` as a percentile among accepted controls. An oral invitation is a separate decision.
 
 ### Step 3 — Deliver the Two-Part PDF Report & Actionable Diagnostics
 
 Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_report.pdf` was generated (or re-render anytime with `p-accept render-pdf p_accept_report.json --lang en|zh --out p_accept_report.pdf`; if the user asked in Chinese, pass `--lang zh` and optionally translate the Part II dossier/pairwise prose into natural Chinese in a localized JSON before rendering so the entire PDF reads in cohesive Chinese), and present to the user:
 1. **Dashboard PDF Review Report:** Link prominently to the generated `p_accept_report.pdf` (plus `.md` and `.json`) and confirm the **Protocol Compliance Receipt** (`STANDARD PROTOCOL VERIFIED`, exact `K`, `M`, and mean same-field similarity).
-2. **Positioning Verdict & Calibrated Acceptance Probability:** Present the 5-tier venue-calibrated positioning band (**Reject → Borderline Reject → Borderline Accept → Accept → Strong Accept**), headline Oracle Consensus Merit $P(\text{Accept})$ with 90% CI and base-rate lift ratio, alongside the Single-Shot Committee Lottery $P_{\text{1-shot}}$, listwise/pairwise breakdown, and Arbuzov noise multiplier $\gamma_v$.
+2. **Positioning and probability.** Give the final tier, adjusted P(accept), first-stage committee estimate and any oral comparison. Keep the original consensus merit, its 90% interval and the original single-shot estimate clearly labeled. For older JSON files, report the available fields without inventing an adjustment.
 3. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. prior-year accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
 4. **Direct Head-to-Head Pairwise Verdicts:** Win/tie/loss outcomes and Advocate/Skeptic verdict summaries against the `#2`, `#5`, and `#8` accepted anchors.
 5. **Actionable Revision Priorities:** Concrete strengths where the draft beats accepted peers, the specific technical/empirical gaps hurting its standing, and the **top 3 highest-leverage revisions** before submission.
@@ -136,4 +144,4 @@ Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_rep
 - Peer review itself has substantial irreducible noise near the decision cutoff (Arbuzov et al., 2026: even top-10% ICLR papers face ~15–25% single-shot rejection). A strong paper realistically lands in the **45%–75%** range rather than 95%+.
 - On held-out unfiltered ICLR 2025 ($N=184$), v2.5 achieves strict 6-tier monotonicity (`Desk-Rej 21.5% < Withdrawn 33.9% < Reject 37.4% < Poster 43.1% < Spotlight 47.6% < Oral 58.6%`), Spearman $\rho = 0.493$ ($p = 1.1 \times 10^{-12}$), and `ECE 0.106`.
 - On zero-shot Computer Architecture (`ISCA/ASPLOS/MICRO/HPCA`, $N=45$), v2.5 separates Best Papers from regular accepted papers at **`AUROC 0.804`** ($p = 0.00051$; `0.773` on 2026 post-cutoff only) with zero architecture retraining, though 15 award papers still carry CI width `[0.64, 0.94]`.
-- Treat the output as a calibrated, peer-anchored second opinion with a 90% confidence interval—not an oracle verdict.
+- The Astra adjustment is estimated from a limited ICLR 2025 cohort. Other years and venues are extrapolations. The original confidence intervals apply only to the original scores.
