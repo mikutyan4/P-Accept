@@ -1,101 +1,439 @@
 {
-  "candidate": "HPCA/2026/1041084_RPU - A Reasoning Processing Unit.pdf",
+  "candidate": "/home/miku/Desktop/AI-library/HPCA/2026/1041084_RPU - A Reasoning Processing Unit.pdf",
+  "candidate_title": "RPU \u2013 A Reasoning Processing Unit",
   "venue": "ISCA",
+  "year": 2026,
+  "ref_year": 2025,
+  "pipeline": "v2.5",
+  "venue_noise_info": {
+    "noise_ratio_v": 2.0,
+    "n_reviewers": 5.0
+  },
+  "protocol_audit": {
+    "compliant": true,
+    "status_label": "STANDARD PROTOCOL VERIFIED",
+    "override_reason": null,
+    "deviations": [],
+    "k_refs": 10,
+    "permutations": 3,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "local:all_isca_2025_pdfs",
+    "ref_year": 2025,
+    "vision": true,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "mean_topic_similarity": 0.1036,
+    "min_topic_similarity": 0.0826,
+    "references": [
+      {
+        "paper_id": "ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To",
+        "title": "Hybe: GPU-NPU Hybrid System for Efficient LLM Inference with Million-Token Context Window",
+        "pages": 13,
+        "topic_similarity": 0.1035,
+        "sha256_short": "9b44f547250e",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg",
+        "title": "EOD: Enabling Low Latency GNN Inference via Near-Memory Concatenate Aggregation",
+        "pages": 15,
+        "topic_similarity": 0.1252,
+        "sha256_short": "c60548c0e4c6",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae",
+        "title": "AiF: Accelerating On-Device LLM Inference Using In-Flash Processing",
+        "pages": 15,
+        "topic_similarity": 0.1186,
+        "sha256_short": "77a8a53ffc3a",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi",
+        "title": "H2-LLM: Hardware-Dataflow Co-Exploration for Heterogeneous Hybrid-Bonding-based Low-Batch LLM Inference",
+        "pages": 17,
+        "topic_similarity": 0.1435,
+        "sha256_short": "98ce718c7448",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth",
+        "title": "Evaluating Ruche Networks: Physically Scalable, Cost-Effective, Bandwidth-Flexible NoCs",
+        "pages": 14,
+        "topic_similarity": 0.0854,
+        "sha256_short": "66990bc80e5f",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl",
+        "title": "LIA: A Single-GPU LLM Inference Acceleration with Cooperative AMX-Enabled CPU-GPU Computation and CXL Offloading",
+        "pages": 15,
+        "topic_similarity": 0.0917,
+        "sha256_short": "3df10a491098",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency",
+        "title": "CORD: Low-Latency, Bandwidth-Efficient and Scalable Release Consistency via Directory Ordering",
+        "pages": 16,
+        "topic_similarity": 0.1014,
+        "sha256_short": "94f995e96c24",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod",
+        "title": "AMALI: An Analytical Model for Accurately Modeling LLM Inference on Modern GPUs",
+        "pages": 14,
+        "topic_similarity": 0.0844,
+        "sha256_short": "473cf46fee51",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac",
+        "title": "Oaken: Fast and Efficient LLM Serving with Online-Offline Hybrid KV Cache Quantization",
+        "pages": 16,
+        "topic_similarity": 0.0826,
+        "sha256_short": "73cabd42877c",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef",
+        "title": "UGPU: Dynamically Constructing Unbalanced GPUs for Enhanced Resource Efficiency",
+        "pages": 14,
+        "topic_similarity": 0.0993,
+        "sha256_short": "c604a4f83bf9",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      }
+    ],
+    "provenance_counts": {
+      "local_pdf": 10
+    }
+  },
+  "reference_pool": [
+    {
+      "paper_id": "ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To",
+      "title": "Hybe: GPU-NPU Hybrid System for Efficient LLM Inference with Million-Token Context Window",
+      "pages": 13,
+      "topic_similarity": 0.1035,
+      "sha256_short": "9b44f547250e",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg",
+      "title": "EOD: Enabling Low Latency GNN Inference via Near-Memory Concatenate Aggregation",
+      "pages": 15,
+      "topic_similarity": 0.1252,
+      "sha256_short": "c60548c0e4c6",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae",
+      "title": "AiF: Accelerating On-Device LLM Inference Using In-Flash Processing",
+      "pages": 15,
+      "topic_similarity": 0.1186,
+      "sha256_short": "77a8a53ffc3a",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi",
+      "title": "H2-LLM: Hardware-Dataflow Co-Exploration for Heterogeneous Hybrid-Bonding-based Low-Batch LLM Inference",
+      "pages": 17,
+      "topic_similarity": 0.1435,
+      "sha256_short": "98ce718c7448",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth",
+      "title": "Evaluating Ruche Networks: Physically Scalable, Cost-Effective, Bandwidth-Flexible NoCs",
+      "pages": 14,
+      "topic_similarity": 0.0854,
+      "sha256_short": "66990bc80e5f",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl",
+      "title": "LIA: A Single-GPU LLM Inference Acceleration with Cooperative AMX-Enabled CPU-GPU Computation and CXL Offloading",
+      "pages": 15,
+      "topic_similarity": 0.0917,
+      "sha256_short": "3df10a491098",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency",
+      "title": "CORD: Low-Latency, Bandwidth-Efficient and Scalable Release Consistency via Directory Ordering",
+      "pages": 16,
+      "topic_similarity": 0.1014,
+      "sha256_short": "94f995e96c24",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod",
+      "title": "AMALI: An Analytical Model for Accurately Modeling LLM Inference on Modern GPUs",
+      "pages": 14,
+      "topic_similarity": 0.0844,
+      "sha256_short": "473cf46fee51",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac",
+      "title": "Oaken: Fast and Efficient LLM Serving with Online-Offline Hybrid KV Cache Quantization",
+      "pages": 16,
+      "topic_similarity": 0.0826,
+      "sha256_short": "73cabd42877c",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef",
+      "title": "UGPU: Dynamically Constructing Unbalanced GPUs for Enhanced Resource Efficiency",
+      "pages": 14,
+      "topic_similarity": 0.0993,
+      "sha256_short": "c604a4f83bf9",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/all_isca_2025_pdfs/ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    }
+  ],
   "calibration": {
-    "p_accept": 0.39523022443655953,
-    "ci_low": 0.2118339285385435,
-    "ci_high": 0.6215779546354475,
+    "p_accept": 0.1769682686377665,
+    "ci_low": 0.07833478345439383,
+    "ci_high": 0.38792726917016357,
+    "p_oracle": 0.1769682686377665,
+    "oracle_ci_low": 0.07833478345439383,
+    "oracle_ci_high": 0.38792726917016357,
+    "p_single_shot": 0.19814329863430538,
+    "single_shot_ci_low": 0.1144289124394424,
+    "single_shot_ci_high": 0.35110799154869965,
     "ci_level": 0.9,
-    "venue_accept_rate": 0.21,
+    "venue_accept_rate": 0.189,
+    "venue_noise_gamma": 1.1248781610436671,
+    "recency_logit_offset": -0.45,
+    "p_listwise": 0.16951298709871976,
+    "p_pairwise": 0.19144722826774252,
+    "p_listwise_single_shot": 0.19231663631511323,
+    "p_pairwise_single_shot": 0.20931446806187853,
+    "alpha_pw": 0.35,
     "positioning": {
-      "tier_key": "accept",
-      "tier_index": 3,
-      "label": "Accept",
-      "short_label": "Accept",
-      "label_zh": "\u5efa\u8bae\u5f55\u7528",
-      "color": "#0d9488",
-      "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
-      "llr_vs_prior": 0.8995,
-      "single_shot_llr_vs_prior": 0.7575,
-      "lift_vs_prior": 1.882,
-      "odds_ratio_vs_prior": 2.458,
+      "tier_key": "borderline_reject",
+      "tier_index": 1,
+      "label": "Borderline Reject",
+      "short_label": "Borderline Rej.",
+      "label_zh": "\u8fb9\u7f18\u62d2\u7a3f",
+      "color": "#d97706",
+      "summary": "Below the typical accepted-peer bar; targeted experiments or stronger technical justification are needed to cross the cutoff.",
+      "llr_vs_prior": -0.0805,
+      "single_shot_llr_vs_prior": 0.0586,
+      "lift_vs_prior": 0.936,
+      "odds_ratio_vs_prior": 0.923,
       "venue_cutoffs": {
         "reject": 0.0,
-        "borderline_reject": 0.09479726169349101,
-        "borderline_accept": 0.1763127287750727,
-        "accept": 0.3606461432885928,
-        "strong_accept": 0.6127393036316816
+        "borderline_reject": 0.09434921385195971,
+        "borderline_accept": 0.20759223065436744,
+        "accept": 0.4067879230199065,
+        "strong_accept": 0.6588381470935964
       },
       "single_shot_cutoffs": {
         "reject": 0.0,
-        "borderline_reject": 0.1329728389759352,
-        "borderline_accept": 0.2018252370671796,
-        "accept": 0.3373948368748604,
-        "strong_accept": 0.5187598359697831
+        "borderline_reject": 0.12937220003155767,
+        "borderline_accept": 0.2215733572816841,
+        "accept": 0.36435280564772965,
+        "strong_accept": 0.548219413105881
       },
       "veto_capped": false
-    },
-    "p_oracle": 0.39523022443655953,
-    "oracle_ci_low": 0.2118339285385435,
-    "oracle_ci_high": 0.6215779546354475,
-    "p_single_shot": 0.3618376516547381,
-    "single_shot_ci_low": 0.22928075187783525,
-    "single_shot_ci_high": 0.5254530549906044
+    }
   },
   "ranking": {
     "candidate_key": "CAND_1041084_RPU - A Reasoning Processing Unit",
-    "model": "codex-cli:gpt-6.2-sol",
+    "model": "codex-cli:gpt-6.3-astra",
     "k_refs": 10,
-    "n_permutations": 1,
+    "n_permutations": 3,
     "dim_percentiles": {
-      "novelty": 0.8,
-      "methodology": 0.6,
-      "experiments": 0.6,
-      "clarity": 0.9,
+      "novelty": 0.9,
+      "methodology": 0.30000000000000004,
+      "experiments": 0.16666666666666663,
+      "clarity": 0.5,
+      "veto_resistance": 0.30000000000000004,
       "overall": 0.6
     },
     "dim_mean_ranks": {
-      "novelty": 3.0,
-      "methodology": 5.0,
-      "experiments": 5.0,
-      "clarity": 2.0,
+      "novelty": 2.0,
+      "methodology": 8.0,
+      "experiments": 9.333333333333334,
+      "clarity": 6.0,
+      "veto_resistance": 8.0,
       "overall": 5.0
     },
-    "pl_theta_candidate": 1.25438281411402,
-    "pl_margin": 1.379821095525422,
-    "rel_score_candidate": 6.8,
-    "rel_score_ref_mean": 5.949999999999999,
-    "rel_score_ref_std": 1.7877670740650504,
-    "rel_score_z": 0.47545343704493803,
-    "perm_std_overall": 0.0,
+    "pl_theta_candidate": -0.2705693650847368,
+    "pl_margin": -0.2976263015932104,
+    "rel_score_candidate": 6.166666666666667,
+    "rel_score_ref_mean": 5.2633333333333345,
+    "rel_score_ref_std": 1.7664465271650125,
+    "rel_score_z": 0.51138447693806,
+    "perm_std_overall": 0.09999999999999998,
     "per_perm_overall_pct": [
+      0.5,
+      0.7,
       0.6
     ],
     "candidate_rationales": [
-      "Capacity-tuned HBM addresses a credible decode provisioning problem, but the headline gains depend on unverified sustained bandwidth and simulation at undisclosed operating points."
+      "Exceptional architectural ambition places this near the cohort median because its extraordinary projected gains depend on unverified DRAM behavior, inconsistent compute provisioning, and speculative system-scale feasibility.",
+      "Upper-middle tier because substantial memory-system innovation offers exceptional potential, but unverified DRAM feasibility and contradictory compute accounting compromise the headline projections.",
+      "Ambitious memory and compute co-design offers substantial scientific upside, but speculative DRAM feasibility and unresolved compute accounting weaken the extraordinary projected gains."
     ],
+    "ref_ordered_keys": [
+      "ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae",
+      "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi",
+      "ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth",
+      "ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl",
+      "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac",
+      "ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg",
+      "ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency",
+      "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod",
+      "ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef",
+      "ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To"
+    ],
+    "ref_mean_ranks_overall": {
+      "ISCA-2025-062_Hybe_GPU_NPU_Hybrid_System_for_Efficient_LLM_Inference_with_Million_To": 11.0,
+      "ISCA-2025-037_EOD_Enabling_Low_Latency_GNN_Inference_via_Near_Memory_Concatenate_Agg": 7.667,
+      "ISCA-2025-010_AiF_Accelerating_On_Device_LLM_Inference_Using_In_Flash_Processing_Jae": 1.0,
+      "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi": 3.0,
+      "ISCA-2025-040_Evaluating_Ruche_Networks_Physically_Scalable_Cost_Effective_Bandwidth": 2.0,
+      "ISCA-2025-068_LIA_A_Single_GPU_LLM_Inference_Acceleration_with_Cooperative_AMX_Enabl": 4.667,
+      "ISCA-2025-017_CORD_Low_Latency_Bandwidth_Efficient_and_Scalable_Release_Consistency": 6.667,
+      "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod": 9.667,
+      "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac": 6.0,
+      "ISCA-2025-126_UGPU_Dynamically_Constructing_Unbalanced_GPUs_for_Enhanced_Resource_Ef": 9.333
+    },
+    "champion_delta": 0.0,
+    "veto_delta": 0.032999999999999974,
     "total_prompt_tokens": 0,
     "total_completion_tokens": 0,
-    "total_latency_s": 26.709
+    "total_latency_s": 210.131
   },
   "dossier": {
-    "research_area": "LLM decode accelerator architecture",
-    "core_contribution_and_novelty_verdict": "RPU\u2019s most distinctive proposal is HBM-CO, which reduces ranks, banks, and subarrays while aiming to preserve HBM shoreline bandwidth. The combination of capacity-tuned memory and a decode-specific chiplet fabric is moderately novel, while chiplet integration, prefill/decode disaggregation, and decoupled memory, compute, and communication pipelines are established techniques.",
-    "methodology_and_soundness_audit": "The evaluation framework combines RTL-modeled compute kernels, analytical memory energy estimates, and event-driven execution of compiled LLM workloads, but the excerpt provides no simulator calibration or error bounds. Preserving interface bandwidth after removing banks and subarrays does not establish sustained bandwidth under DRAM timing and bank-level parallelism constraints, and the excerpt supplies no timing or physical-design evidence for manufacturability. Capacity divided by bandwidth is a lower bound on token latency only under the assumed full-footprint read, and full occupancy by weights and KV cache does not by itself establish how many bytes each token actually reads.",
-    "empirical_strength_and_baseline_audit": "The measured evidence is an NVML profile of FP8 Llama-70B on four H100s using vLLM and NVIDIA Dynamo at batch 32 with 16k prefill and 2k decode tokens, plus isolated BF16 dense-linear kernels compiled with PyTorch 2.2. The headline 45.3\u00d7 latency reduction and 18.6\u00d7 throughput gain on Llama3-405B are simulated at equal TDP against H100, and the excerpt omits the headline batch size, sequence lengths, precision, hardware counts, and throughput aggregation method. There is no reasoning dataset or request trace, no matched result against H200, B200, or MI300X, and no ablation of HBM-CO, chiplet scaling, or pipeline decoupling, leaving the headline gains and their attribution under-validated.",
-    "writing_and_presentation_audit": "The paper clearly connects the H100 measurements to its design motivation and distinguishes measured profiling from the simulated headline in the abstract. Claims of bandwidth saturation, manufacturability, and similar system cost are stated more definitively than the implementation and evaluation details in the excerpt support.",
+    "research_area": "Memory-Centric LLM Inference Accelerators",
+    "novelty_and_delta_audit": "The conceptual and architectural delta is substantial. HBM-CO makes memory capacity a deployment-dependent design variable, combining reduced DRAM structures with a compute fabric explicitly provisioned around bandwidth per unit power. Tensor parallelism, chiplet integration, asynchronous DMA, striped matrix multiplication, and decoupled execution are individually established techniques, so presenting each as an independent architectural innovation overstates the novelty. The strongest contribution is the cross-layer co-design of memory geometry, compute provisioning, and distributed execution, whose potential impact depends heavily on whether the proposed memory devices are physically realizable at the modeled efficiency.",
+    "methodology_and_soundness_audit": "The work has considerable architectural depth, including a compiler, explicit synchronization mechanisms, synthesized microkernels, and an event-driven simulator, but it extrapolates N16 results to N2 and substitutes analytical models for critical memory and interconnect components. The central assumption that reducing banks per group from four to one preserves sustained bandwidth relies on subarray parallelism without demonstrating realistic DRAM command scheduling, activation constraints, refresh interference, or timing closure. Figure 6 specifies four 64-MAC TMACs per core, which yield only 512 GFLOP/s at 1 GHz under the standard two-operation MAC convention, leaving the stated 1 TFLOP/s per core and 32 OPs/byte provisioning unexplained without a separate compute clock or additional execution resources. Scaling to 428 CUs also requires 107 packages and 856 memory chiplets, yet the manuscript provides no convincing physical validation of board routing, power delivery, thermal feasibility, or sustained collective latency at that scale.",
+    "full_evaluation_and_visual_audit": "Figures 2\u20133 establish a credible measured motivation using four H100s running FP8 Llama3-70B at batch 32 with 16K prefill and 2K decode, reporting 634.2 W during prefill versus 239.9 W and 32.2% bandwidth utilization during decode, supplemented by isolated BF16 kernels. Figure 5 projects 1.45 versus 3.44 pJ/bit at 1.81\u00d7 cost per GB, while Figure 8 illustrates useful pipeline overlap on simulated Llama3-8B across 64 CUs, although its batch-1 and batch-32 panels use different sequence lengths and display one versus three layers. Figure 11 reports 45.3\u00d7 lower Llama3-405B latency against four H100s at approximately matched TDP with 308 CUs, while the more aggressive 1.0 ms/token and 214 TB/s result requires 428 CUs at 3,800 W; the batched comparison instead uses published eight-H200 results, and the abstract's 18.6\u00d7 throughput claim lacks a clearly traceable matched 405B comparison. Figure 12 projects 6.5\u00d7 lower energy than four H100s and 12.4\u00d7 lower cost than an RPU with fixed HBM3e, while Section IX reports 2.1\u00d7 and 2.2\u00d7 latency contributions from memory and provisioning and up to 1.6\u00d7 from pipeline smoothing without a sufficiently controlled, reproducible ablation matrix. The evaluation spans meaningful dense and MoE workloads, but absent quantified simulator-versus-RTL errors, matched contemporary accelerator comparisons, quantization-quality measurements, and full serving-path measurements leave the headline performance and economic claims substantially under-validated.",
+    "writing_and_presentation_audit": "The architecture diagrams and execution timelines communicate the design unusually well, but inconsistent numerical accounting and loosely defined comparison conditions undermine precision. Reproduction requires substantially more detail on clock domains, DRAM scheduling, simulator calibration, baseline configurations, and cost-model parameters.",
+    "fatal_flaw_severity": "major",
+    "fatal_flaw_reason": "The principal veto is that the extraordinary system-level gains depend on an unverified custom DRAM design sustaining its assumed bandwidth, energy, and cost simultaneously. Calibration against one conventional HBM3e energy point does not validate those properties after substantial structural changes.",
+    "champion_strength": "weak",
+    "champion_reason": "A senior PC member could advocate for the unusually ambitious memory-system co-design and its potentially important implications for interactive inference. The unresolved feasibility and quantitative consistency issues make a confident Accept recommendation difficult and preclude a Best Paper case.",
     "key_strengths": [
-      "The distributed H100 profile quantifies the prefill-to-decode power drop from 634.2 W to 239.9 W and reports just 32.2% average decode bandwidth utilization.",
-      "The isolated BF16 kernel study probes batch size and matrix dimensions, exposing a working-set effect in which peak bandwidth is reached only at roughly 1 GB or larger in the reported experiments.",
-      "HBM-CO targets a concrete provisioning problem in bandwidth-driven model sharding, where adding sockets can reduce the capacity needed per socket while increasing aggregate bandwidth demand."
+      "Figure 5 exposes a meaningful architectural tradeoff between capacity, energy, and cost, identifying a concrete 768 MB, 256 GB/s memory candidate at a projected 1.45 pJ/bit.",
+      "Figures 6\u20138 connect package organization, per-core dataflow, programmable synchronization, and actual simulated execution traces, including approximately 6 MB of prefetch buffering per CU at batch 32.",
+      "Figures 9\u201310 extend the memory design into workload-dependent system provisioning, covering batch sizes 1\u201332 and sequence lengths 8K\u2013128K and explicitly exposing a 50.7\u00d7 latency penalty at the largest combination.",
+      "The strong-scaling study identifies activation broadcasting as an eventual bottleneck and distinguishes model-dependent performance optima, including 204 CUs for Llama3-70B and 428 CUs for Llama3-405B."
     ],
     "key_weaknesses_and_gaps": [
-      "The headline simulated gains lack reported operating points and simulator calibration, so the equal-TDP comparison cannot be audited from the excerpt.",
-      "HBM-CO\u2019s retained sustained bandwidth, up to 2.4\u00d7 energy-efficiency claim, and manufacturability lack timing-level or physical validation in the supplied text.",
-      "H100 is the sole quantified system baseline for the headline comparison, and similar system cost is asserted without an auditable bill of materials or packaging cost breakdown.",
-      "No component ablations isolate how much of the gain comes from HBM-CO, added memory interfaces, or pipeline decoupling.",
-      "The measured end-to-end profile covers one 70B configuration at batch 32, leaving the central batch-one claim and generalization to long-output reasoning workloads without direct measurement."
+      "HBM-CO feasibility is the dominant unresolved issue. No detailed DRAM timing evaluation, physical implementation, or independent validation establishes sustained bandwidth after removing bank-level parallelism or confirms the projected energy and manufacturing costs.",
+      "Figure 6 leaves a potential factor-of-two compute-throughput discrepancy unresolved. Four 8\u00d78 MAC arrays produce 512 operations per cycle per core, requiring approximately 2 GHz to support the claimed 1 TFLOP/s, while the disclosed bus timing is 1 GHz.",
+      "The simulator's claimed agreement with RTL lacks numerical error distributions or representative validation tables. Extrapolation to hundreds of CUs relies on optimistic communication and packaging assumptions without adequate sensitivity analysis.",
+      "The headline comparisons mix measured GPU workloads, published H200 results, projected RPU configurations, and different cost reference systems. The manuscript does not substantiate the 18.6\u00d7 405B throughput claim with a clearly matched experiment or establish competitive superiority against the specialized accelerators discussed in related work.",
+      "Several accounting and evaluation inconsistencies weaken confidence. Section III's 48 GB versus 768 MB capacity comparison implies approximately 64\u00d7 rather than 192\u00d7, Figure 13's caption specifies 8K prefill and 2K decode while the discussion invokes 4K sequences, and numerical accuracy under MXFP4 weights and FP8 KV caches remains unmeasured."
+    ]
+  },
+  "oral_comparison": {
+    "status": "below_threshold"
+  },
+  "pairwise": {
+    "candidate_key": "CAND_1041084_RPU - A Reasoning Processing Unit",
+    "model": "codex-cli:gpt-6.3-astra",
+    "n_anchors": 3,
+    "pw_win_rate": 0.6666666666666666,
+    "pw_margin_mean": 0.5,
+    "anchor_keys": [
+      "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi",
+      "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac",
+      "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod"
     ],
-    "overall_technical_severity": "The validation gaps are major because the excerpt leaves both the headline speedups and the sustained bandwidth of the proposed memory design unverified."
+    "anchor_details": [
+      {
+        "ref_key": "ISCA-2025-053_H2_LLM_Hardware_Dataflow_Co_Exploration_for_Heterogeneous_Hybrid_Bondi",
+        "bidirectional": true,
+        "cand_won": false,
+        "outcome": "LOSS",
+        "position_consistent": true,
+        "cand_margin": -1.5,
+        "margin_cand_first": -1.0,
+        "margin_ref_first": -2.0,
+        "advocate_cand": "Paper_A makes memory capacity a deployment-specific architectural parameter, exposing how conventional HBM forces latency-sensitive inference systems to purchase excessive capacity when scaling bandwidth. Its combination of redesigned DRAM, chiplet-level power provisioning, and decoupled execution offers a potentially transformative approach to decode acceleration, supported by substantial simulation and component-level ablations.",
+        "skeptic_cand": "The central memory-cost argument contains inconsistent arithmetic because reducing 48 GB to 768 MB represents approximately 64\u00d7 less capacity, not 192\u00d7, while a 35\u00d7 cheaper module with one-fifth the bandwidth implies approximately 7\u00d7 better bandwidth per dollar, not 5\u00d7. More consequentially, the excerpt does not establish that the reduced-bank memory can sustain its assumed bandwidth under realistic DRAM timing constraints or sufficiently reconcile the simulated 45.3\u00d7 equal-TDP latency advantage with matched GPU execution conditions.",
+        "verdict_reason": "Paper_A offers the more ambitious architectural breakthrough, but its inconsistent memory economics and insufficiently substantiated bandwidth assumptions weaken the foundation of its extraordinary system-level claims. Paper_B wins narrowly because its controlled comparisons establish a credible, independently useful contribution even after discounting the headline hardware advantage."
+      },
+      {
+        "ref_key": "ISCA-2025-088_Oaken_Fast_and_Efficient_LLM_Serving_with_Online_Offline_Hybrid_KV_Cac",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 1.0,
+        "margin_cand_first": 1.0,
+        "margin_ref_first": 1.0,
+        "advocate_cand": "Paper_A identifies memory capacity per unit bandwidth as an architectural design variable and exploits it through coordinated DRAM, chiplet, and execution-pipeline redesign. Its strongest contribution is demonstrating how deployment-specific memory provisioning and decoupled execution could jointly unlock substantially higher effective bandwidth under fixed power budgets, supported by component-level ablations and end-to-end simulation.",
+        "skeptic_cand": "The memory economics contain a concrete inconsistency because reducing 48 GB to 768 MB represents approximately 64\u00d7 less capacity, contradicting the claimed 192\u00d7 reduction, while the advertised bandwidth-per-dollar improvement also fails to follow directly from the stated specifications. More consequentially, the headline speedup depends on sustaining near-peak bandwidth with aggressively reduced DRAM structures and extensive distributed communication, assumptions whose physical feasibility remains insufficiently established by the supplied modeling evidence.",
+        "verdict_reason": "Paper_A narrowly wins because its coordinated redesign of memory capacity, bandwidth provisioning, and distributed execution offers a more consequential architectural contribution, with ablations supporting benefits beyond the disputed cost arithmetic. Paper_B provides stronger implementation evidence, but its narrower novelty and workload-dependent gains give it a lower research ceiling."
+      },
+      {
+        "ref_key": "ISCA-2025-002_AMALI_An_Analytical_Model_for_Accurately_Modeling_LLM_Inference_on_Mod",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Paper A identifies memory capacity per unit bandwidth as a fundamental design variable for latency-sensitive inference and develops a genuinely ambitious architecture spanning DRAM organization, chiplet provisioning, and execution pipelines. Its strongest contribution is demonstrating how reducing memory capacity can simultaneously improve energy efficiency and bandwidth affordability, with architectural ablations explaining how those improvements translate into simulated system-level gains.",
+        "skeptic_cand": "The candidate memory's stated 48 GB to 768 MB capacity reduction is approximately 64\u00d7 rather than 192\u00d7, and its stated bandwidth and module-cost ratios imply approximately 7\u00d7 bandwidth per dollar rather than 5\u00d7, undermining confidence in the economic analysis. More importantly, the headline speedups depend on sustaining near-peak bandwidth with reduced bank parallelism and favorable modeled energy costs, while the varying GPU configurations make the equal-power performance comparison difficult to independently reconcile.",
+        "verdict_reason": "Paper A offers a substantially more original architectural contribution with a coherent connection between memory organization, power allocation, and distributed execution. Its numerical inconsistencies and physical feasibility uncertainties warrant substantial scrutiny, but the supplied evidence does not establish that its central architectural insight is broken, whereas Paper B's experimentally grounded improvements remain narrower and partly dependent on questionable stall attribution."
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "total_latency_s": 157.603
   }
 }

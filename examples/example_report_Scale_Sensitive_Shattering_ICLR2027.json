@@ -1,128 +1,415 @@
 {
-  "candidate": "2605.13684v2.pdf",
+  "candidate": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/2605.13684v2.pdf",
+  "candidate_title": "Scale-Sensitive Shattering: Learnability and Evaluability at Optimal Scale",
   "venue": "ICLR",
   "year": 2027,
+  "ref_year": 2026,
   "pipeline": "v2.5",
+  "venue_noise_info": {
+    "noise_ratio_v": 4.21,
+    "n_reviewers": 3.09
+  },
+  "protocol_audit": {
+    "compliant": true,
+    "status_label": "STANDARD PROTOCOL VERIFIED",
+    "override_reason": null,
+    "deviations": [],
+    "k_refs": 10,
+    "permutations": 3,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "local:pool_iclr2026_s1",
+    "ref_year": 2026,
+    "vision": true,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "mean_topic_similarity": 0.063,
+    "min_topic_similarity": 0.0429,
+    "references": [
+      {
+        "paper_id": "ICLR_2026_W4414789983",
+        "title": "RL GROKKING RECIPE: HOW DOES RL UNLOCK AND TRANSFER NEW ALGORITHMS IN LLMS?",
+        "pages": 31,
+        "topic_similarity": 0.0878,
+        "sha256_short": "c2e0a70566fb",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4414789983.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ICLR_2026_W7236552733",
+        "title": "Value Matching: Scalable and Gradient-Free Reward-Guided Flow Adaptation",
+        "pages": 33,
+        "topic_similarity": 0.0748,
+        "sha256_short": "8b28b06a11b3",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7236552733.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/ea730d4c2876ea9c8b3c01af33d46300-Paper-Conference.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_2uNlM353RI",
+        "title": "Large Scale Diffusion Distillation via Score-Regularized Continuous-Time Consistency",
+        "pages": 22,
+        "topic_similarity": 0.0592,
+        "sha256_short": "57d310491051",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_2uNlM353RI.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2510.08431.pdf"
+      },
+      {
+        "paper_id": "ICLR_2026_W7236517289",
+        "title": "Minimax-Optimal Aggregation for Density Ratio Estimation",
+        "pages": 39,
+        "topic_similarity": 0.0737,
+        "sha256_short": "61564b399055",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7236517289.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/922238a742a206fbd09898338da248a5-Paper-Conference.pdf"
+      },
+      {
+        "paper_id": "ICLR_2026_2510.03313v2",
+        "title": "Scaling Laws Revisited: Modeling the Role of Data Quality in Language Model Pretraining",
+        "pages": 21,
+        "topic_similarity": 0.051,
+        "sha256_short": "644724abe74d",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_2510.03313v2.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ICLR_2026_W4417117990",
+        "title": "CAUKER: CLASSIFICATION TIME SERIES FOUNDATION MODELS CAN BE PRETRAINED ON SYNTHETIC DATA",
+        "pages": 29,
+        "topic_similarity": 0.063,
+        "sha256_short": "eda67f8b5216",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4417117990.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ICLR_2026_W4416076766",
+        "title": "MESANET: SEQUENCE MODELING BY LOCALLY OPTIMAL TEST-TIME TRAINING",
+        "pages": 51,
+        "topic_similarity": 0.0513,
+        "sha256_short": "0d19c13d6b10",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4416076766.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ICLR_2026_W7114781741",
+        "title": "Revisiting the Scaling Properties of Downstream Metrics in Large Language Model Training",
+        "pages": 41,
+        "topic_similarity": 0.0429,
+        "sha256_short": "03177b25708f",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7114781741.pdf",
+        "provenance": "local_pdf",
+        "source_url": null
+      },
+      {
+        "paper_id": "ICLR2026_pc3ZW7lmaV",
+        "title": "How hard is learning to cut? Trade-offs and sample complexity",
+        "pages": 14,
+        "topic_similarity": 0.0579,
+        "sha256_short": "2cae035aa539",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_pc3ZW7lmaV.pdf",
+        "provenance": "arxiv_preprint",
+        "source_url": "https://arxiv.org/pdf/2506.00252.pdf"
+      },
+      {
+        "paper_id": "ICLR2026_ZBbKLvH0w4",
+        "title": "In-Context Compositional Q-Learning for Offline Reinforcement Learning",
+        "pages": 30,
+        "topic_similarity": 0.068,
+        "sha256_short": "ada30835428a",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_ZBbKLvH0w4.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": "https://arxiv.org/pdf/2509.24067.pdf"
+      }
+    ],
+    "provenance_counts": {
+      "local_pdf": 5,
+      "official_proceedings": 2,
+      "arxiv_venue_verified": 2,
+      "arxiv_preprint": 1
+    }
+  },
+  "reference_pool": [
+    {
+      "paper_id": "ICLR_2026_W4414789983",
+      "title": "RL GROKKING RECIPE: HOW DOES RL UNLOCK AND TRANSFER NEW ALGORITHMS IN LLMS?",
+      "pages": 31,
+      "topic_similarity": 0.0878,
+      "sha256_short": "c2e0a70566fb",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4414789983.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ICLR_2026_W7236552733",
+      "title": "Value Matching: Scalable and Gradient-Free Reward-Guided Flow Adaptation",
+      "pages": 33,
+      "topic_similarity": 0.0748,
+      "sha256_short": "8b28b06a11b3",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7236552733.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/ea730d4c2876ea9c8b3c01af33d46300-Paper-Conference.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_2uNlM353RI",
+      "title": "Large Scale Diffusion Distillation via Score-Regularized Continuous-Time Consistency",
+      "pages": 22,
+      "topic_similarity": 0.0592,
+      "sha256_short": "57d310491051",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_2uNlM353RI.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2510.08431.pdf"
+    },
+    {
+      "paper_id": "ICLR_2026_W7236517289",
+      "title": "Minimax-Optimal Aggregation for Density Ratio Estimation",
+      "pages": 39,
+      "topic_similarity": 0.0737,
+      "sha256_short": "61564b399055",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7236517289.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/922238a742a206fbd09898338da248a5-Paper-Conference.pdf"
+    },
+    {
+      "paper_id": "ICLR_2026_2510.03313v2",
+      "title": "Scaling Laws Revisited: Modeling the Role of Data Quality in Language Model Pretraining",
+      "pages": 21,
+      "topic_similarity": 0.051,
+      "sha256_short": "644724abe74d",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_2510.03313v2.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ICLR_2026_W4417117990",
+      "title": "CAUKER: CLASSIFICATION TIME SERIES FOUNDATION MODELS CAN BE PRETRAINED ON SYNTHETIC DATA",
+      "pages": 29,
+      "topic_similarity": 0.063,
+      "sha256_short": "eda67f8b5216",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4417117990.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ICLR_2026_W4416076766",
+      "title": "MESANET: SEQUENCE MODELING BY LOCALLY OPTIMAL TEST-TIME TRAINING",
+      "pages": 51,
+      "topic_similarity": 0.0513,
+      "sha256_short": "0d19c13d6b10",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W4416076766.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ICLR_2026_W7114781741",
+      "title": "Revisiting the Scaling Properties of Downstream Metrics in Large Language Model Training",
+      "pages": 41,
+      "topic_similarity": 0.0429,
+      "sha256_short": "03177b25708f",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR_2026_W7114781741.pdf",
+      "provenance": "local_pdf",
+      "source_url": null
+    },
+    {
+      "paper_id": "ICLR2026_pc3ZW7lmaV",
+      "title": "How hard is learning to cut? Trade-offs and sample complexity",
+      "pages": 14,
+      "topic_similarity": 0.0579,
+      "sha256_short": "2cae035aa539",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_pc3ZW7lmaV.pdf",
+      "provenance": "arxiv_preprint",
+      "source_url": "https://arxiv.org/pdf/2506.00252.pdf"
+    },
+    {
+      "paper_id": "ICLR2026_ZBbKLvH0w4",
+      "title": "In-Context Compositional Q-Learning for Offline Reinforcement Learning",
+      "pages": 30,
+      "topic_similarity": 0.068,
+      "sha256_short": "ada30835428a",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2026_s1/ICLR2026_ZBbKLvH0w4.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": "https://arxiv.org/pdf/2509.24067.pdf"
+    }
+  ],
   "calibration": {
-    "p_accept": 0.5273157679361699,
-    "ci_low": 0.4249406932600413,
-    "ci_high": 0.589918664400358,
+    "p_accept": 0.11773839549179033,
+    "ci_low": 0.06349095039048779,
+    "ci_high": 0.2280796068419189,
+    "p_oracle": 0.11773839549179033,
+    "oracle_ci_low": 0.06349095039048779,
+    "oracle_ci_high": 0.2280796068419189,
+    "p_single_shot": 0.2057557761863851,
+    "single_shot_ci_low": 0.1611521419480058,
+    "single_shot_ci_high": 0.2734438253849521,
     "ci_level": 0.9,
     "venue_accept_rate": 0.28,
     "venue_noise_gamma": 0.8379577314086872,
-    "recency_logit_offset": -0.25,
-    "p_listwise": 0.6454106814124153,
-    "p_pairwise": 0.3100681227204127,
+    "recency_logit_offset": -0.45,
+    "p_listwise": 0.29718880790718044,
+    "p_pairwise": 0.010987186921067565,
+    "p_listwise_single_shot": 0.30961233811731736,
+    "p_pairwise_single_shot": 0.08550140158665588,
     "alpha_pw": 0.35,
     "positioning": {
-      "tier_key": "accept",
-      "tier_index": 3,
-      "label": "Accept",
-      "short_label": "Accept",
-      "label_zh": "\u5efa\u8bae\u5f55\u7528",
-      "color": "#0d9488",
-      "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
-      "llr_vs_prior": 1.0538,
-      "lift_vs_prior": 1.883,
-      "odds_ratio_vs_prior": 2.869,
+      "tier_key": "borderline_reject",
+      "tier_index": 1,
+      "label": "Borderline Reject",
+      "short_label": "Borderline Rej.",
+      "label_zh": "\u8fb9\u7f18\u62d2\u7a3f",
+      "color": "#d97706",
+      "summary": "Below the typical accepted-peer bar; targeted experiments or stronger technical justification are needed to cross the cutoff.",
+      "llr_vs_prior": -1.0696,
+      "single_shot_llr_vs_prior": -0.4062,
+      "lift_vs_prior": 0.42,
+      "odds_ratio_vs_prior": 0.343,
       "venue_cutoffs": {
         "reject": 0.0,
-        "borderline_reject": 0.18325300850559498,
-        "borderline_accept": 0.27003172763292266,
-        "accept": 0.42691194391140747,
-        "strong_accept": 0.6119552263150352
+        "borderline_reject": 0.10806629876678597,
+        "borderline_accept": 0.322005590287978,
+        "accept": 0.6603166883760299,
+        "strong_accept": 0.9120122039674554
+      },
+      "single_shot_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.19869644155609714,
+        "borderline_accept": 0.32202928420036214,
+        "accept": 0.4888864285372427,
+        "strong_accept": 0.669414558910457
       },
       "veto_capped": false
     }
   },
   "ranking": {
     "candidate_key": "CAND_2605.13684v2",
-    "model": "codex-cli:gpt-6.2-sol",
-    "k_refs": 5,
+    "model": "codex-cli:gpt-6.3-astra",
+    "k_refs": 10,
     "n_permutations": 3,
     "dim_percentiles": {
       "novelty": 1.0,
-      "methodology": 1.0,
-      "experiments": 0.19999999999999996,
-      "clarity": 0.0,
-      "veto_resistance": 1.0,
-      "overall": 1.0
+      "methodology": 0.9,
+      "experiments": 0.0,
+      "clarity": 0.9333333333333333,
+      "veto_resistance": 0.8333333333333334,
+      "overall": 0.9
     },
     "dim_mean_ranks": {
       "novelty": 1.0,
-      "methodology": 1.0,
-      "experiments": 5.0,
-      "clarity": 6.0,
-      "veto_resistance": 1.0,
-      "overall": 1.0
+      "methodology": 2.0,
+      "experiments": 11.0,
+      "clarity": 1.6666666666666667,
+      "veto_resistance": 2.6666666666666665,
+      "overall": 2.0
     },
-    "pl_theta_candidate": 2.915153190379372,
-    "pl_margin": 3.4981838284552462,
-    "rel_score_candidate": 6.833333333333333,
-    "rel_score_ref_mean": 4.066666666666666,
-    "rel_score_ref_std": 1.111412657494099,
-    "rel_score_z": 2.489324417903128,
+    "pl_theta_candidate": 0.23299422899429745,
+    "pl_margin": 0.25629365189372716,
+    "rel_score_candidate": 7.766666666666667,
+    "rel_score_ref_mean": 5.116666666666666,
+    "rel_score_ref_std": 2.0008762448303585,
+    "rel_score_z": 1.3244197420239137,
     "perm_std_overall": 0.0,
     "per_perm_overall_pct": [
-      1.0,
-      1.0,
-      1.0
+      0.9,
+      0.9,
+      0.9
     ],
     "candidate_rationales": [
-      "The checkable covering construction closes a longstanding factor-of-two gap and gives the paper the strongest contribution in the cohort, though the sharp learning rate and factor-3 IPM transfer remain unverified.",
-      "The checkable covering construction closes a longstanding factor-of-two gap and earns first place, though the supplied record leaves the sharp learning rate and factor-three IPM lower bound unverified.",
-      "The checkable covering construction closes a factor-of-two gap and leads the cohort, although the sharp learning rate and factor-3 IPM result remain unverified in the supplied record."
+      "The direct covering construction delivers potentially field-changing theoretical progress, although unresolved compression and reduction arguments prevent full confidence in the broader breakthroughs.",
+      "The convincing optimal-scale covering construction offers the cohort's strongest theoretical innovation, but unresolved compression and IPM proof obligations prevent a standout recommendation.",
+      "The convincing optimal-scale covering construction delivers the cohort's strongest conceptual advance, but unresolved compression and IPM proof obligations prevent a higher ranking."
     ],
     "ref_ordered_keys": [
-      "ICLR_2026_W7109200353",
-      "ICLR_2026_W4415881538",
-      "ICLR_2026_W7151245350",
-      "ICLR_2026_W7153254180",
-      "ICLR_2026_W7134065806"
+      "ICLR_2026_W4416076766",
+      "ICLR2026_2uNlM353RI",
+      "ICLR_2026_W7236552733",
+      "ICLR_2026_W4417117990",
+      "ICLR_2026_W7114781741",
+      "ICLR_2026_W4414789983",
+      "ICLR2026_ZBbKLvH0w4",
+      "ICLR_2026_2510.03313v2",
+      "ICLR_2026_W7236517289",
+      "ICLR2026_pc3ZW7lmaV"
     ],
-    "champion_delta": 0.2,
-    "veto_delta": 0.264,
+    "ref_mean_ranks_overall": {
+      "ICLR_2026_W4414789983": 6.667,
+      "ICLR_2026_W7236552733": 4.667,
+      "ICLR2026_2uNlM353RI": 3.0,
+      "ICLR_2026_W7236517289": 9.333,
+      "ICLR_2026_2510.03313v2": 9.667,
+      "ICLR_2026_W4417117990": 5.0,
+      "ICLR_2026_W4416076766": 1.0,
+      "ICLR_2026_W7114781741": 5.667,
+      "ICLR2026_pc3ZW7lmaV": 11.0,
+      "ICLR2026_ZBbKLvH0w4": 8.0
+    },
+    "champion_delta": 0.275,
+    "veto_delta": 0.065,
     "total_prompt_tokens": 0,
     "total_completion_tokens": 0,
-    "total_latency_s": 655.736
+    "total_latency_s": 205.473
   },
   "dossier": {
-    "research_area": "Scale-sensitive statistical learning theory",
-    "novelty_and_delta_audit": "The conceptual delta is substantial. The direct covering argument uses partial-concept disambiguation [AHHM22] and geometric refinement to push the covering radius from the Bartlett\u2013Long scale of \u03b3 + \u03b5 to \u03b3/2 + \u03b5, closing the factor-of-two gap for uniform convergence. Long [Lon01] already established qualitative \u03b3/2-learnability, so the learning contribution is the claimed improvement in excess-error sample complexity. The entropy lower bound transfers an existing disambiguation construction, while the near-isometric total-variation embedding is the substantive new step in extending the binary IPM dichotomy of [AMMS26] to real-valued tests.",
-    "methodology_and_soundness_audit": "Lemma 1 gives a checkable construction: each disambiguation supplies coordinatewise interval midpoints, and localized refinement drives the radius geometrically toward \u03b3/2. The learning overview's unrestricted ERM step is insufficient: for the class of all {0, \u03b3}-valued functions, an ERM that predicts \u03b3 only on observed points incurs loss at least 3\u03b3/4 on a uniform domain of 4n points with constant label \u03b3, despite zero optimal risk. The logarithmic entropy argument also needs a reconstruction rule that works on quantized labels, since the specified consistency rule applies only to realizable tuples. The IPM embedding has a coherent mass-transport argument, but the supplied overview leaves the simultaneous batch bound and the transfer of a fixed additive-error lower bound unverified.",
-    "full_evaluation_and_visual_audit": "The three attached montages contain theorem boxes and proof displays, with no empirical figures, tables, workloads, measured baselines, or ablations. Theorem 1 in Image #1 states the equivalence of \u03b3/2-learnability, \u03b3-uniform convergence, and finite fat-shattering dimension at every \u03b3\u2032 > \u03b3, and Lemma 2 in Image #3 supplies the claimed O(d log(2R/\u03b5) log\u00b2 n) entropy bound at radius \u03b3/2 + \u03b5. Theorem 2 in Image #1 gives \u0398(n) below \u03b3\u22c6/2, O(log\u00b2 n) on (\u03b3\u22c6/2, 2\u03b3\u22c6], and O(log n) above 2\u03b3\u22c6 up to R, with an existential \u03a9(log^(2\u2212o(1)) n) lower bound for radii in (\u03b3\u22c6/2, \u03b3\u22c6). Theorem 3 in Image #2 gives optimal factor c = 3 in the non-estimable case, and Image #3 sketches the transfer of the cited \u221an total-variation lower bound using n disjoint batches. The visible covering construction makes the optimal-scale upper-bound mechanism convincing, but the supplied proof record does not establish the headline claims end to end.",
-    "writing_and_presentation_audit": "The typeset displays recover margin factors and theorem statements that are scrambled in the text extraction. The supplied manuscript ends mid-proof of Lemma 3, before the referenced full proofs in Sections 4.2\u20134.4 and 5.2 can be audited.",
+    "research_area": "Statistical learning theory",
+    "novelty_and_delta_audit": "The conceptual delta is substantial. The recursive construction of improper empirical \u2113\u221e covers through partial-concept disambiguation targets a genuine factor-of-two gap in the classical relationship between fat-shattering and uniform convergence. The near-isometric embedding of total variation into real-valued IPMs is a particularly compelling application of this sharper scale, while the closure results are largely routine consequences of existing machinery. The qualitative learnability characterization itself is already attributed to Long, so the principal learning contribution is the claimed improvement from \u03b5\u207b\u00b3 to \u03b5\u207b\u00b2 dependence up to logarithmic factors.",
+    "methodology_and_soundness_audit": "The central covering argument is technically convincing: partial binary disambiguation contracts a box of radius r/2 to radius (r+\u03b3)/4, and iteration approaches \u03b3/2 with quasipolynomial covering cardinality. However, the compression overview assumes that discretizing real-valued labels preserves reconstruction accuracy without establishing stability of the reconstruction rule, which is essential for obtaining polynomial covering numbers. The IPM reduction also requires a direct two-sample concentration argument, since applying the stated one-sample uniform convergence guarantee separately gives the fatal factor of two, and its lower-bound sketch omits cancellation of heterogeneous shattering thresholds. These issues appear potentially repairable, but the supplied material ends during Section 4.2 and does not contain the promised detailed proofs resolving them.",
+    "full_evaluation_and_visual_audit": "This is a theoretical submission, so empirical workloads, hardware measurements, experimental baselines and ablations are inapplicable. The first montage explicitly displays Theorem 2's three entropy regimes, \u0398(n) below \u03b3\u22c6/2, O(log\u00b2 n) between \u03b3\u22c6/2 and 2\u03b3\u22c6, and O(log n) above 2\u03b3\u22c6, with an existential \u03a9(log^{2\u2212o(1)} n) lower bound below \u03b3\u22c6. The third montage provides concrete supporting mathematics, including the n^{7d log n} disambiguation bound and the recursive covering construction, which materially strengthen the case for optimal-scale uniform convergence relative to Bartlett and Long. The second montage states the optimal evaluation factor of 3, while the third invokes a \u221an total-variation sample lower bound and batches of approximately d/\u03b5\u00b2 samples up to logarithmic factors. The available pages support the central covering innovation convincingly, but the absence of the completed learning proof and Sections 4.3, 4.4 and 5.2 prevents full verification of the remaining headline claims.",
+    "writing_and_presentation_audit": "The proof overviews communicate the significance of the scale constants unusually well, and the boxed theorem statements in the images clarify equations fragmented in the extracted text. Precision deteriorates where the manuscript conflates ordinary ERM with optimal-scale learning and leaves crucial reconstruction and reduction details to unavailable later sections.",
     "fatal_flaw_severity": "major",
-    "fatal_flaw_reason": "The supplied record stops before the full proofs of the headline theorems. The \u03b3/2 learning algorithm and the factor-3 lower-bound transfer therefore lack the proof detail needed for an accept decision.",
-    "champion_strength": "weak",
-    "champion_reason": "The optimal-scale covering argument is a substantive reason to keep the paper in contention. The supplied evidence does not justify actively championing it for acceptance while the sharp learner and the IPM lower-bound transfer remain unresolved in the proof record.",
+    "fatal_flaw_reason": "The largest potential veto is the unverifiable compression-to-cover step underlying the claimed O(log n) entropy breakthrough. Arbitrary real-valued reconstruction rules need not tolerate label quantization, and the supplied manuscript omits the detailed proof that could resolve this gap.",
+    "champion_strength": "solid",
+    "champion_reason": "A senior theorist could actively champion the direct covering construction and its resolution of the optimal uniform-convergence scale. The broader results could justify substantially stronger advocacy if their missing proofs establish the advertised guarantees, but the available evidence does not support a Best Paper recommendation.",
     "key_strengths": [
-      "Lemma 1 in Image #3 explicitly converts at most n^(7d log n) disambiguations into a cover of radius (r + \u03b3)/4, giving a concrete way around the packing-to-covering scale loss.",
-      "Theorem 2 pairs the O(log\u00b2 n) entropy upper bound with an existential \u03a9(log^(2\u2212o(1)) n) lower bound for \u03b3\u22c6/2 < \u03b3 < \u03b3\u22c6, ruling out a general logarithmic bound in that interval.",
-      "The IPM proof overview in Image #3 sandwiches mixture distances between \u03b3\u2212\u00b7TV and (\u03b3+ + \u03b5)\u00b7TV, showing exactly why removing the factor-of-two loss matters for the claimed optimal factor 3."
+      "The direct cover construction avoids the classical packing-to-cover scale loss and yields H(F, \u03b3/2+\u03b5, n) = O(d log(1/\u03b5) log\u00b2 n) for fixed range.",
+      "The partial-concept disambiguation lower-bound construction gives a concrete mechanism for nearly quadratic logarithmic entropy growth below \u03b3\u22c6.",
+      "The proposed total-variation embedding explains why improving the uniform-convergence scale by a factor of two can enable a qualitatively stronger IPM evaluability characterization.",
+      "The manuscript explicitly identifies unresolved entropy behavior for \u03b3\u22c6 < \u03b3 \u2264 2\u03b3\u22c6 and acknowledges remaining logarithmic sample-complexity losses."
     ],
     "key_weaknesses_and_gaps": [
-      "The manuscript ends mid-proof of Lemma 3, omitting the full arguments for the sharp learning rate, the entropy theorem, and the factor-3 IPM dichotomy.",
-      "The learning overview leaves the ERM selection rule underspecified, and an admissible empirical minimizer can exceed \u03b3/2 excess loss by a constant margin.",
-      "The compression overview counts quantized labeled tuples without proving that its reconstruction rule is defined on those tuples and preserves the required approximation.",
-      "The prose claims a pointwise duality equivalence that fails at the endpoint: the class of all {0, \u03b3}-valued functions on an infinite domain has infinite \u03b3-fat-shattering dimension, while its dual has zero fat-shattering dimension at every \u03b3 + \u03b5.",
-      "Lemma 2 states its bound for every \u03b5 > 0, but for \u03b5 > 2R the displayed right-hand side is below one even though a nonempty class requires at least one cover element."
+      "The supplied text terminates during Section 4.2, leaving the full proofs of several central claims unavailable for audit, particularly the logarithmic entropy bound and factor-3 dichotomy.",
+      "The compression argument counts at most (n/\u03b5)^k reconstructions after quantizing labels without proving that quantization preserves accuracy or constructing a suitably robust decoder.",
+      "The IPM overview needs explicit two-sample concentration and a rigorous treatment of point-dependent shattering thresholds to justify its near-isometric total-variation embedding.",
+      "The introductory appeal to ERM does not establish \u03b3/2-learnability from \u03b3-uniform convergence, and the learner overview does not clearly specify how the constructed cover determines the prediction.",
+      "The entropy characterization retains a substantial unresolved interval above \u03b3\u22c6, and the stated near-optimal learning rate retains logarithmic losses and potentially significant scale-dependent dimension factors."
     ]
+  },
+  "oral_comparison": {
+    "status": "below_threshold"
   },
   "pairwise": {
     "candidate_key": "CAND_2605.13684v2",
-    "model": "codex-cli:gpt-6.2-sol",
+    "model": "codex-cli:gpt-6.3-astra",
     "n_anchors": 3,
-    "pw_win_rate": 0.6666666666666666,
-    "pw_margin_mean": 0.8333333333333334,
+    "pw_win_rate": 0.0,
+    "pw_margin_mean": -2.0,
     "anchor_keys": [
-      "ICLR_2026_W4415881538",
-      "ICLR_2026_W7151245350",
-      "ICLR_2026_W7153254180"
+      "ICLR2026_2uNlM353RI",
+      "ICLR_2026_W7114781741",
+      "ICLR_2026_2510.03313v2"
     ],
     "anchor_details": [
       {
-        "ref_key": "ICLR_2026_W4415881538",
+        "ref_key": "ICLR2026_2uNlM353RI",
+        "bidirectional": true,
+        "cand_won": false,
+        "outcome": "LOSS",
+        "position_consistent": true,
+        "cand_margin": -2.5,
+        "margin_cand_first": -2.0,
+        "margin_ref_first": -3.0,
+        "advocate_cand": "The direct covering-number construction via partial-concept disambiguation promises to resolve longstanding optimal-scale questions in real-valued learning theory while improving sample complexity to nearly quadratic dependence on inverse excess error. The proposed connection to an exact estimability-versus-evaluability dichotomy for bounded integral probability metrics would give these foundational advances unusually broad consequences.",
+        "skeptic_cand": "Lemma 1 thresholds functions at \u00b1\u03b3/2 but bounds the induced partial class's VC dimension by fat\u03b3, whereas the stated definition only guarantees a bound by fat\u03b3/2, invalidating the central covering argument. Indeed, all binary functions on an infinite domain have fat\u03b3 zero for \u03b3 between 1/2 and 1 yet require exponential covering numbers at radius \u03b3/2 plus sufficiently small slack, directly contradicting Theorem 2 under the manuscript's definitions.",
+        "verdict_reason": "Paper B demonstrates substantial systems advances and credible large-scale empirical gains despite incomplete diversity validation. Paper A has greater potential theoretical significance, but its explicit scale inconsistency admits a direct counterexample to a central theorem and undermines the claimed breakthrough as presented."
+      },
+      {
+        "ref_key": "ICLR_2026_W7114781741",
         "bidirectional": true,
         "cand_won": false,
         "outcome": "LOSS",
@@ -130,39 +417,26 @@
         "cand_margin": -2.0,
         "margin_cand_first": -2.0,
         "margin_ref_first": -2.0,
-        "advocate_cand": "Recursive disambiguation of partial concepts gives a direct construction of empirical covers that avoids the factor-of-two loss from passing through packing numbers. At the separation scale used in the proof, the gain supports a nearly isometric total-variation embedding and a sharp factor-three threshold for evaluating generative models.",
-        "skeptic_cand": "Under the stated definition with thresholds r_i \u00b1 \u03b3, the proof's \u00b1\u03b3/2 labels bound the partial class's VC dimension by fat_{\u03b3/2}, leaving its claimed bound by fat_\u03b3 unjustified. The class of all binary functions on an infinite domain has zero fat dimension above 1/2, yet for any sample size its uniform-convergence gap can approach 1 on a sufficiently large finite support, refuting Theorem 1 at \u03b3 = 3/4.",
-        "verdict_reason": "B earns a clear edge with a fast-rate guarantee that extends to adaptive optimal demonstrations. A's proof points to a potentially repairable scale convention, but its central characterization is false under the definition given."
+        "advocate_cand": "Directly constructing empirical covers through partial-concept disambiguation is a genuinely inventive approach to longstanding scale-sensitive learning problems, potentially yielding near-optimal sample complexity and resolving classical entropy questions. The proposed application to real-valued integral probability metrics is especially compelling because sharp scale control would enable a qualitative characterization of generative-model evaluation.",
+        "skeptic_cand": "Under the stated \u00b1\u03b3 fat-shattering definition, Lemma 1's thresholds \u00b1\u03b3/2 establish control only by fat_{\u03b3/2}, invalidating the crucial covering bound and subsequent optimal-scale claims. Indeed, the class of all binary functions on an infinite domain has zero fat dimension above 1/2 yet fails 3/4-uniform convergence, directly contradicting Theorem 1 as written.",
+        "verdict_reason": "Paper A offers substantially greater theoretical ambition, but its central scale characterization admits a direct counterexample under the supplied definitions, and the same normalization inconsistency affects its proof. Paper B's more incremental contribution retains credible empirical support and practical utility despite limitations in extrapolation and baseline fairness."
       },
       {
-        "ref_key": "ICLR_2026_W7151245350",
+        "ref_key": "ICLR_2026_2510.03313v2",
         "bidirectional": true,
-        "cand_won": true,
-        "outcome": "WIN",
+        "cand_won": false,
+        "outcome": "LOSS",
         "position_consistent": true,
-        "cand_margin": 2.0,
-        "margin_cand_first": 2.0,
-        "margin_ref_first": 2.0,
-        "advocate_cand": "By constructing covers directly through partial-concept disambiguation, Paper A reaches the optimal uniform-convergence scale and recovers agnostic learning there with nearly quadratic sample complexity in inverse excess error. The same approach gives a nearly matching entropy lower bound in the intermediate regime, and the sharp scale lets the authors embed total variation with arbitrarily small distortion to establish the optimal factor of three for weak IPM evaluation.",
-        "skeptic_cand": "Under the stated \u00b1\u03b3 convention, the class of all functions into {\u2212a, a} on a countably infinite domain has critical fat-shattering scale a, yet its worst-case uniform deviation approaches 2a, contradicting Theorem 1 at \u03b3 = a. The covering proof uses thresholds \u00b1\u03b3/2, and defining \u03b3 as the full separation resolves this factor-of-two inconsistency.",
-        "verdict_reason": "With the scale convention made consistent, Paper A closes a longstanding characterization gap and turns the sharper constant into a new impossibility result for IPM evaluation. Paper B makes a substantive advance in Gaussian approximation within a narrower Q-learning setting."
-      },
-      {
-        "ref_key": "ICLR_2026_W7153254180",
-        "bidirectional": true,
-        "cand_won": true,
-        "outcome": "WIN",
-        "position_consistent": true,
-        "cand_margin": 2.5,
-        "margin_cand_first": 3.0,
-        "margin_ref_first": 2.0,
-        "advocate_cand": "Paper A uses partial-concept disambiguation to construct covers directly, closing the optimal-scale uniform convergence problem and improving agnostic learning from exponential dependence on inverse excess error to essentially quadratic dependence. The sharp scale also enables a near-isometric reduction to total variation that establishes the optimal factor of 3 for weak evaluation of non-estimable integral probability metrics.",
-        "skeptic_cand": "The covering proof uses a shattering gap of \u03b3, which conflicts with the gap of 2\u03b3 in the printed thresholds r_i \u00b1 \u03b3. Under the printed definition, the class of all {\u2212a, a}-valued functions on an infinite domain satisfies condition (3) at \u03b3 = a, yet its uniform deviation can approach 2a, refuting Theorem 1 as stated.",
-        "verdict_reason": "Defining \u03b3 as the full shattering gap reconciles Paper A\u2019s theorem with its proof and preserves its optimal-scale advance. Paper B\u2019s empirical trajectories are informative, but its central claim of optimal compression depends on an unestablished frontier."
+        "cand_margin": -1.5,
+        "margin_cand_first": -1.0,
+        "margin_ref_first": -2.0,
+        "advocate_cand": "The paper proposes a genuinely powerful combinatorial approach to scale-sensitive learning through direct covering constructions based on partial-concept disambiguation, potentially resolving longstanding entropy and uniform-convergence questions. Its application to the estimability versus evaluability dichotomy for real-valued integral probability metrics would constitute a substantial independent breakthrough.",
+        "skeptic_cand": "The stated fat-shattering definition requires margins of \u00b1\u03b3, yet Lemma 1 thresholds at \u00b1\u03b3/2 and incorrectly bounds the resulting partial class's VC dimension by fat\u03b3, invalidating the central covering argument as written. Indeed, the unrestricted binary class has finite fat-shattering dimension above 1/2 but fails uniform convergence at every scale below 1, directly contradicting Theorem 1 under the supplied definitions.",
+        "verdict_reason": "Paper A has substantially greater potential theoretical significance, but its central theorem admits a direct counterexample under the supplied definitions, and the apparent normalization mismatch propagates through the proof. Paper B's theoretical and experimental overclaims are serious, yet its controlled empirical characterization of corruption-dependent loss remains independently defensible."
       }
     ],
     "bidirectional": true,
     "swap_consistency_rate": 1.0,
-    "total_latency_s": 407.541
+    "total_latency_s": 150.245
   }
 }

@@ -55,7 +55,7 @@ Just ask your AI agent to evaluate your manuscript PDF. P-Accept automatically o
 | **Borderline Reject** | Below accepted peer median — targeted revisions recommended before submitting |
 | **Reject** | Substantially below accepted peers — major technical or empirical rework needed |
 
-*Inspect real generated PDF & Markdown reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, 89.2% PDF)](examples/example_report_ICLR2025_Oral.pdf)** ([MD](examples/example_report_ICLR2025_Oral.md)) · **[Cross-Domain Architecture (`RPU` vs. ISCA — Accept, 39.5% PDF)](examples/example_report_RPU_vs_ISCA2025.pdf)** ([MD](examples/example_report_RPU_vs_ISCA2025.md)) · **[Statistical Learning Theory (`Scale-Sensitive Shattering`, ICLR 2027 — Accept 52.7% MD)](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)**.*
+*Inspect real v3.0 generated PDF & Markdown reports: **[ICLR 2025 Oral (`Kinetix` — Strong Accept, 91.3% · Stage 2 Accepted Score 70% PDF)](examples/example_report_ICLR2025_Oral.pdf)** ([中文 PDF](examples/example_report_ICLR2025_Oral_zh.pdf) · [MD](examples/example_report_ICLR2025_Oral.md)) · **[Cross-Domain Architecture (`RPU` vs. ISCA — Borderline Reject, 17.7% PDF)](examples/example_report_RPU_vs_ISCA2025.pdf)** ([MD](examples/example_report_RPU_vs_ISCA2025.md)) · **[Statistical Learning Theory (`Scale-Sensitive Shattering`, ICLR 2027 — Borderline Reject, 11.8% PDF)](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)** ([MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)).*
 
 ---
 

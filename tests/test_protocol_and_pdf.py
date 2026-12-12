@@ -156,7 +156,8 @@ def test_pdf_report_renderer_chrome_and_matplotlib_and_override_banner(tmp_path)
     html = build_report_html(payload)
     assert "Non-Standard Protocol Override" in html
     assert "User requested quick 6-peer check" in html
-    assert "89.2%" in html
+    expected_pct = f"{float(payload['calibration']['p_accept']) * 100.0:.1f}%"
+    assert expected_pct in html
 
     # Test pure-Python matplotlib fallback explicitly
     pdf_mpl = tmp_path / "report_mpl.pdf"

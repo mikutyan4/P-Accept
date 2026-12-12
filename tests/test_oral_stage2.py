@@ -262,7 +262,9 @@ def test_number_line_and_stage2_pdf_en_zh(tmp_path: Path) -> None:
     orig_p = float(payload["calibration"]["p_accept"]) * 100.0
 
     # Stage-1 only: minimalist probability number line is present, Stage 2 absent, headline untouched.
-    html_s1 = build_report_html(payload, lang="en")
+    payload_s1 = dict(payload)
+    payload_s1.pop("oral_comparison", None)
+    html_s1 = build_report_html(payload_s1, lang="en")
     assert f">{orig_p:.1f}%<" in html_s1
     assert "Venue avg" in html_s1
     assert '<div class="stage2-box">' not in html_s1

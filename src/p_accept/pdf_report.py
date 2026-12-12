@@ -304,20 +304,26 @@ def _render_positioning_scurve_svg(
     u_rej = 0.22
     u_acc = 0.44
 
+    k_sat = 1.55
     if s2_score_pct is not None:
         s2_01 = max(0.0, min(1.0, s2_score_pct / 100.0))
         u_star = u_acc + 0.04 + (0.96 - u_acc - 0.04) * s2_01
         t_star = (u_star - u_acc) / (1.0 - u_acc)
-        # Higher saturated slope so Best Paper ceiling cleanly reaches ~86-90%
-        y_ceil = max(0.86, min(0.95, p_01 + 0.17 * (1.0 - s2_01)))
-        sat_frac = 1.0 - math.exp(-1.55 * t_star)
-        denom = max(0.18, 1.0 - sat_frac)
-        y_knee = max(pi_01 + 0.22, min(p_01 - 0.03, (p_01 - y_ceil * sat_frac) / denom))
+        # Higher saturated slope so Best Paper ceiling cleanly reaches ~86-96%
+        # and the curve passes strictly through (u_star, p_01) with zero gap.
+        y_ceil = max(0.86, min(0.985, p_01 + max(0.035, 0.16 * (1.0 - s2_01))))
+        sat_frac_default = 1.0 - math.exp(-k_sat * t_star)
+        denom = max(0.18, 1.0 - sat_frac_default)
+        y_knee = max(pi_01 + 0.22, min(p_01 - 0.03, (p_01 - y_ceil * sat_frac_default) / denom))
         y_knee = max(0.48, min(0.76, y_knee))
+        if p_01 <= y_knee:
+            y_knee = max(0.42, p_01 - 0.025)
+        target_frac = max(0.04, min(0.96, (p_01 - y_knee) / max(1e-4, y_ceil - y_knee)))
+        k_sat = max(0.65, min(6.0, -math.log(1.0 - target_frac) / max(0.05, t_star)))
     else:
         acc_cut = float((cutoffs or {}).get("accept") or max(0.56, min(0.72, pi_01 + 0.32)))
         y_knee = max(pi_01 + 0.18, min(0.74, acc_cut))
-        y_ceil = max(0.86, min(0.93, y_knee + 0.22))
+        y_ceil = max(0.86, min(0.97, max(y_knee + 0.22, p_01 + 0.04)))
         u_star = 0.33
 
     y_floor = 0.025
@@ -331,7 +337,7 @@ def _render_positioning_scurve_svg(
             frac = (_expit(k_steep * (u - u_mid)) - s_0) / max(1e-6, s_acc - s_0)
             return y_floor + (y_knee - y_floor) * frac
         t = (u - u_acc) / (1.0 - u_acc)
-        return y_knee + (y_ceil - y_knee) * (1.0 - math.exp(-1.55 * t))
+        return y_knee + (y_ceil - y_knee) * (1.0 - math.exp(-k_sat * t))
 
     if s2_score_pct is None:
         if p_01 <= y_floor + 0.005:

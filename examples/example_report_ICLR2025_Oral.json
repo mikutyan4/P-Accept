@@ -1,17 +1,261 @@
 {
-  "candidate": "Kinetix: Investigating the Training of General Agents through Open-Ended Physics-Based Control Tasks.pdf",
-  "paper_id": "ICLR2025_zCxGCdzreM",
-  "ground_truth_outcome": "ICLR 2025 Oral (OpenReview Avg Rating 8.0/10)",
+  "candidate": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/Kinetix_ICLR2025_Oral.pdf",
+  "candidate_title": "KINETIX: INVESTIGATING THE TRAINING OF GENERAL AGENTS THROUGH OPEN-ENDED PHYSICS-BASED CONTROL TASKS",
   "venue": "ICLR",
   "year": 2025,
-  "pipeline": "v2",
+  "ref_year": 2025,
+  "pipeline": "v2.5",
+  "venue_noise_info": {
+    "noise_ratio_v": 3.15,
+    "n_reviewers": 3.7
+  },
+  "protocol_audit": {
+    "compliant": true,
+    "status_label": "STANDARD PROTOCOL VERIFIED",
+    "override_reason": null,
+    "deviations": [],
+    "k_refs": 10,
+    "permutations": 3,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "local:pool_iclr2025_s1",
+    "ref_year": 2025,
+    "vision": true,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "mean_topic_similarity": 0.1557,
+    "min_topic_similarity": 0.0875,
+    "references": [
+      {
+        "paper_id": "2410.21794",
+        "title": "Inverse Attention Agents for Multi-Agent Systems",
+        "pages": 18,
+        "topic_similarity": 0.1813,
+        "sha256_short": "1afe7e52030d",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.21794.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2410.18082",
+        "title": "Prioritized Generative Replay",
+        "pages": 19,
+        "topic_similarity": 0.1582,
+        "sha256_short": "934761af4c10",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.18082.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2410.11689v1",
+        "title": "BlendRL: A Framework for Merging Symbolic and Neural Policy Learning",
+        "pages": 21,
+        "topic_similarity": 0.1926,
+        "sha256_short": "5668307c2c75",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.11689v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2410.02475",
+        "title": "Efficient Residual Learning with Mixture-of-Experts for Universal Dexterous Grasping",
+        "pages": 15,
+        "topic_similarity": 0.1828,
+        "sha256_short": "acda709ba64e",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02475.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2501.02709",
+        "title": "Horizon Generalization in Reinforcement Learning",
+        "pages": 28,
+        "topic_similarity": 0.0875,
+        "sha256_short": "8cec6165175b",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2501.02709.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2503.05306",
+        "title": "Adversarial Policy Optimization for Offline Preference-based Reinforcement Learning",
+        "pages": 35,
+        "topic_similarity": 0.2119,
+        "sha256_short": "6bd42814ae4a",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2503.05306.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2412.04318",
+        "title": "The Hyperfitting Phenomenon: Sharpening and Stabilizing LLMs for Open-Ended Text Generation",
+        "pages": 26,
+        "topic_similarity": 0.1278,
+        "sha256_short": "49130f2d4ff1",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2412.04318.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2410.02479v1",
+        "title": "Cross-Embodiment Dexterous Grasping with Reinforcement Learning",
+        "pages": 18,
+        "topic_similarity": 0.1471,
+        "sha256_short": "9362920383ec",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02479v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2410.05954v1",
+        "title": "Pyramidal Flow Matching for Efficient Video Generative Modeling",
+        "pages": 23,
+        "topic_similarity": 0.1608,
+        "sha256_short": "c17b622a8fad",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.05954v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      },
+      {
+        "paper_id": "2407.10804",
+        "title": "Mix-CPT: A Domain Adaptation Framework via Decoupling Knowledge Learning and Format Alignment",
+        "pages": 17,
+        "topic_similarity": 0.1075,
+        "sha256_short": "5e891dff75fb",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2407.10804.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null
+      }
+    ],
+    "provenance_counts": {
+      "arxiv_venue_verified": 10
+    }
+  },
+  "reference_pool": [
+    {
+      "paper_id": "2410.21794",
+      "title": "Inverse Attention Agents for Multi-Agent Systems",
+      "pages": 18,
+      "topic_similarity": 0.1813,
+      "sha256_short": "1afe7e52030d",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.21794.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2410.18082",
+      "title": "Prioritized Generative Replay",
+      "pages": 19,
+      "topic_similarity": 0.1582,
+      "sha256_short": "934761af4c10",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.18082.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2410.11689v1",
+      "title": "BlendRL: A Framework for Merging Symbolic and Neural Policy Learning",
+      "pages": 21,
+      "topic_similarity": 0.1926,
+      "sha256_short": "5668307c2c75",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.11689v1.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2410.02475",
+      "title": "Efficient Residual Learning with Mixture-of-Experts for Universal Dexterous Grasping",
+      "pages": 15,
+      "topic_similarity": 0.1828,
+      "sha256_short": "acda709ba64e",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02475.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2501.02709",
+      "title": "Horizon Generalization in Reinforcement Learning",
+      "pages": 28,
+      "topic_similarity": 0.0875,
+      "sha256_short": "8cec6165175b",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2501.02709.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2503.05306",
+      "title": "Adversarial Policy Optimization for Offline Preference-based Reinforcement Learning",
+      "pages": 35,
+      "topic_similarity": 0.2119,
+      "sha256_short": "6bd42814ae4a",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2503.05306.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2412.04318",
+      "title": "The Hyperfitting Phenomenon: Sharpening and Stabilizing LLMs for Open-Ended Text Generation",
+      "pages": 26,
+      "topic_similarity": 0.1278,
+      "sha256_short": "49130f2d4ff1",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2412.04318.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2410.02479v1",
+      "title": "Cross-Embodiment Dexterous Grasping with Reinforcement Learning",
+      "pages": 18,
+      "topic_similarity": 0.1471,
+      "sha256_short": "9362920383ec",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02479v1.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2410.05954v1",
+      "title": "Pyramidal Flow Matching for Efficient Video Generative Modeling",
+      "pages": 23,
+      "topic_similarity": 0.1608,
+      "sha256_short": "c17b622a8fad",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.05954v1.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    },
+    {
+      "paper_id": "2407.10804",
+      "title": "Mix-CPT: A Domain Adaptation Framework via Decoupling Knowledge Learning and Format Alignment",
+      "pages": 17,
+      "topic_similarity": 0.1075,
+      "sha256_short": "5e891dff75fb",
+      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2407.10804.pdf",
+      "provenance": "arxiv_venue_verified",
+      "source_url": null
+    }
+  ],
   "calibration": {
-    "p_accept": 0.8917692306925608,
-    "ci_low": 0.7576719394800469,
-    "ci_high": 0.9601299268289096,
+    "p_accept": 0.9125075378462304,
+    "ci_low": 0.8028917376692972,
+    "ci_high": 0.973823464939568,
+    "p_oracle": 0.9125075378462304,
+    "oracle_ci_low": 0.8028917376692972,
+    "oracle_ci_high": 0.973823464939568,
+    "p_single_shot": 0.7400557952971454,
+    "single_shot_ci_low": 0.6361307332396483,
+    "single_shot_ci_high": 0.8378001339825965,
     "ci_level": 0.9,
     "venue_accept_rate": 0.317,
     "venue_noise_gamma": 0.958906726658835,
+    "recency_logit_offset": 0.0,
+    "p_listwise": 0.941395603422956,
+    "p_pairwise": 0.8301581343125863,
+    "p_listwise_single_shot": 0.7783534550891623,
+    "p_pairwise_single_shot": 0.6584870100900788,
+    "alpha_pw": 0.35,
     "positioning": {
       "tier_key": "strong_accept",
       "tier_index": 4,
@@ -20,86 +264,454 @@
       "label_zh": "\u5f3a\u70c8\u63a8\u8350\u5f55\u7528",
       "color": "#15803d",
       "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
-      "llr_vs_prior": 2.8765,
-      "single_shot_llr_vs_prior": 1.6957,
-      "lift_vs_prior": 2.813,
-      "odds_ratio_vs_prior": 17.753,
+      "llr_vs_prior": 3.1122,
+      "single_shot_llr_vs_prior": 1.8139,
+      "lift_vs_prior": 2.879,
+      "odds_ratio_vs_prior": 22.471,
       "venue_cutoffs": {
         "reject": 0.0,
-        "borderline_reject": 0.13302727563735323,
-        "borderline_accept": 0.27186460500140225,
-        "accept": 0.5524133077136913,
-        "strong_accept": 0.8236856106048567
+        "borderline_reject": 0.1554678840183476,
+        "borderline_accept": 0.3645447185736759,
+        "accept": 0.6551230196291894,
+        "strong_accept": 0.8828041519060805
       },
       "single_shot_cutoffs": {
         "reject": 0.0,
-        "borderline_reject": 0.21121902002211224,
-        "borderline_accept": 0.3062748197190344,
-        "accept": 0.47063555873250185,
-        "strong_accept": 0.6530350222043947
+        "borderline_reject": 0.2283603001292316,
+        "borderline_accept": 0.36179239305283833,
+        "accept": 0.5330534527130137,
+        "strong_accept": 0.7073207444657347
       },
       "veto_capped": false
-    },
-    "p_oracle": 0.8917692306925608,
-    "oracle_ci_low": 0.7576719394800469,
-    "oracle_ci_high": 0.9601299268289096,
-    "p_single_shot": 0.7166857885012761,
-    "single_shot_ci_low": 0.6019645718173186,
-    "single_shot_ci_high": 0.8093056392469653
+    }
   },
   "ranking": {
-    "candidate_key": "ICLR2025_zCxGCdzreM",
-    "model": "codex-cli:gpt-6.2-sol",
+    "candidate_key": "CAND_Kinetix_ICLR2025_Oral",
+    "model": "codex-cli:gpt-6.3-astra",
     "k_refs": 10,
-    "n_permutations": 1,
+    "n_permutations": 3,
     "dim_percentiles": {
-      "novelty": 1.0,
-      "methodology": 0.8,
-      "experiments": 0.5,
-      "clarity": 0.9,
-      "veto_resistance": 0.9,
+      "novelty": 0.9,
+      "methodology": 0.9,
+      "experiments": 0.6333333333333333,
+      "clarity": 0.9333333333333333,
+      "veto_resistance": 0.9333333333333333,
       "overall": 0.9
     },
     "dim_mean_ranks": {
-      "novelty": 1.0,
-      "methodology": 3.0,
-      "experiments": 6.0,
-      "clarity": 2.0,
-      "veto_resistance": 2.0,
+      "novelty": 2.0,
+      "methodology": 2.0,
+      "experiments": 4.666666666666667,
+      "clarity": 1.6666666666666667,
+      "veto_resistance": 1.6666666666666667,
       "overall": 2.0
     },
-    "pl_theta_candidate": 1.9693360546286507,
-    "pl_margin": 1.9693360546286507,
-    "rel_score_candidate": 7.1,
-    "rel_score_ref_mean": 4.78,
-    "rel_score_z": 1.2746312145202026,
+    "pl_theta_candidate": 2.141182657031309,
+    "pl_margin": 2.35530092273444,
+    "rel_score_candidate": 7.366666666666667,
+    "rel_score_ref_mean": 4.913333333333332,
+    "rel_score_ref_std": 1.7569042784620228,
+    "rel_score_z": 1.3963955597404314,
     "perm_std_overall": 0.0,
+    "per_perm_overall_pct": [
+      0.9,
+      0.9,
+      0.9
+    ],
     "candidate_rationales": [
-      "Heterogeneous accelerator simulation and strong small-scene transfer earn a top-tier cohort rank, while near-random large-scene zero-shot success limits the generalist claim."
-    ]
+      "The heterogeneous physics simulator and substantial benchmark constitute a valuable systems contribution despite weak large-task generalization and inadequately verified speedups.",
+      "Substantial simulation infrastructure and convincing transfer results earn a top-tier position, although weak large-task generalization and missing controlled comparisons limit its scientific reach.",
+      "The heterogeneous simulation infrastructure and substantial benchmark constitute a valuable systems contribution, although weak large-task generalization and missing controlled comparisons prevent standout status."
+    ],
+    "ref_ordered_keys": [
+      "2410.05954v1",
+      "2412.04318",
+      "2410.02479v1",
+      "2503.05306",
+      "2410.02475",
+      "2410.18082",
+      "2410.11689v1",
+      "2410.21794",
+      "2407.10804",
+      "2501.02709"
+    ],
+    "ref_mean_ranks_overall": {
+      "2410.21794": 9.0,
+      "2410.18082": 5.0,
+      "2410.11689v1": 7.333,
+      "2410.02475": 7.0,
+      "2501.02709": 11.0,
+      "2503.05306": 5.667,
+      "2412.04318": 3.0,
+      "2410.02479v1": 5.0,
+      "2410.05954v1": 1.0,
+      "2407.10804": 10.0
+    },
+    "champion_delta": 0.22499999999999998,
+    "veto_delta": 0.032999999999999974,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_latency_s": 206.01
   },
   "dossier": {
-    "research_area": "Open-ended reinforcement learning",
-    "novelty_and_delta_audit": "The conceptual delta is moderate, the policy architecture is incremental, and the benchmark engineering is substantial. Jax2D\u2019s distinctive contribution is batching dynamically specified scenes with different morphologies through one accelerator computation graph within a size class, using rigid-body mechanics inherited from Box2D. Kinetix applies the established XLand recipe of procedural pretraining and human-designed holdouts to a different control space, where the agent can operate the motors and thrusters of different scene configurations. PPO, SFL, gated attention, graph masks, and joint and thruster message passing are existing techniques, and Figure 2 supplies no evidence of an architectural advance.",
-    "methodology_and_soundness_audit": "The deterministic impulse solver makes heterogeneous GPU batching technically plausible, but the supplied evidence does not quantify how solver iterations, contact density, or scene size affect stability, fidelity, and throughput. SFL scores binary success even though PPO receives continuous distance shaping, making the manuscript\u2019s binary-reward justification imprecise, and a zero observed success rate can suppress solvable levels that the current policy rarely solves. The claim that the best behavior in Figure 4 is to sit directly below the target does not follow from discounted distance shaping, which rewards the trajectory of distance reductions and depends on what each morphology can reach. Figure 2 depicts a plausible entity policy, but shape-token attention is permutation equivariant, and the supplied description does not establish actuator-output equivariance or quantify the scaling cost of dense attention and graph-mask construction.",
-    "full_evaluation_and_visual_audit": "The main protocol uses 5 billion environment interactions per method and 74 hand-designed holdouts across three sizes, all in synthetic 2D physics, including the tasks named after MuJoCo benchmarks. In Figure 3, five-seed curves reach roughly 75% on S, peak near 35% on M, and stay around 10% on L, where the gain over random is small, so the figure establishes transfer to simpler in-support holdouts and leaves robust transfer to complex scenes under-validated. Figure 4 aggregates 2,000 sampled levels per panel after 64 settling and 64 collection steps, with tight diagonals for Car and Thrust but much weaker alignment for Snake and random three-shape morphologies, and no quantitative tracking error. Figure 5 shows an aggregate L solve rate of about 70% versus 60% after 100 million target interactions and a slower fine-tuning curve on Thruster-Large-Obstacles, while Figure 6 shows Car-Ramp rising from about 5% zero-shot for one pretrained seed to roughly 75% and 90% after 1 million and 5 million fine-tuning steps, respectively, against zero successes for 1-billion-step scratch PPO, with this qualitative breakthrough reported on only 2 of 74 levels. The text reports 4\u00d7 engine and 30\u00d7 end-to-end speedups over Box2D and cites preliminary PLR and ACCEL comparisons against domain randomization, but the supplied main plots omit matched DR and stronger exploration comparisons, architecture and reward ablations, and hardware or rollout-cost breakdowns, leaving the drivers and compute efficiency of transfer under-validated.",
-    "writing_and_presentation_audit": "Figures 1 and 2 make the task and policy easy to inspect, and Figure 5 exposes an adverse transfer case. The main body uses broad physical-reasoning language for results measured through solve rates and horizontal tracking, while hardware timings, hyperparameters, and per-level results are deferred to appendices absent from the supplied material.",
+    "research_area": "Open-Ended Reinforcement Learning",
+    "novelty_and_delta_audit": "The conceptual delta is substantial at the benchmark and systems level, but incremental at the learning-algorithm level. Jax2D's dynamically specified scenes enable heterogeneous rigid-body morphologies to share a computation graph, making large-scale procedural physics training a meaningful advance over more structurally constrained simulators. Kinetix combines this capability with a unified control objective, procedural generation and 74 handmade evaluation tasks, extending ideas already established by XLand and PHYRE. PPO, SFL, graph-masked attention and entity message passing are established techniques, and the manuscript does not demonstrate an architectural breakthrough or substantiate its claimed expressive superiority over XLand.",
+    "methodology_and_soundness_audit": "The impulse-based simulator and Figure 2's combination of entity encoders, graph-masked attention and joint/thruster message passing form a technically coherent design, although the manuscript conflates permutation-equivariant attention with permutation invariance. The distance-based shaping reward lacks the discount correction required for general potential-based policy invariance, potentially changing optimal behavior on deceptive tasks such as Car-Ramp. SFL's empirical success estimates cannot distinguish genuinely impossible levels from solvable levels on which the current policy has yet to succeed, undermining the assertion that curriculum filtering resolves the unsolvable-level problem. The reported 4\u00d7 engine and 30\u00d7 end-to-end training speedups over Box2D are promising, but the supplied material lacks the hardware configurations, numerical-fidelity comparisons, solver sensitivity and curriculum rollout accounting needed to verify their practical significance.",
+    "full_evaluation_and_visual_audit": "The evaluation uses entirely simulated workloads, 74 handmade holdout levels and 5 billion environment interactions per main training run, with Figure 3 reporting standard errors across five seeds. Figure 3 shows final zero-shot solve rates of approximately 75% on small, 32% on medium and only 10% on large environments, with the large-setting curve barely separating from random and the small-setting curve already near saturation at 1 billion interactions. Figure 4 aggregates 2,000 sampled levels per plot with 64 positioning and 64 measurement steps, showing persuasive diagonal structure for Car and Thrust but diffuse results for random morphologies, without quantitative correlations or uncertainty estimates. Figure 5 demonstrates an aggregate improvement from approximately 60% to 70% after 100 million target-task interactions, striking gains on Walker-Hard and Hopper-Hard, and negative transfer on Thruster-Large-Obstacles, while Figure 6 shows Car-Ramp improving from approximately 5% zero-shot to 85% after 5 million fine-tuning steps versus zero successes from scratch after 1 billion steps, with only one pretrained seed and analogous exceptional behavior on just 2 of 74 levels. Transfer is convincingly demonstrated within this simulator, but broad mechanical understanding and comparative algorithmic superiority remain under-validated because the supplied figures omit quantitative DR, PLR and ACCEL comparisons, architecture and reward ablations, and compute-matched pretraining controls.",
+    "writing_and_presentation_audit": "The figures communicate the benchmark, architecture and transfer behavior clearly, and the acknowledgement of negative transfer and exceptional cases is commendably candid. Reproducibility is compromised by reliance on unavailable appendices for implementation details, hyperparameters, throughput measurements, per-level results and competing curriculum experiments.",
     "fatal_flaw_severity": "major",
-    "fatal_flaw_reason": "The strongest PC veto is that the central generalist claim rests on weak evidence at the hardest scale. After 5 billion interactions, large-scene zero-shot performance barely clears random on same-size holdouts explicitly within training support, and the strongest fine-tuning result cannot repair that zero-shot gap.",
+    "fatal_flaw_reason": "The strongest potential veto is the gap between the broad generalist-agent claims and the weak large-environment zero-shot results, compounded by missing controlled comparisons that could separate genuine transferable physical reasoning from reward-shaped behavior within the training distribution's support.",
     "champion_strength": "solid",
-    "champion_reason": "I would support Accept for the benchmark and heterogeneous simulation capability, backed by clear small-scene transfer and measurable downstream adaptation gains. Best Paper would require substantially stronger evidence of complex generalization and controlled comparisons that isolate the source of the gains.",
+    "champion_reason": "A senior reviewer could credibly champion acceptance on the strength of the heterogeneous physics simulation infrastructure, benchmark design and demonstrated cross-task fine-tuning gains. The limited evidence for general physical reasoning, incomplete comparative evaluation and unverified performance claims preclude a Best Paper recommendation.",
     "key_strengths": [
-      "Figure 1 shows genuinely varied control problems under one collision objective, including Grasper, Half-Cheetah, Pinball, Catapult, and Lunar Lander, within a suite of 74 hand-built holdouts.",
-      "Figure 3 shows about 75% small-scene zero-shot success by 1 billion interactions, versus roughly 10% for random, with the gain sustained across the five-seed training curves.",
-      "Figure 4 shows clear target-conditioned locomotion for Car and Thrust, where the trained policy produces diagonal bands and the random policy shows no comparable alignment.",
-      "Figure 5 shows an aggregate downstream fine-tuning advantage across the large holdout set, and Figure 6 isolates a concrete exploration failure in which scratch PPO reaches no Car-Ramp goal in 1 billion interactions."
+      "Jax2D's shared computation graph supports parallel simulation of structurally different tasks such as Half-Cheetah, Pinball and Grasper, addressing a concrete limitation of morphology-specific simulation pipelines.",
+      "The 74 handmade levels and procedural generator provide a substantial evaluation resource spanning locomotion, manipulation, navigation and deceptive control problems under a unified objective.",
+      "Figure 3 demonstrates meaningful zero-shot transfer on small and medium tasks across five seeds, while Figure 4 provides interpretable behavioral evidence of goal-directed locomotion.",
+      "Figures 5 and 6 establish practically interesting positive transfer, especially near-complete Walker-Hard performance and approximately 85% Car-Ramp success after 5 million fine-tuning interactions despite complete scratch-training failure after 1 billion interactions."
     ],
     "key_weaknesses_and_gaps": [
-      "Large-scene zero-shot success remains around 10% and close to random after 5 billion interactions. The primary comparison trains and tests within the same size class, so it does not establish cross-size or out-of-support transfer.",
-      "Figure 3 compares SFL-trained PPO only with a random policy. The supplied results do not isolate the effects of curriculum selection, training-distribution diversity, graph masks, message passing, or dense shaping under matched budgets.",
-      "Figures 5 and 6 measure target-task interactions separately from the 5-billion-interaction pretraining cost. The Car-Ramp zero-shot bar uses one pretrained seed, and no stronger exploration or reward-shaping baseline tests whether pretraining is necessary to escape the local optimum.",
-      "The reported 4\u00d7 and 30\u00d7 Box2D speedups lack inspectable matched hardware, solver-fidelity, compilation, memory, and SFL candidate-rollout measurements in the supplied pages.",
-      "Figure 4 is a qualitative horizontal-tracking probe with an unreachable target. Weak alignment for random morphologies and the absence of tracking-error statistics limit the claim of arbitrary-morphology locomotion."
+      "The central generalization claim substantially exceeds the evidence. Large-task zero-shot success remains around 10%, all holdouts lie within the training distribution's support, and no structurally disjoint evaluation establishes broader physical reasoning.",
+      "The supplied evaluation lacks quantitative comparisons against DR, PLR and ACCEL and controlled ablations of graph masks, message passing, reward shaping and curriculum selection, preventing attribution of the observed gains.",
+      "The claimed 4\u00d7 simulator and 30\u00d7 training speedups cannot be independently assessed from the supplied material without hardware specifications, absolute throughput, matched solver accuracy and full training-cost accounting.",
+      "Fine-tuning comparisons exclude the 5-billion-interaction pretraining investment from their horizontal axes, establishing target-task sample efficiency while leaving total compute efficiency and amortization unresolved.",
+      "The most dramatic capability result occurs on only 2 of 74 levels, Figure 6 uses a single pretrained seed, and the random-morphology heatmaps lack quantitative behavioral metrics, limiting confidence in the generality of these findings."
     ]
+  },
+  "oral_comparison": {
+    "status": "scored",
+    "methodology": "stage1_cohort_reuse",
+    "cohort_tier": "award_and_oral",
+    "cohort_label": "Best Paper & Oral",
+    "cohort_label_zh": "\u6700\u4f73\u8bba\u6587\u4e0e\u53e3\u5934\u62a5\u544a",
+    "tier_counts": {
+      "award": 4,
+      "oral": 6
+    },
+    "basket_mix": "4 Best/Award + 6 Oral",
+    "basket_mix_zh": "4 \u7bc7\u6700\u4f73/\u83b7\u5956 + 6 \u7bc7\u53e3\u5934\u62a5\u544a",
+    "award_standing": {
+      "n_awards": 4,
+      "beaten": 3,
+      "tied": 0
+    },
+    "k_refs": 10,
+    "ref_year": 2025,
+    "source": "local_manifest",
+    "mean_topic_similarity": 0.1039,
+    "overall_percentile": 0.7,
+    "accepted_score": 0.7,
+    "recency_logit_offset": 0.0,
+    "overall_mean_rank": 4.0,
+    "standing": {
+      "key": "top_quartile",
+      "label_en": "Top Quartile of Accepted Cohort",
+      "label_zh": "\u9ad8\u5206\u5f55\u7528\u524d\u5217"
+    },
+    "ranking": {
+      "candidate_key": "CAND_Kinetix_ICLR2025_Oral",
+      "model": "codex-cli:gpt-6.3-astra",
+      "k_refs": 10,
+      "n_permutations": 3,
+      "dim_percentiles": {
+        "novelty": 0.6,
+        "methodology": 0.5666666666666667,
+        "experiments": 0.43333333333333335,
+        "clarity": 0.9,
+        "veto_resistance": 0.6333333333333333,
+        "overall": 0.7
+      },
+      "dim_mean_ranks": {
+        "novelty": 5.0,
+        "methodology": 5.333333333333333,
+        "experiments": 6.666666666666667,
+        "clarity": 2.0,
+        "veto_resistance": 4.666666666666667,
+        "overall": 4.0
+      },
+      "pl_theta_candidate": 0.596455574750294,
+      "pl_margin": 0.6561011322253234,
+      "rel_score_candidate": 7.2,
+      "rel_score_ref_mean": 5.66,
+      "rel_score_ref_std": 2.5177439271615016,
+      "rel_score_z": 0.6116587089681484,
+      "perm_std_overall": 1.3597399555105182e-16,
+      "per_perm_overall_pct": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "candidate_rationales": [
+        "Substantial simulator and benchmark innovation earns a solid acceptance position, although weak large-task generalization and missing controlled comparisons restrict its scientific claims.",
+        "Substantial simulation infrastructure and compelling fine-tuning gains justify a solid acceptance case despite weak large-environment generalization and missing comparative controls.",
+        "The heterogeneous simulator and substantial evaluation infrastructure offer lasting scientific value despite weak large-environment generalization and insufficient controlled comparisons."
+      ],
+      "ref_ordered_keys": [
+        "Ha6RTeWMd0",
+        "OlzB6LnXcS",
+        "CjwERcAU7w",
+        "xoXn62FzD0",
+        "or8mMhmyRV",
+        "HD6bWcj87Y",
+        "UV5p3JZMjC",
+        "HvSytvg3Jh",
+        "tPNHOoZFl9",
+        "8zJRon6k5v"
+      ],
+      "ref_mean_ranks_overall": {
+        "HD6bWcj87Y": 7.0,
+        "tPNHOoZFl9": 10.0,
+        "Ha6RTeWMd0": 1.0,
+        "HvSytvg3Jh": 8.0,
+        "CjwERcAU7w": 3.0,
+        "xoXn62FzD0": 5.0,
+        "OlzB6LnXcS": 2.0,
+        "8zJRon6k5v": 11.0,
+        "or8mMhmyRV": 6.0,
+        "UV5p3JZMjC": 9.0
+      },
+      "champion_delta": 0.04999999999999999,
+      "veto_delta": -0.069,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0,
+      "total_latency_s": 214.706
+    },
+    "pairwise": {
+      "candidate_key": "CAND_Kinetix_ICLR2025_Oral",
+      "model": "codex-cli:gpt-6.3-astra",
+      "n_anchors": 3,
+      "pw_win_rate": 0.6666666666666666,
+      "pw_margin_mean": 0.3333333333333333,
+      "anchor_keys": [
+        "OlzB6LnXcS",
+        "or8mMhmyRV",
+        "HvSytvg3Jh"
+      ],
+      "anchor_details": [
+        {
+          "ref_key": "OlzB6LnXcS",
+          "bidirectional": true,
+          "cand_won": false,
+          "outcome": "LOSS",
+          "position_consistent": true,
+          "cand_margin": -1.5,
+          "margin_cand_first": -2.0,
+          "margin_ref_first": -1.0,
+          "advocate_cand": "Jax2D enables heterogeneous physical environments and morphologies to execute within a shared accelerator computation graph, removing a substantial systems bottleneck in open-ended reinforcement learning. Kinetix demonstrates the scientific value of this capability through zero-shot transfer across diverse handmade tasks and fine-tuning successes on problems where specialists struggle to discover rewarding behavior.",
+          "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and fully observable symbolic states plus distance-based reward shaping weaken the inference that successful transfer establishes general mechanical reasoning. The fine-tuning comparisons establish downstream sample efficiency without establishing total compute efficiency, while the strongest capability-emergence result occurs on only two of 74 tasks and uses a single pretrained seed for the highlighted example.",
+          "verdict_reason": "Paper_B delivers a more consequential algorithmic advance by jointly learning transport across inference budgets with modest additional compute and credible comparisons against competing training paradigms. Paper_A offers a valuable systems and benchmark contribution, but its broader claims about general physical reasoning receive less decisive experimental support."
+        },
+        {
+          "ref_key": "or8mMhmyRV",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 1.5,
+          "margin_cand_first": 1.0,
+          "margin_ref_first": 2.0,
+          "advocate_cand": "Jax2D's dynamically specified computation graph enables accelerator-parallel simulation across heterogeneous morphologies and tasks, removing a substantial systems bottleneck in open-ended reinforcement learning. Kinetix turns this capability into a compelling research platform with 74 handcrafted evaluation tasks and demonstrates meaningful zero-shot transfer and fine-tuning gains across mechanically diverse environments.",
+          "skeptic_cand": "The handcrafted holdouts remain within the training distribution's support, and weak performance on large environments limits the evidence for general mechanical reasoning beyond learned goal-directed heuristics. Fine-tuning comparisons exclude five billion pretraining interactions from downstream sample accounting, while the most striking qualitative capability gains occur on only two of 74 levels.",
+          "verdict_reason": "Paper_A narrowly wins because its heterogeneous simulation architecture establishes a reusable systems contribution whose value survives conservative interpretation of the transfer results. Paper_B demonstrates impressive behavioral gains, but its dependence on evaluation-aligned human skill decomposition makes the independent contribution of its automation harder to establish."
+        },
+        {
+          "ref_key": "HvSytvg3Jh",
+          "bidirectional": true,
+          "cand_won": true,
+          "outcome": "WIN",
+          "position_consistent": true,
+          "cand_margin": 1.0,
+          "margin_cand_first": 1.0,
+          "margin_ref_first": 1.0,
+          "advocate_cand": "Jax2D's dynamically specified computation graph enables GPU-parallel simulation across heterogeneous morphologies, a genuine systems contribution that makes large-scale open-ended physics learning practical. Kinetix combines this capability with procedural generation and 74 handmade evaluation tasks, demonstrating meaningful zero-shot transfer and fine-tuning gains on difficult control problems.",
+          "skeptic_cand": "The handmade holdouts lie within the training distribution's support, and weak performance on larger environments limits claims of general mechanical understanding. Fine-tuning comparisons exclude five billion pretraining interactions from the downstream sample budget, while the most striking capability gains occur on only two of 74 levels and include a single pretrained seed.",
+          "verdict_reason": "Paper A narrowly wins because its distinctive systems architecture and benchmark remain valuable independently of its strongest generalization claims. Paper B delivers impressive empirical gains, but its central theoretical guarantee exceeds what the implemented projection establishes, weakening the conceptual advance over existing projection methods."
+        }
+      ],
+      "bidirectional": true,
+      "swap_consistency_rate": 1.0,
+      "total_latency_s": 130.83
+    },
+    "references": [
+      {
+        "paper_id": "HD6bWcj87Y",
+        "title": "Data Shapley in One Training Run",
+        "pages": 38,
+        "topic_similarity": 0.0964,
+        "sha256_short": "b99d5bf29ea7",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2406.11011.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "award",
+        "award_name": "ICLR 2025 Outstanding Paper",
+        "blind_mean_rank": 7.0
+      },
+      {
+        "paper_id": "tPNHOoZFl9",
+        "title": "Learning Dynamics of LLM Finetuning",
+        "pages": 32,
+        "topic_similarity": 0.1611,
+        "sha256_short": "b12f6015a66a",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2407.10490v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "award",
+        "award_name": "ICLR 2025 Outstanding Paper",
+        "blind_mean_rank": 10.0
+      },
+      {
+        "paper_id": "Ha6RTeWMd0",
+        "title": "SAM 2: Segment Anything in Images and Videos",
+        "pages": 42,
+        "topic_similarity": 0.0669,
+        "sha256_short": "664f5c4254db",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/award_2408.00714.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "award",
+        "award_name": "ICLR 2025 Outstanding Paper",
+        "blind_mean_rank": 1.0
+      },
+      {
+        "paper_id": "HvSytvg3Jh",
+        "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+        "pages": 32,
+        "topic_similarity": 0.141,
+        "sha256_short": "1b99c31b28f5",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/award_2410.02355.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "award",
+        "award_name": "ICLR 2025 Outstanding Paper",
+        "blind_mean_rank": 8.0
+      },
+      {
+        "paper_id": "CjwERcAU7w",
+        "title": "Training Language Models to Self-Correct via Reinforcement Learning",
+        "pages": 29,
+        "topic_similarity": 0.0982,
+        "sha256_short": "b384619e6083",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2409.12917.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 3.0
+      },
+      {
+        "paper_id": "xoXn62FzD0",
+        "title": "Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo",
+        "pages": 34,
+        "topic_similarity": 0.0858,
+        "sha256_short": "cf903046bd33",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2504.13139.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 5.0
+      },
+      {
+        "paper_id": "OlzB6LnXcS",
+        "title": "One Step Diffusion via Shortcut Models",
+        "pages": 17,
+        "topic_similarity": 0.1385,
+        "sha256_short": "bd273cef9776",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2410.12557v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 2.0
+      },
+      {
+        "paper_id": "8zJRon6k5v",
+        "title": "Amortized Control of Continuous State Space Feynman-Kac Model for Irregular Time Series",
+        "pages": 35,
+        "topic_similarity": 0.1457,
+        "sha256_short": "426c77c3e7cb",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2410.05602.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 11.0
+      },
+      {
+        "paper_id": "or8mMhmyRV",
+        "title": "MaestroMotif: Skill Design from Artificial Intelligence Feedback",
+        "pages": 29,
+        "topic_similarity": 0.0679,
+        "sha256_short": "71c22d9c9da3",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2412.08542.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 6.0
+      },
+      {
+        "paper_id": "UV5p3JZMjC",
+        "title": "Learning Randomized Algorithms with Transformers",
+        "pages": 21,
+        "topic_similarity": 0.0377,
+        "sha256_short": "683964960fca",
+        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2408.10818v1.pdf",
+        "provenance": "arxiv_venue_verified",
+        "source_url": null,
+        "tier": "oral",
+        "blind_mean_rank": 9.0
+      }
+    ]
+  },
+  "pairwise": {
+    "candidate_key": "CAND_Kinetix_ICLR2025_Oral",
+    "model": "codex-cli:gpt-6.3-astra",
+    "n_anchors": 3,
+    "pw_win_rate": 1.0,
+    "pw_margin_mean": 2.1666666666666665,
+    "anchor_keys": [
+      "2412.04318",
+      "2410.02475",
+      "2410.21794"
+    ],
+    "anchor_details": [
+      {
+        "ref_key": "2412.04318",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Jax2D makes heterogeneous physical systems executable within a single computation graph, enabling massively parallel training across morphologies and tasks that conventional accelerator-based simulators struggle to accommodate. Kinetix turns this systems advance into a compelling research platform, demonstrating zero-shot transfer across 74 handmade environments and substantial fine-tuning gains on difficult tasks where specialist training struggles.",
+        "skeptic_cand": "The handmade holdouts lie within the training distribution's support, and shared symbolic observations and distance-based reward shaping limit how confidently successful transfer establishes general mechanical reasoning. The strongest capability gains occur on only two of 74 levels, while five billion pretraining interactions complicate claims of overall sample efficiency and the hardest zero-shot results remain weak.",
+        "verdict_reason": "Paper A delivers a distinctive systems capability and a reusable experimental platform whose value survives a conservative interpretation of its generalization results. Paper B presents a genuinely surprising empirical finding, but its missing fine-tuning controls leave greater uncertainty about whether extreme overfitting itself constitutes the breakthrough."
+      },
+      {
+        "ref_key": "2410.02475",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.0,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 2.0,
+        "advocate_cand": "Jax2D's dynamically specified computation graph enables accelerator-parallel simulation across fundamentally different morphologies and tasks, removing a substantial systems bottleneck in open-ended reinforcement learning. Kinetix exploits this capability to demonstrate transferable control skills from procedurally generated experience, including successful adaptation to tasks where extensive specialist training fails.",
+        "skeptic_cand": "The handmade holdouts remain within the training distribution's support, and weak performance on large environments limits claims of general mechanical reasoning. The fine-tuning comparisons exclude five billion pretraining interactions from downstream sample accounting, while the most striking capability gains occur on only two of 74 levels and the Car-Ramp demonstration uses a single pretrained seed.",
+        "verdict_reason": "Paper A introduces a genuinely enabling simulation capability and a reusable experimental framework whose research value survives conservative interpretation of its transfer results. Paper B delivers impressive quantitative gains, but its architectural novelty and causal attribution are less convincing because the reward schedule accounts for substantial improvements and a single expert nearly matches the full system."
+      },
+      {
+        "ref_key": "2410.21794",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 2.5,
+        "margin_cand_first": 2.0,
+        "margin_ref_first": 3.0,
+        "advocate_cand": "Jax2D's dynamically specified computation graph enables GPU-parallel simulation across heterogeneous morphologies, removing a substantial systems bottleneck for open-ended reinforcement learning. Kinetix turns that capability into a reusable research platform with 74 handmade evaluation tasks and compelling evidence that procedural pretraining supports both zero-shot control and sample-efficient adaptation.",
+        "skeptic_cand": "The handmade holdouts lie within the training distribution's support, and fully observable symbolic states plus distance shaping leave the stronger claim of general mechanical understanding underdetermined, particularly given weak performance on large tasks. Fine-tuning comparisons establish downstream sample efficiency but exclude five billion pretraining interactions from the specialist comparison, while the most striking capability gains occur on only two of 74 levels.",
+        "verdict_reason": "Paper_A establishes a substantive systems contribution whose research value survives a conservative interpretation of its generalization results. Paper_B reports impressive coordination gains, but its unequal observation access and circular attention validation undermine attribution to its central proposed mechanism."
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "total_latency_s": 133.629
   }
 }
