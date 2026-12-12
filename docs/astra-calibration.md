@@ -42,6 +42,15 @@ The 20 eligible papers comprised five rejections, seven posters, one spotlight a
 | Fixed 50th percentile, all | −0.0003 | [−0.0027, +0.0023] |
 | Original committee estimate, eligible | +0.0269 | [−0.0136, +0.0643] |
 
+**Poster versus oral.** This comparison excludes spotlights and rejections. Higher AUC means an actual oral more often outranks a poster. Ties count as half a win.
+
+| ICLR 2025 sample | Original committee AUC | Raw second AUC | Cross-fitted percentile AUC | Second minus original AUC, paired 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| All 12 orals and 24 posters | 0.590 | 0.578 | 0.559 | −0.012 [−0.198, +0.161] |
+| Seven orals and seven posters reaching Accept | 0.224 | 0.510 | 0.480 | +0.286 [−0.031, +0.643] |
+
+The intervals use 5,000 paired bootstrap draws, resampling papers within each tier and holding predictions fixed. They exclude uncertainty from refitting, reviewer sampling and reference selection. Both include zero. Conditioning on an already high first score narrows its range. Fourteen qualifying papers give too little evidence to claim improved tier prediction. This cohort has no separate award labels, so it cannot validate award discrimination.
+
 **Resolution and ranking.** Ten eligible papers won all three first-panel duels. They had five distinct oral scores from 34.7 to 94.4 out of 100, spanning the 37th to 99th out-of-fold percentiles. Among the eight eligible papers in the top decile of the original overall ranking, there were four distinct oral scores. Across the full study the same paper won in both orders in 280 of 288 matchups (97.2%).
 
 The raw second score averaged 26.4 for rejections, 38.2 for posters, 39.2 for spotlights and 49.7 for orals. Distinguishing the 12 actual orals from the 36 other accepted papers gave unweighted AUCs of 0.639 for the original committee estimate, 0.563 for the raw second score and 0.558 for its cross-fitted percentile. Among only the 15 eligible accepted papers, these AUCs were 0.304, 0.446 and 0.420. The second score resolves some ties, but it is a weak predictor of program tier. It should not be used as an oral-selection probability.

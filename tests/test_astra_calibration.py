@@ -27,7 +27,7 @@ def rows():
             p = 0.08 + (i + 2 * j) * 0.055
             result.append({
                 "paper_id": f"paper-{i}-{j}", "tier": tier, "y_accept": int(j > 0),
-                "oral_raw": (i + 2 * j) / 14, "p_single_shot": p,
+                "oral_raw": (i + 2 * j) / 14, "p_single_shot": p, "p_oracle": p,
                 "overall_percentile": i / 7, "first_win_rate": j / 3,
                 "oral_margins": [[1, 1], [-1, 1], [-1, -1]],
                 "positioning": classify_positioning(p, 0.317),
@@ -95,8 +95,18 @@ def test_brier_deltas_reproduce_and_no_gate_is_supported(calibration, rows):
         row["positioning"] = classify_positioning(0.15, calibration.PRIOR)
     report = calibration.assess(calibration.cross_fit(rows))
     assert report["weighted_metrics"]["gated"] is None
+    assert report["oral_vs_poster"]["gated"] is None
     assert report["standing"]["gated_accepted"]["oral_vs_other_auc"]["oral_raw"] is None
     assert report["adjusted_minus_baseline_brier"]["first_oof"]["difference"] == 0
+
+
+def test_tier_auc_excludes_spotlights_and_counts_ties(calibration, rows):
+    predictions = calibration.cross_fit(rows)
+    for r in predictions:
+        r["oral_raw"] = 0.6 if r["tier"] in ("oral", "poster") else 0.99
+    stats = calibration.oral_vs_poster(predictions)
+    assert stats["n_poster"] == stats["n_oral"] == 8
+    assert stats["scores"]["oral_raw"] == {"auc": .5, "ci95": [.5, .5]}
 
 
 def test_refuse_corrupt_inputs(calibration, rows):

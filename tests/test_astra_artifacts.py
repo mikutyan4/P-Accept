@@ -59,6 +59,12 @@ def test_published_scores_follow_the_manifest(monkeypatch):
     predictions = fit_astra.cross_fit(rows)
     recalculated = fit_astra.assess(predictions)
     assert len(validation["oof"]) == len(rows)
+    for subset in ("all", "gated"):
+        expected_tiers = validation["oral_vs_poster"][subset]
+        actual_tiers = recalculated["oral_vs_poster"][subset]
+        for key in expected_tiers["scores"]:
+            assert actual_tiers["scores"][key]["auc"] == pytest.approx(expected_tiers["scores"][key]["auc"])
+        assert actual_tiers["oral_minus_original"]["ci95"] == pytest.approx(expected_tiers["oral_minus_original"]["ci95"])
     for expected, r in zip(validation["oof"], predictions):
         assert r["paper_id"] == expected["paper_id"] and r["fold"] == expected["fold"]
         assert r["gated"] == expected["gated"]

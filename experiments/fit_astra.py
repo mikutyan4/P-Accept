@@ -129,6 +129,34 @@ def paired_delta(y, original, updated, weights, strata):
     }
 
 
+def oral_vs_poster(rows, *, gated_only=False, draws=5000):
+    """Oral as the positive class, excluding spotlights. Resample papers within tier.
+
+    Pairwise AUC gives ties half credit. The same bootstrap indices are used
+    for all scores. This is uncertainty conditional on the fitted predictions.
+    """
+    sample = [r for r in rows if not gated_only or r["gated"]]
+    positives = [r for r in sample if r["tier"] == "oral"]
+    negatives = [r for r in sample if r["tier"] == "poster"]
+    n, m = len(positives), len(negatives)
+    if not n or not m:
+        return None
+    rng = np.random.default_rng(SEED)
+    pos = rng.multinomial(n, np.full(n, 1 / n), size=draws)
+    neg = rng.multinomial(m, np.full(m, 1 / m), size=draws)
+    scores, boot = {}, {}
+    for field in ("p_single_shot", "p_oracle", "oral_raw", "percentile_oof"):
+        strong = np.array([r[field] for r in positives]).round(12)
+        ordinary = np.array([r[field] for r in negatives]).round(12)
+        pairs = (1.0 + np.sign(strong[:, None] - ordinary[None, :])) / 2
+        boot[field] = ((pos @ pairs) * neg).sum(axis=1) / (n * m)
+        scores[field] = dict(auc=float(pairs.mean()), ci95=np.quantile(boot[field], [.025, .975]).tolist())
+    delta = boot["oral_raw"] - boot["p_single_shot"]
+    return dict(n_oral=n, n_poster=m, scores=scores, draws=draws,
+                oral_minus_original=dict(delta=scores["oral_raw"]["auc"] - scores["p_single_shot"]["auc"],
+                                         ci95=np.quantile(delta, [.025, .975]).tolist()))
+
+
 def assess(rows):
     weights = population_weights(rows)
     y = np.array([r["y_accept"] for r in rows])
@@ -180,6 +208,7 @@ def assess(rows):
         "gated_adjusted_minus_baseline_brier": brier_deltas(gated) if gated.any() else None,
         "first_minus_original_brier": paired_delta(y, series["p_single_shot"], series["first_oof"], weights, tiers),
         "standing": standing, "saturation": saturation,
+        "oral_vs_poster": {"all": oral_vs_poster(rows), "gated": oral_vs_poster(rows, gated_only=True)},
         "oral_swap_agreement": float(np.mean([
             a * b > 0 for r in rows for a, b in r["oral_margins"]
         ])),
