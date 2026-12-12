@@ -257,13 +257,13 @@
     "p_pairwise_single_shot": 0.4515097642514613,
     "alpha_pw": 0.35,
     "positioning": {
-      "tier_key": "accept",
-      "tier_index": 3,
-      "label": "Accept",
-      "short_label": "Accept",
-      "label_zh": "建议录用",
-      "color": "#0d9488",
-      "summary": "Comfortably above the venue's typical acceptance bar and competitive against prior-year accepted papers.",
+      "tier_key": "strong_accept",
+      "tier_index": 4,
+      "label": "Strong Accept",
+      "short_label": "Strong Accept",
+      "label_zh": "强烈推荐录用",
+      "color": "#15803d",
+      "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
       "llr_vs_prior": 2.8375,
       "single_shot_llr_vs_prior": 1.4635,
       "lift_vs_prior": 3.104,
@@ -273,16 +273,17 @@
         "borderline_reject": 0.10806629876678597,
         "borderline_accept": 0.322005590287978,
         "accept": 0.6603166883760299,
-        "strong_accept": 0.9120122039674554
+        "strong_accept": 0.8515218662359085
       },
       "single_shot_cutoffs": {
         "reject": 0.0,
         "borderline_reject": 0.19869644155609714,
         "borderline_accept": 0.32202928420036214,
         "accept": 0.4888864285372427,
-        "strong_accept": 0.669414558910457
+        "strong_accept": 0.6119552263150352
       },
-      "veto_capped": false
+      "veto_capped": false,
+      "stage2_capped": false
     }
   },
   "ranking": {

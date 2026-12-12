@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | **$P(\text{Accept})$ (Oracle Consensus Merit)** | **17.7%** *(90% CI: 7.8%–38.8%)* | **0.94×** the ISCA base rate (18.9%) — de-noised probability of clearing the consensus bar ($s^* > \tau^*$, removing committee lottery noise $v_v/m_v$) |
 | **Single-Shot Committee Lottery ($P_{\text{1-shot}}$)** | **19.8%** *(90% CI: 11.4%–35.1%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |
-| **Positioning Tier** | **Borderline Reject** (`-0.08` log-odds lift) | Cutoffs at ISCA: Rej `<9%` · B-Rej `<21%` · B-Acc `<41%` · Acc `<66%` · Strong `≥66%` |
+| **Positioning Tier** | **Borderline Reject** (`-0.08` log-odds lift) | Cutoffs at ISCA: Rej `<9%` · B-Rej `<21%` · B-Acc `<41%` · Acc `<58%` · Strong `≥58%` & Stage 2 `>50%` |
 | **Target Venue** | **ISCA** ($\pi_v = 18.9\%$ · review noise $v=2.00, m=5.0$ ($\gamma_v=1.125$)) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 3$ permutations) |
 | **Offline Evaluator** | `codex-cli:gpt-6.3-astra` | Strictly blind & offline (zero web search, automated leak audit passed) |
 | **Signal Breakdown** | Listwise `17.0%` · Direct Pairwise `19.1%` | Fused with pairwise weight $\alpha_{pw} = 0.35$ |

@@ -273,16 +273,17 @@
         "borderline_reject": 0.09434921385195971,
         "borderline_accept": 0.20759223065436744,
         "accept": 0.4067879230199065,
-        "strong_accept": 0.6588381470935964
+        "strong_accept": 0.5767013966442738
       },
       "single_shot_cutoffs": {
         "reject": 0.0,
         "borderline_reject": 0.12937220003155767,
         "borderline_accept": 0.2215733572816841,
         "accept": 0.36435280564772965,
-        "strong_accept": 0.548219413105881
+        "strong_accept": 0.48587350077816316
       },
-      "veto_capped": false
+      "veto_capped": false,
+      "stage2_capped": false
     }
   },
   "ranking": {

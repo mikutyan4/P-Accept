@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | **$P(\text{Accept})$ (Oracle Consensus Merit)** | **91.3%** *(90% CI: 80.3%–97.4%)* | **2.88×** the ICLR base rate (31.7%) — de-noised probability of clearing the consensus bar ($s^* > \tau^*$, removing committee lottery noise $v_v/m_v$) |
 | **Single-Shot Committee Lottery ($P_{\text{1-shot}}$)** | **74.0%** *(90% CI: 63.6%–83.8%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |
-| **Positioning Tier** | **Strong Accept** (`+3.11` log-odds lift) | Cutoffs at ICLR: Rej `<16%` · B-Rej `<36%` · B-Acc `<66%` · Acc `<88%` · Strong `≥88%` |
+| **Positioning Tier** | **Strong Accept** (`+3.11` log-odds lift) | Cutoffs at ICLR: Rej `<16%` · B-Rej `<36%` · B-Acc `<66%` · Acc `<82%` · Strong `≥82%` & Stage 2 `>50%` |
 | **Target Venue** | **ICLR** ($\pi_v = 31.7\%$ · review noise $v=3.15, m=3.7$ ($\gamma_v=0.959$)) | Benchmarked against $K = 10$ prior-year accepted peers ($M = 3$ permutations) |
 | **Offline Evaluator** | `codex-cli:gpt-6.3-astra` | Strictly blind & offline (zero web search, automated leak audit passed) |
 | **Signal Breakdown** | Listwise `94.1%` · Direct Pairwise `83.0%` | Fused with pairwise weight $\alpha_{pw} = 0.35$ |

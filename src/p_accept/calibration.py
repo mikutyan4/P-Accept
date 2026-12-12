@@ -103,7 +103,7 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
         "label": "Strong Accept",
         "short": "Strong Accept",
         "zh": "强烈推荐录用",
-        "min_llr": 1.65,
+        "min_llr": 1.40,
         "color": "#15803d",
         "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
     },
