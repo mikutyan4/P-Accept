@@ -88,7 +88,9 @@ _LINE_DROP_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(?i)^.*\bsubmission\s*#?\d+.*(?:confidential|do\s+not\s+distribute).*$"),
     re.compile(r"(?i)^\s*[\*∗†‡§¶]?\s*(?:the\s+)?authors?\s+contributed\s+equally.*$"),
     re.compile(r"^\s*(?:19|20)\d{2}\.?\s*$"),  # orphan bare year lines (e.g. "2027.")
-    re.compile(r"^\s*\d{1,4}\s*$"),  # bare page numbers
+    # Note: bare page numbers are stripped geometrically in page top/bottom margins inside
+    # blind_pdf_file() rather than globally here, so stacked LaTeX fraction denominators
+    # (e.g. "\gamma / 2" extracted as "γ\n2") inside display equations are never deleted.
 ]
 
 # Section headers that terminate the main body (everything from here onward is stripped)
@@ -264,6 +266,9 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -
             # Geometric header/footer filter:
             # - On page 1 (idx 0): strip extreme top proceedings banner (y1 < 0.065*h) & bottom footer (y0 > 0.92*h)
             # - On pages 2+: strip top running headers (y1 < 0.085*h) & bottom footers (y0 > 0.915*h)
+            is_bare_page_num = bool(re.match(r"^\s*\d{1,4}\s*$", txt_clean))
+            if is_bare_page_num and (y1 < 0.12 * h or y0 > 0.87 * h):
+                continue
             if page_idx == 0:
                 if y1 < 0.065 * h and _looks_like_banner_or_venue(txt_clean):
                     continue
@@ -280,16 +285,7 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -
                 if y0 > 0.915 * h:
                     continue
 
-            # Two-column aware reading order: full-width blocks stay in y-order;
-            # left column before right column for two-column papers
-            is_left = x0 < 0.45 * w and x1 < 0.56 * w
-            is_right = x0 > 0.44 * w
-            col_key = 0 if (not is_left and not is_right) else (1 if is_left else 2)
-            preamble_cutoff = (page0_body_y0 - 0.005 * h) if page0_body_y0 is not None else (0.24 * h)
-            if page_idx == 0 and y0 < preamble_cutoff:
-                # Top of page 1 strictly above Abstract (title/authors) stays top-down
-                col_key = 0
-            kept.append((col_key, y0, txt_clean))
+            kept.append((x0, x1, y0, txt_clean))
 
             for ln in txt_clean.splitlines():
                 norm_ln = re.sub(r"\s+", " ", ln).strip()
@@ -299,14 +295,41 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -
         for ln in seen_on_page:
             line_page_counts[ln] += 1
 
-        # Sort blocks: full-width top (y < 0.35*h), then left col, then right col, then full-width bottom
-        if page_idx == 0:
-            kept.sort(key=lambda t: (t[0], t[1]))
-        else:
-            # Split into top spanning, left/right columns, bottom spanning by column bucket
-            kept.sort(key=lambda t: (t[0], t[1]))
+        # Detect whether this page is genuinely two-column before applying column-bucket sorting.
+        # On single-column pages (ICLR, NeurIPS, arXiv theory preprints), keep strict top-to-bottom
+        # y0 reading order so centered short display equations stay inline with their paragraphs!
+        preamble_cutoff = (page0_body_y0 - 0.005 * h) if page0_body_y0 is not None else (0.24 * h)
+        left_prose = sum(
+            1
+            for x0, x1, y0, txt_clean in kept
+            if (page_idx > 0 or y0 >= preamble_cutoff)
+            and x0 < 0.45 * w
+            and x1 < 0.55 * w
+            and len(txt_clean) >= 80
+        )
+        right_prose = sum(
+            1
+            for x0, x1, y0, txt_clean in kept
+            if (page_idx > 0 or y0 >= preamble_cutoff)
+            and x0 > 0.46 * w
+            and len(txt_clean) >= 80
+        )
+        is_two_col_page = left_prose >= 2 and right_prose >= 2
 
-        page_blocks_text.append([t[2] for t in kept])
+        ordered: list[tuple[int, float, str]] = []
+        for x0, x1, y0, txt_clean in kept:
+            if not is_two_col_page:
+                col_key = 0
+            else:
+                is_left = x0 < 0.45 * w and x1 < 0.56 * w
+                is_right = x0 > 0.44 * w
+                col_key = 0 if (not is_left and not is_right) else (1 if is_left else 2)
+                if page_idx == 0 and y0 < preamble_cutoff:
+                    col_key = 0
+            ordered.append((col_key, y0, txt_clean))
+        ordered.sort(key=lambda t: (t[0], t[1]))
+
+        page_blocks_text.append([t[2] for t in ordered])
 
     doc.close()
 
@@ -614,17 +637,36 @@ def blind_paper(
         body_text, known_authors=known_authors, title_to_scrub=title_to_scrub
     )
 
-    # Uniform length truncation on clean paragraph/sentence boundary
+    # Uniform length truncation preserving BOTH head (80%) and tail (20%) on clean boundaries
+    # so long papers (especially theory papers with later proofs/conclusions) never appear to end
+    # abruptly mid-proof and trigger false "missing proofs" flags.
     if len(clean_body) > max_body_chars:
-        cut = clean_body[:max_body_chars]
-        last_para = cut.rfind("\n\n")
-        last_sent = cut.rfind(". ")
-        if last_para > int(0.85 * max_body_chars):
-            clean_body = cut[:last_para].strip()
-        elif last_sent > int(0.85 * max_body_chars):
-            clean_body = cut[: last_sent + 1].strip()
+        omission_marker = (
+            "\n\n[... middle section omitted due to uniform cohort character budget; "
+            "do NOT treat omitted middle/appendix proofs or details as missing ...]\n\n"
+        )
+        avail = max(400, max_body_chars - len(omission_marker))
+        head_budget = int(0.80 * avail)
+        tail_budget = avail - head_budget
+
+        head_raw = clean_body[:head_budget]
+        last_para = head_raw.rfind("\n\n")
+        last_sent = head_raw.rfind(". ")
+        if last_para > int(0.80 * head_budget):
+            head_part = head_raw[:last_para].strip()
+        elif last_sent > int(0.80 * head_budget):
+            head_part = head_raw[: last_sent + 1].strip()
         else:
-            clean_body = cut.strip()
+            head_part = head_raw.strip()
+
+        tail_raw = clean_body[-tail_budget:]
+        first_para = tail_raw.find("\n\n")
+        if 0 < first_para < int(0.25 * tail_budget):
+            tail_part = tail_raw[first_para + 2 :].strip()
+        else:
+            tail_part = tail_raw.strip()
+
+        clean_body = f"{head_part}{omission_marker}{tail_part}"
 
     sections = [f"# [{anon_id}]"]
     if include_title and paper.title:

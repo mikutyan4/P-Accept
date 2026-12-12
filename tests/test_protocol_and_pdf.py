@@ -265,3 +265,57 @@ def test_peer_sidecar_flows_to_receipt_markdown_and_bilingual_html(tmp_path, mon
         assert f"{en} 1" in markdown
         assert f"{en} 1" in english
         assert f"{zh} 1" in chinese
+
+
+def test_blind_preserves_latex_fractions_and_head_tail_and_damped_core() -> None:
+    from p_accept.blind import blind_paper
+    from p_accept.ranking import ComparativeRankResult
+
+    # 1. Stacked LaTeX fraction denominators (lone "2" on its own line) must survive blinding.
+    body = (
+        "Abstract\nWe prove optimal scale learnability.\n\n"
+        "1 Introduction\nThere exists f in F satisfying\n"
+        "f(x_i) >= r_i + gamma\n2\nif b_i = +1, and f(x_i) <= r_i - gamma\n2\nif b_i = -1.\n\n"
+        + ("Proof step details. " * 250)
+        + "\n\n5 Concluding Proof\nTherefore Theorem 1 holds with tight sample complexity.\n"
+    )
+    bp = blind_paper(RawPaper("math_1", "Optimal Scale", body), "Paper_01", max_body_chars=1200)
+    assert "f(x_i) >= r_i + gamma\n2\nif b_i = +1" in bp.blind_text
+    assert "[... middle section omitted due to uniform cohort character budget" in bp.blind_text
+    assert "Therefore Theorem 1 holds with tight sample complexity." in bp.blind_text
+
+    # 2. Damped r_min_core prevents a single weak axis from double-tanking a standout paper,
+    #    while still penalizing papers weak on 2+ core axes.
+    rk_single_weak = ComparativeRankResult(
+        candidate_key="C",
+        model="m",
+        k_refs=10,
+        n_permutations=3,
+        dim_percentiles={"novelty": 1.0, "methodology": 0.9, "experiments": 0.0, "clarity": 0.9, "veto_resistance": 0.85, "overall": 0.9},
+        dim_mean_ranks={"novelty": 1.0, "methodology": 2.0, "experiments": 11.0, "clarity": 2.0, "veto_resistance": 2.5, "overall": 2.0},
+        pl_theta_candidate=0.5,
+        pl_margin=0.4,
+        rel_score_candidate=8.0,
+        rel_score_ref_mean=5.5,
+        rel_score_ref_std=1.5,
+        rel_score_z=1.6,
+        perm_std_overall=0.0,
+    )
+    assert abs(rk_single_weak.feature_dict_v2()["r_min_core"] - 0.45) < 1e-6
+
+    rk_multi_weak = ComparativeRankResult(
+        candidate_key="C2",
+        model="m",
+        k_refs=10,
+        n_permutations=3,
+        dim_percentiles={"novelty": 0.2, "methodology": 0.2, "experiments": 0.2, "clarity": 0.8, "veto_resistance": 0.2, "overall": 0.2},
+        dim_mean_ranks={"novelty": 9.0, "methodology": 9.0, "experiments": 9.0, "clarity": 3.0, "veto_resistance": 9.0, "overall": 9.0},
+        pl_theta_candidate=-0.5,
+        pl_margin=-0.5,
+        rel_score_candidate=4.0,
+        rel_score_ref_mean=6.0,
+        rel_score_ref_std=1.5,
+        rel_score_z=-1.3,
+        perm_std_overall=0.0,
+    )
+    assert abs(rk_multi_weak.feature_dict_v2()["r_min_core"] - 0.20) < 1e-6

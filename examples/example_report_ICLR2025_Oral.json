@@ -1,5 +1,5 @@
 {
-  "candidate": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/Kinetix_ICLR2025_Oral.pdf",
+  "candidate": "Kinetix_ICLR2025_Oral.pdf",
   "candidate_title": "KINETIX: INVESTIGATING THE TRAINING OF GENERAL AGENTS THROUGH OPEN-ENDED PHYSICS-BASED CONTROL TASKS",
   "venue": "ICLR",
   "year": 2025,
@@ -36,7 +36,7 @@
         "pages": 18,
         "topic_similarity": 0.1813,
         "sha256_short": "1afe7e52030d",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.21794.pdf",
+        "source_path": "2410.21794.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -46,7 +46,7 @@
         "pages": 19,
         "topic_similarity": 0.1582,
         "sha256_short": "934761af4c10",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.18082.pdf",
+        "source_path": "2410.18082.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -56,7 +56,7 @@
         "pages": 21,
         "topic_similarity": 0.1926,
         "sha256_short": "5668307c2c75",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.11689v1.pdf",
+        "source_path": "2410.11689v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -66,7 +66,7 @@
         "pages": 15,
         "topic_similarity": 0.1828,
         "sha256_short": "acda709ba64e",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02475.pdf",
+        "source_path": "2410.02475.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -76,7 +76,7 @@
         "pages": 28,
         "topic_similarity": 0.0875,
         "sha256_short": "8cec6165175b",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2501.02709.pdf",
+        "source_path": "2501.02709.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -86,7 +86,7 @@
         "pages": 35,
         "topic_similarity": 0.2119,
         "sha256_short": "6bd42814ae4a",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2503.05306.pdf",
+        "source_path": "2503.05306.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -96,7 +96,7 @@
         "pages": 26,
         "topic_similarity": 0.1278,
         "sha256_short": "49130f2d4ff1",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2412.04318.pdf",
+        "source_path": "2412.04318.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -106,7 +106,7 @@
         "pages": 18,
         "topic_similarity": 0.1471,
         "sha256_short": "9362920383ec",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02479v1.pdf",
+        "source_path": "2410.02479v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -116,7 +116,7 @@
         "pages": 23,
         "topic_similarity": 0.1608,
         "sha256_short": "c17b622a8fad",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.05954v1.pdf",
+        "source_path": "2410.05954v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       },
@@ -126,7 +126,7 @@
         "pages": 17,
         "topic_similarity": 0.1075,
         "sha256_short": "5e891dff75fb",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2407.10804.pdf",
+        "source_path": "2407.10804.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null
       }
@@ -142,7 +142,7 @@
       "pages": 18,
       "topic_similarity": 0.1813,
       "sha256_short": "1afe7e52030d",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.21794.pdf",
+      "source_path": "2410.21794.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -152,7 +152,7 @@
       "pages": 19,
       "topic_similarity": 0.1582,
       "sha256_short": "934761af4c10",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.18082.pdf",
+      "source_path": "2410.18082.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -162,7 +162,7 @@
       "pages": 21,
       "topic_similarity": 0.1926,
       "sha256_short": "5668307c2c75",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.11689v1.pdf",
+      "source_path": "2410.11689v1.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -172,7 +172,7 @@
       "pages": 15,
       "topic_similarity": 0.1828,
       "sha256_short": "acda709ba64e",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02475.pdf",
+      "source_path": "2410.02475.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -182,7 +182,7 @@
       "pages": 28,
       "topic_similarity": 0.0875,
       "sha256_short": "8cec6165175b",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2501.02709.pdf",
+      "source_path": "2501.02709.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -192,7 +192,7 @@
       "pages": 35,
       "topic_similarity": 0.2119,
       "sha256_short": "6bd42814ae4a",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2503.05306.pdf",
+      "source_path": "2503.05306.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -202,7 +202,7 @@
       "pages": 26,
       "topic_similarity": 0.1278,
       "sha256_short": "49130f2d4ff1",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2412.04318.pdf",
+      "source_path": "2412.04318.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -212,7 +212,7 @@
       "pages": 18,
       "topic_similarity": 0.1471,
       "sha256_short": "9362920383ec",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.02479v1.pdf",
+      "source_path": "2410.02479v1.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -222,7 +222,7 @@
       "pages": 23,
       "topic_similarity": 0.1608,
       "sha256_short": "c17b622a8fad",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2410.05954v1.pdf",
+      "source_path": "2410.05954v1.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     },
@@ -232,7 +232,7 @@
       "pages": 17,
       "topic_similarity": 0.1075,
       "sha256_short": "5e891dff75fb",
-      "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s1/2407.10804.pdf",
+      "source_path": "2407.10804.pdf",
       "provenance": "arxiv_venue_verified",
       "source_url": null
     }
@@ -261,7 +261,7 @@
       "tier_index": 4,
       "label": "Strong Accept",
       "short_label": "Strong Accept",
-      "label_zh": "\u5f3a\u70c8\u63a8\u8350\u5f55\u7528",
+      "label_zh": "强烈推荐录用",
       "color": "#15803d",
       "summary": "Top-tier standing well above accepted peers (competitive for Oral / Spotlight / Best Paper recognition).",
       "llr_vs_prior": 3.1122,
@@ -356,7 +356,7 @@
   "dossier": {
     "research_area": "Open-Ended Reinforcement Learning",
     "novelty_and_delta_audit": "The conceptual delta is substantial at the benchmark and systems level, but incremental at the learning-algorithm level. Jax2D's dynamically specified scenes enable heterogeneous rigid-body morphologies to share a computation graph, making large-scale procedural physics training a meaningful advance over more structurally constrained simulators. Kinetix combines this capability with a unified control objective, procedural generation and 74 handmade evaluation tasks, extending ideas already established by XLand and PHYRE. PPO, SFL, graph-masked attention and entity message passing are established techniques, and the manuscript does not demonstrate an architectural breakthrough or substantiate its claimed expressive superiority over XLand.",
-    "methodology_and_soundness_audit": "The impulse-based simulator and Figure 2's combination of entity encoders, graph-masked attention and joint/thruster message passing form a technically coherent design, although the manuscript conflates permutation-equivariant attention with permutation invariance. The distance-based shaping reward lacks the discount correction required for general potential-based policy invariance, potentially changing optimal behavior on deceptive tasks such as Car-Ramp. SFL's empirical success estimates cannot distinguish genuinely impossible levels from solvable levels on which the current policy has yet to succeed, undermining the assertion that curriculum filtering resolves the unsolvable-level problem. The reported 4\u00d7 engine and 30\u00d7 end-to-end training speedups over Box2D are promising, but the supplied material lacks the hardware configurations, numerical-fidelity comparisons, solver sensitivity and curriculum rollout accounting needed to verify their practical significance.",
+    "methodology_and_soundness_audit": "The impulse-based simulator and Figure 2's combination of entity encoders, graph-masked attention and joint/thruster message passing form a technically coherent design, although the manuscript conflates permutation-equivariant attention with permutation invariance. The distance-based shaping reward lacks the discount correction required for general potential-based policy invariance, potentially changing optimal behavior on deceptive tasks such as Car-Ramp. SFL's empirical success estimates cannot distinguish genuinely impossible levels from solvable levels on which the current policy has yet to succeed, undermining the assertion that curriculum filtering resolves the unsolvable-level problem. The reported 4× engine and 30× end-to-end training speedups over Box2D are promising, but the supplied material lacks the hardware configurations, numerical-fidelity comparisons, solver sensitivity and curriculum rollout accounting needed to verify their practical significance.",
     "full_evaluation_and_visual_audit": "The evaluation uses entirely simulated workloads, 74 handmade holdout levels and 5 billion environment interactions per main training run, with Figure 3 reporting standard errors across five seeds. Figure 3 shows final zero-shot solve rates of approximately 75% on small, 32% on medium and only 10% on large environments, with the large-setting curve barely separating from random and the small-setting curve already near saturation at 1 billion interactions. Figure 4 aggregates 2,000 sampled levels per plot with 64 positioning and 64 measurement steps, showing persuasive diagonal structure for Car and Thrust but diffuse results for random morphologies, without quantitative correlations or uncertainty estimates. Figure 5 demonstrates an aggregate improvement from approximately 60% to 70% after 100 million target-task interactions, striking gains on Walker-Hard and Hopper-Hard, and negative transfer on Thruster-Large-Obstacles, while Figure 6 shows Car-Ramp improving from approximately 5% zero-shot to 85% after 5 million fine-tuning steps versus zero successes from scratch after 1 billion steps, with only one pretrained seed and analogous exceptional behavior on just 2 of 74 levels. Transfer is convincingly demonstrated within this simulator, but broad mechanical understanding and comparative algorithmic superiority remain under-validated because the supplied figures omit quantitative DR, PLR and ACCEL comparisons, architecture and reward ablations, and compute-matched pretraining controls.",
     "writing_and_presentation_audit": "The figures communicate the benchmark, architecture and transfer behavior clearly, and the acknowledgement of negative transfer and exceptional cases is commendably candid. Reproducibility is compromised by reliance on unavailable appendices for implementation details, hyperparameters, throughput measurements, per-level results and competing curriculum experiments.",
     "fatal_flaw_severity": "major",
@@ -372,7 +372,7 @@
     "key_weaknesses_and_gaps": [
       "The central generalization claim substantially exceeds the evidence. Large-task zero-shot success remains around 10%, all holdouts lie within the training distribution's support, and no structurally disjoint evaluation establishes broader physical reasoning.",
       "The supplied evaluation lacks quantitative comparisons against DR, PLR and ACCEL and controlled ablations of graph masks, message passing, reward shaping and curriculum selection, preventing attribution of the observed gains.",
-      "The claimed 4\u00d7 simulator and 30\u00d7 training speedups cannot be independently assessed from the supplied material without hardware specifications, absolute throughput, matched solver accuracy and full training-cost accounting.",
+      "The claimed 4× simulator and 30× training speedups cannot be independently assessed from the supplied material without hardware specifications, absolute throughput, matched solver accuracy and full training-cost accounting.",
       "Fine-tuning comparisons exclude the 5-billion-interaction pretraining investment from their horizontal axes, establishing target-task sample efficiency while leaving total compute efficiency and amortization unresolved.",
       "The most dramatic capability result occurs on only 2 of 74 levels, Figure 6 uses a single pretrained seed, and the random-morphology heatmaps lack quantitative behavioral metrics, limiting confidence in the generality of these findings."
     ]
@@ -382,13 +382,13 @@
     "methodology": "stage1_cohort_reuse",
     "cohort_tier": "award_and_oral",
     "cohort_label": "Best Paper & Oral",
-    "cohort_label_zh": "\u6700\u4f73\u8bba\u6587\u4e0e\u53e3\u5934\u62a5\u544a",
+    "cohort_label_zh": "最佳论文与口头报告",
     "tier_counts": {
       "award": 4,
       "oral": 6
     },
     "basket_mix": "4 Best/Award + 6 Oral",
-    "basket_mix_zh": "4 \u7bc7\u6700\u4f73/\u83b7\u5956 + 6 \u7bc7\u53e3\u5934\u62a5\u544a",
+    "basket_mix_zh": "4 篇最佳/获奖 + 6 篇口头报告",
     "award_standing": {
       "n_awards": 4,
       "beaten": 3,
@@ -405,7 +405,7 @@
     "standing": {
       "key": "top_quartile",
       "label_en": "Top Quartile of Accepted Cohort",
-      "label_zh": "\u9ad8\u5206\u5f55\u7528\u524d\u5217"
+      "label_zh": "高分录用前列"
     },
     "ranking": {
       "candidate_key": "CAND_Kinetix_ICLR2025_Oral",
@@ -538,7 +538,7 @@
         "pages": 38,
         "topic_similarity": 0.0964,
         "sha256_short": "b99d5bf29ea7",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2406.11011.pdf",
+        "source_path": "2406.11011.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "award",
@@ -551,7 +551,7 @@
         "pages": 32,
         "topic_similarity": 0.1611,
         "sha256_short": "b12f6015a66a",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2407.10490v1.pdf",
+        "source_path": "2407.10490v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "award",
@@ -564,7 +564,7 @@
         "pages": 42,
         "topic_similarity": 0.0669,
         "sha256_short": "664f5c4254db",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/award_2408.00714.pdf",
+        "source_path": "award_2408.00714.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "award",
@@ -577,7 +577,7 @@
         "pages": 32,
         "topic_similarity": 0.141,
         "sha256_short": "1b99c31b28f5",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/award_2410.02355.pdf",
+        "source_path": "award_2410.02355.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "award",
@@ -590,7 +590,7 @@
         "pages": 29,
         "topic_similarity": 0.0982,
         "sha256_short": "b384619e6083",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2409.12917.pdf",
+        "source_path": "2409.12917.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",
@@ -602,7 +602,7 @@
         "pages": 34,
         "topic_similarity": 0.0858,
         "sha256_short": "cf903046bd33",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2504.13139.pdf",
+        "source_path": "2504.13139.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",
@@ -614,7 +614,7 @@
         "pages": 17,
         "topic_similarity": 0.1385,
         "sha256_short": "bd273cef9776",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2410.12557v1.pdf",
+        "source_path": "2410.12557v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",
@@ -626,7 +626,7 @@
         "pages": 35,
         "topic_similarity": 0.1457,
         "sha256_short": "426c77c3e7cb",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2410.05602.pdf",
+        "source_path": "2410.05602.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",
@@ -638,7 +638,7 @@
         "pages": 29,
         "topic_similarity": 0.0679,
         "sha256_short": "71c22d9c9da3",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2412.08542.pdf",
+        "source_path": "2412.08542.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",
@@ -650,7 +650,7 @@
         "pages": 21,
         "topic_similarity": 0.0377,
         "sha256_short": "683964960fca",
-        "source_path": "/home/miku/.gemini/antigravity/brain/559f4d94-cd4f-45d8-9b2c-a2e3afaef270/scratch/rerun_examples/pool_iclr2025_s2/2408.10818v1.pdf",
+        "source_path": "2408.10818v1.pdf",
         "provenance": "arxiv_venue_verified",
         "source_url": null,
         "tier": "oral",

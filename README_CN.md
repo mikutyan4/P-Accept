@@ -55,7 +55,7 @@
 | **Borderline Reject（边缘拒稿）** | 略低于往年录用中位数，建议按诊断意见补强后再投 |
 | **Reject（拒稿风险高）** | 与往年录用水平差距明显，建议进行较大规模重做 |
 
-*查看真实生成的 v3.0 完整 PDF 与 Markdown 示例报告：**[ICLR 2025 Oral 中文 PDF（`Kinetix` — 强烈推荐，91.3% · 第二阶段得分 70%）](examples/example_report_ICLR2025_Oral_zh.pdf)** · **[英文 PDF](examples/example_report_ICLR2025_Oral.pdf)**（[MD](examples/example_report_ICLR2025_Oral.md)） · **[大语言模型（`Context Language Models / CLM`，ICLR 2027 — 建议录用，86.9% · 第二阶段得分 56% PDF）](examples/example_report_CLM_ICLR2027.pdf)**（[MD](examples/example_report_CLM_ICLR2027.md)） · **[跨学科体系结构（`RPU` vs. ISCA — 边缘拒稿，17.7% PDF）](examples/example_report_RPU_vs_ISCA2025.pdf)**（[MD](examples/example_report_RPU_vs_ISCA2025.md)） · **[统计学习理论（`Scale-Sensitive Shattering`，ICLR 2027 — 边缘拒稿，11.8% PDF）](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)**（[MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)）。*
+*查看真实生成的 v3.0 完整 PDF 与 Markdown 示例报告：**[ICLR 2025 Oral 中文 PDF（`Kinetix` — 强烈推荐，91.3% · 第二阶段得分 70%）](examples/example_report_ICLR2025_Oral_zh.pdf)** · **[英文 PDF](examples/example_report_ICLR2025_Oral.pdf)**（[MD](examples/example_report_ICLR2025_Oral.md)） · **[NeurIPS 2026 最佳论文（`Scale-Sensitive Shattering` — 强烈推荐，95.5% · 第二阶段得分 96% PDF）](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.pdf)**（[MD](examples/example_report_Scale_Sensitive_Shattering_ICLR2027.md)） · **[大语言模型（`Context Language Models / CLM`，ICLR 2027 — 建议录用，86.9% · 第二阶段得分 56% PDF）](examples/example_report_CLM_ICLR2027.pdf)**（[MD](examples/example_report_CLM_ICLR2027.md)） · **[跨学科体系结构（`RPU` vs. ISCA — 边缘拒稿，17.7% PDF）](examples/example_report_RPU_vs_ISCA2025.pdf)**（[MD](examples/example_report_RPU_vs_ISCA2025.md)）。*
 
 ---
 

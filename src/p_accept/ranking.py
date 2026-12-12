@@ -50,8 +50,10 @@ DIM_RUBRICS: dict[str, str] = {
         "Penalize hidden overheads, broken assumptions, or hand-wavy designs."
     ),
     "experiments": (
-        "`experiments`: Full end-to-end empirical validation, SOTA baselines, ablations, workload realism/scale, "
-        "and whether figure/table evidence convincingly proves headline claims."
+        "`experiments`: Strength of validation appropriate to each paper's paradigm — for empirical/systems papers, "
+        "full end-to-end empirical validation, SOTA baselines, ablations, workload realism/scale, and figure/table evidence; "
+        "for pure-theory/mathematical papers, completeness and rigor of proofs, tightness/matching lower bounds, and "
+        "concrete constructions/examples (NEVER auto-rank a strong pure-theory paper last merely for lacking empirical plots)."
     ),
     "clarity": (
         "`clarity`: Exposition quality, organization, precision, and reproducibility. "
@@ -63,7 +65,7 @@ DIM_RUBRICS: dict[str, str] = {
     ),
     "overall": (
         "`overall`: Holistic PC acceptance & scientific impact priority — weighting genuine breakthrough novelty, "
-        "rigorous empirical proof, and absence of fatal veto flaws over surface polish."
+        "rigorous empirical or theoretical proof, and absence of central thesis-breaking flaws over surface polish."
     ),
 }
 
@@ -74,7 +76,7 @@ CRITICAL RULES:
 - All manuscripts in this cohort are anonymous peers; treat every paper identically.
 - Judge STRICTLY on the single aspect requested at the end of the prompt. Do NOT compensate or balance against other aspects.
 - ANTI-CLARITY-TAX RULE: Do NOT confuse neat presentation with true novelty, soundness, or overall impact.
-- STRICT VETO RULE: Top-tier conferences reject on a single fatal flaw (incremental novelty, missing key SOTA baselines, unproven core claims, or broken assumptions).
+- PROPORTIONAL VETO RULE: Weigh flaw severity proportionally against the magnitude of core contributions. Reserve bottom rankings for papers whose central thesis is invalidated, incremental, or broadly under-validated—do NOT let a single localized, fixable flaw or a budget-omitted middle/appendix section sink an otherwise breakthrough manuscript.
 - Produce a STRICT COMPLETE RANKING of ALL paper IDs from strongest (first) to weakest (last) with NO ties and NO omitted IDs.
 - Output ONLY a single valid JSON object matching the requested schema."""
 
@@ -118,7 +120,7 @@ CRITICAL RULES:
 - Judge ONLY from the provided anonymized technical dossiers. Do NOT guess authors, institutions, or venues.
 - All manuscripts in this cohort are anonymous peers; treat every paper identically.
 - ANTI-CLARITY-TAX RULE: Do NOT confuse neat presentation or a clean motivation plot with true research quality. Incremental, derivative papers are easy to write clearly—they MUST rank near the bottom on `novelty`, `veto_resistance`, and `overall`. Track `clarity` separately so ambitious, genuinely novel papers with dense exposition are NOT penalized on `overall`.
-- STRICT VETO RULE: Top-tier conferences reject on a single fatal flaw (incremental novelty, missing critical SOTA baselines, unproven core claims, or broken assumptions). A paper with a fatal/major novelty or empirical flaw MUST rank below solid, novel papers on `overall` and `veto_resistance`—never average away a veto flaw with good writing.
+- PROPORTIONAL VETO RULE: Weigh flaw severity proportionally against core contributions. A paper whose central thesis is broken, incremental, or broadly under-validated MUST rank below solid, novel papers on `overall` and `veto_resistance`—never average away a central veto flaw with good writing, but do NOT let a single localized/fixable flaw override an otherwise breakthrough contribution.
 - FULL SPREAD RULE: For `relative_scores` (1.0–10.0), anchor the cohort MEDIAN near 6.0, assign 2.0–4.5 to clear-reject / incremental / fatally flawed papers, 5.5–7.5 to solid accepts, and 8.5–9.8 to genuine standout / Best-Paper-caliber work. Use the FULL spread—do NOT cluster papers into 5.5–7.0.
 - For EVERY dimension, produce a STRICT COMPLETE RANKING of ALL paper IDs from strongest (first) to weakest (last) with NO ties and NO omitted IDs.
 - Output ONLY a single valid JSON object matching the exact schema requested."""
@@ -126,10 +128,10 @@ CRITICAL RULES:
 RANKING_V3_USER_TEMPLATE = """Compare the following {n_papers} anonymized full-paper forensic audits head-to-head across 6 dimensions:
 1. `novelty`: Conceptual breakthrough, non-trivial technical delta vs. prior art (penalize incremental repackaging sharply).
 2. `methodology`: Mathematical/algorithmic/architectural depth, soundness, feasibility, and rigor.
-3. `experiments`: Full end-to-end empirical validation, SOTA baselines, ablations, realism/scale, and figure/table proof of headline claims.
+3. `experiments`: Validation strength appropriate to each paper's paradigm — empirical baselines, ablations, scale, and figure/table proof for empirical papers, OR proof rigor, matching lower bounds, and constructions for pure-theory papers (never auto-penalize pure theory for lacking empirical plots).
 4. `clarity`: Exposition, organization, and precision (tracked separately—do NOT let this rescue low-novelty papers on `overall`).
-5. `veto_resistance`: Ranked from #1 = cleanest / fewest fatal flaws (no PC veto reason) to last = most severe fatal novelty/soundness/empirical veto flaws.
-6. `overall`: Holistic PC acceptance & impact priority—weighting breakthrough novelty, full empirical proof, and veto resistance over surface polish.
+5. `veto_resistance`: Ranked from #1 = cleanest / fewest central flaws (no thesis-breaking PC veto reason) to last = most severe central novelty/soundness/validation flaws.
+6. `overall`: Holistic PC acceptance & impact priority—weighting breakthrough novelty, rigorous empirical or theoretical proof, and veto resistance over surface polish.
 
 Valid paper IDs (EVERY list MUST contain ALL {n_papers} IDs exactly once, ordered from BEST to WORST):
 {id_list_str}
@@ -282,7 +284,11 @@ class ComparativeRankResult:
         r_nov = self.dim_percentiles["novelty"]
         r_meth = self.dim_percentiles["methodology"]
         r_exp = self.dim_percentiles["experiments"]
-        r_min_core = min(r_nov, r_meth, r_exp)
+        # Damped weakest-link across core dimensions: prevents a single localized weak axis
+        # (e.g. empirical experiments on a pure-theory paper) from double-crushing a standout paper,
+        # while still strongly penalizing papers weak on 2+ core axes.
+        core_sorted = sorted((r_nov, r_meth, r_exp))
+        r_min_core = 0.5 * core_sorted[0] + 0.5 * core_sorted[1]
         r_veto = self.dim_percentiles.get("veto_resistance", r_min_core)
         return {
             "r_overall": self.dim_percentiles["overall"],
@@ -792,7 +798,7 @@ CRITICAL RULES:
 - Judge ONLY from the provided anonymized full-text excerpts (which include both the Abstract/Intro/Method and the full Evaluation/Conclusion of each paper). Do NOT guess authors, institutions, or venues.
 - First play the ADVOCATE (Champion Defense) for BOTH papers: articulate the strongest affirmative reason a senior PC member would fight to accept each paper, including niche/theoretical/systems breakthroughs that might read densely.
 - Second play the SKEPTIC (Veto Audit) for BOTH papers: check first-principles math/bandwidth/resource consistency, baseline fairness, and whether novelty is genuine vs. incremental repackaging.
-- Third, decide which paper is MORE ACCEPT-WORTHY at an elite conference (NO ties!). Do NOT let neat presentation rescue an incremental or technically inconsistent paper; conversely, do NOT let minor missing experiments outweigh a genuine breakthrough unless the core claim is broken.
+- Third, decide which paper is MORE ACCEPT-WORTHY at an elite conference (NO ties!). Weigh overall scientific significance proportionally against flaws: do NOT let neat presentation rescue an incremental or fundamentally broken paper; conversely, do NOT let a single localized/fixable flaw, minor missing ablation, or budget-omitted middle/appendix section trigger a decisive loss (-2/-3) against a weaker/incremental paper unless the core thesis itself is completely invalidated with no salvageable contribution. Remember that pure-theory papers should be judged on theoretical breakthroughs and proof rigor rather than empirical plots.
 - Assign a signed dominance margin from -3 to +3 where:
     +3 = Paper_A decisively stronger (clear tier above)
     +2 = Paper_A clearly stronger
