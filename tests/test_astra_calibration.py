@@ -1,6 +1,7 @@
 """Offline regression tests for the blinded, stratified Astra calibration."""
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 
@@ -112,3 +113,31 @@ def test_plot_uses_the_fitted_model(tmp_path, calibration, rows):
     figure = tmp_path / "forecast.png"
     calibration.plot_curves(calibration.fit(rows), figure)
     assert figure.read_bytes().startswith(b"\x89PNG")
+
+
+def test_resumed_batches_use_the_same_manifest_and_keep_labels_private(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments import run_astra
+    from p_accept.blind import RawPaper
+
+    records = [
+        dict(paper_id=f"paper-{j}", title=f"Study {j}", authors=[], arxiv_id=f"2410.{j:05d}",
+             tier="oral", area="optimization", abstract="Matching only",
+             pdf_sha256=hashlib.sha256(b"early manuscript").hexdigest())
+        for j in range(4)
+    ]
+    (tmp_path / "test.json").write_text(json.dumps(records), encoding="utf-8")
+    (tmp_path / "pdfs").mkdir()
+    for j in (1, 2):
+        (tmp_path / "pdfs" / f"2410.{j:05d}v1.pdf").write_bytes(b"early manuscript")
+
+    def read_paper(path, **kwargs):
+        return RawPaper(raw_text="early manuscript", source_path=str(path), **kwargs)
+
+    monkeypatch.setattr(run_astra, "blind_pdf_file", read_paper)
+    selected = run_astra.load_pool(tmp_path, "test", offset=1, limit=2)
+    assert [p.paper_id for p in selected] == ["paper-1", "paper-2"]
+    assert all(p.label == "" and p.abstract == "" and p.raw_text == "early manuscript" for p in selected)
+    (tmp_path / "pdfs" / "2410.00001v1.pdf").write_bytes(b"revised manuscript")
+    with pytest.raises(ValueError, match="Unexpected PDF"):
+        run_astra.load_pool(tmp_path, "test", offset=1, limit=2)

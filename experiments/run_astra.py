@@ -22,10 +22,10 @@ from p_accept.evaluators import CheckpointStore
 from p_accept.oral import ORAL_K, closest_pool, evaluate_oral_pool
 
 
-def load_pool(folder, role, limit=None):
+def load_pool(folder, role, limit=None, offset=0):
     rows = json.loads((folder / f"{role}.json").read_text(encoding="utf-8"))
     papers = []
-    for row in rows[:limit]:
+    for row in rows[offset:][:limit]:
         path = folder / "pdfs" / f"{row['arxiv_id']}v1.pdf"
         if hashlib.sha256(path.read_bytes()).hexdigest() != row["pdf_sha256"]:
             raise ValueError(f"Unexpected PDF for {row['paper_id']}")
@@ -40,11 +40,13 @@ def load_pool(folder, role, limit=None):
     return papers
 
 
-def run(folder: Path, stage: str, workers: int, limit: int | None, dry_run: bool):
+def run(folder: Path, stage: str, workers: int, limit: int | None, dry_run: bool, offset: int = 0):
+    if offset < 0 or (limit is not None and limit <= 0):
+        raise ValueError("The offset must be nonnegative and the limit must be positive.")
     output = folder / stage
     output.mkdir(parents=True, exist_ok=True)
     ckpt = CheckpointStore(folder / "astra.jsonl")
-    candidates = load_pool(folder, "test", limit)
+    candidates = load_pool(folder, "test", limit, offset)
     references = load_pool(folder, "refs" if stage == "first" else "oral")
     k = 10 if stage == "first" else ORAL_K
     if {p.paper_id for p in candidates} & {r.paper_id for r in references}:
@@ -52,7 +54,7 @@ def run(folder: Path, stage: str, workers: int, limit: int | None, dry_run: bool
     if stage == "oral" and any(r.label != "oral" for r in references):
         raise ValueError("Oral reference labels required")
     print(f"{stage} • {len(candidates)} drafts / {len(references)} references • {len(ckpt)} cached calls")
-    for i, cand in enumerate(candidates, 1):
+    for i, cand in enumerate(candidates, offset + 1):
         dest = output / f"{cand.paper_id}.json"
         audit = closest_pool(cand, references, k=k)
         if len(audit.valid_refs) != k or audit.low_relevance:
@@ -81,6 +83,7 @@ def run(folder: Path, stage: str, workers: int, limit: int | None, dry_run: bool
         pending = dest.with_suffix(".tmp")
         pending.write_text(json.dumps(result, allow_nan=False, indent=2), encoding="utf-8")
         pending.replace(dest)
+        pymupdf.TOOLS.store_shrink(100)
         print(f"Completed {stage} for {cand.paper_id}, {len(ckpt)} cached calls", flush=True)
 
 
@@ -88,8 +91,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data/raw/astra"))
     parser.add_argument("--stage", choices=["first", "oral"], required=True)
-    parser.add_argument("--limit", type=int)
+    parser.add_argument("--offset", type=int, default=0, help="Skip this many candidates in manifest order")
+    parser.add_argument("--limit", type=int, help="Maximum number of candidates after the offset")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    run(args.data_dir, args.stage, args.workers, args.limit, args.dry_run)
+    run(args.data_dir, args.stage, args.workers, args.limit, args.dry_run, args.offset)
