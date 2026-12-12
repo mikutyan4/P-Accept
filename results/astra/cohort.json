@@ -1,0 +1,2072 @@
+{
+  "test": [
+    {
+      "paper_id": "ICLR2025_Kak2ZH5Itp",
+      "arxiv_id": "2410.08964",
+      "tier": "poster",
+      "pdf_sha256": "e739b32fc32f0d013c4562b7942e11b61165f3df16d3a65bcded4fb02a38ea49"
+    },
+    {
+      "paper_id": "ICLR2025_TlAdgeoDTo",
+      "arxiv_id": "2410.19803",
+      "tier": "spotlight",
+      "pdf_sha256": "aee69ec81245435f66d49dc43b9bfe5a42c74344131afbdea6f89aa0e0a24ee7"
+    },
+    {
+      "paper_id": "ICLR2025_tJE9WeqHEI",
+      "arxiv_id": "2405.08707",
+      "tier": "reject",
+      "pdf_sha256": "c3b74d9556a3ab0e4107299dc40cde129f83a39a09a4834cce091a2f5096064a"
+    },
+    {
+      "paper_id": "ICLR2025_IQxBDLmVpT",
+      "arxiv_id": "2407.14985",
+      "tier": "poster",
+      "pdf_sha256": "019c4bbce823ec1a8c6ea3060fcabb7416b54b65e2a61089dcd5349108b2f240"
+    },
+    {
+      "paper_id": "ICLR2025_X1OfiRYCLn",
+      "arxiv_id": "2410.08695",
+      "tier": "oral",
+      "pdf_sha256": "3da64cf278a6d426a3cb4e348579cf38bbcfdcb85ed1eda5ed345c844a0fcb95"
+    },
+    {
+      "paper_id": "ICLR2025_zkNCWtw2fd",
+      "arxiv_id": "2408.10536",
+      "tier": "reject",
+      "pdf_sha256": "a2f3c51ddfdbdb9dc25d16cda171a2634b4de00213fe3707f0a8480f7d4c9df0"
+    },
+    {
+      "paper_id": "ICLR2025_SrGP0ILoYa",
+      "arxiv_id": "2410.01778",
+      "tier": "reject",
+      "pdf_sha256": "459fc7d1e9b624d40faee2789e1cc7d59020b36a195b1d7bc2ab1b7ad616adc3"
+    },
+    {
+      "paper_id": "ICLR2025_CuwjD3cazX",
+      "arxiv_id": "2409.06411",
+      "tier": "reject",
+      "pdf_sha256": "a67f89ae8860ece929a658fa3799d2ca1e16707930555bb0d9298d5c002e53ab"
+    },
+    {
+      "paper_id": "ICLR2025_YD6xlDstbz",
+      "arxiv_id": "2410.01723",
+      "tier": "reject",
+      "pdf_sha256": "5a6c4873c5eb314a27c3f9279d5b90d98bdd599937309329917a301ea8f40ed6"
+    },
+    {
+      "paper_id": "ICLR2025_koza5fePTs",
+      "arxiv_id": "2406.13094",
+      "tier": "reject",
+      "pdf_sha256": "9da65cd8aa5cd609b0d7f0ed79cc6dbc118323d5772ed1ddeaad18f08d1ec55e"
+    },
+    {
+      "paper_id": "ICLR2025_C9ju8QQSCv",
+      "arxiv_id": "2405.14804",
+      "tier": "poster",
+      "pdf_sha256": "40f68c5a6ae1ac3604a91f807dadc267dd55ab90bcde1295723ca6a1324018ec"
+    },
+    {
+      "paper_id": "ICLR2025_daByonGVyo",
+      "arxiv_id": "2410.05078",
+      "tier": "reject",
+      "pdf_sha256": "45d68de73e7d0dc931d67da82031e7783e44394539ca5b9f5cc716f589284efe"
+    },
+    {
+      "paper_id": "ICLR2025_Zs8Z3sgnAA",
+      "arxiv_id": "2410.09397",
+      "tier": "reject",
+      "pdf_sha256": "da0b084f532d86c70d4e1911c33c658f92a11723345d55c3ae7da90d80eb6deb"
+    },
+    {
+      "paper_id": "ICLR2025_HnhNRrLPwm",
+      "arxiv_id": "2410.10139",
+      "tier": "oral",
+      "pdf_sha256": "0b9fd2da224effd84ac1fc0a9d75a67d55976afe97537b3ab587c2f998af99f4"
+    },
+    {
+      "paper_id": "ICLR2025_Njx1NjHIx4",
+      "arxiv_id": "2410.03006",
+      "tier": "spotlight",
+      "pdf_sha256": "86cb8fa907c8a409651f0901e56ab57065f3c389dbb9e102f2a0582e67ea2d4e"
+    },
+    {
+      "paper_id": "ICLR2025_MscdsFVZrN",
+      "arxiv_id": "2407.15390",
+      "tier": "poster",
+      "pdf_sha256": "0888e2f3883d5b3a04a41915653b1e46e9f494bd184d9c983024aa0182cf04f1"
+    },
+    {
+      "paper_id": "ICLR2025_Vi1PJjvEdh",
+      "arxiv_id": "2406.06140",
+      "tier": "reject",
+      "pdf_sha256": "ab4e93e5914eba6c825d3c739eea34aeade51526210de4ca035e543ef9a3a574"
+    },
+    {
+      "paper_id": "ICLR2025_Yk87CwhBDx",
+      "arxiv_id": "2408.08313",
+      "tier": "spotlight",
+      "pdf_sha256": "8b14c8fac55588b74237cbe104562c344315c6298556822398656950a35b524a"
+    },
+    {
+      "paper_id": "ICLR2025_7JlL8ECPJ7",
+      "arxiv_id": "2410.08336",
+      "tier": "reject",
+      "pdf_sha256": "1cf6e3ecd8c006dac725f468e49fce56da2fd8a93a25d852f89a23037110aff3"
+    },
+    {
+      "paper_id": "ICLR2025_44IKUSdbUD",
+      "arxiv_id": "2410.15616",
+      "tier": "reject",
+      "pdf_sha256": "78cefdb9efe6f8f9c03322fc76435ee8289a0e7240e8443aa43277e279b84834"
+    },
+    {
+      "paper_id": "ICLR2025_EO8xpnW7aX",
+      "arxiv_id": "2410.02942",
+      "tier": "oral",
+      "pdf_sha256": "f0c89be3aa531ad8f4cee1e60acff377dba805def7b5d0a66bfd6f2f8c0b0150"
+    },
+    {
+      "paper_id": "ICLR2025_LC2KxRwC3n",
+      "arxiv_id": "2409.14507",
+      "tier": "reject",
+      "pdf_sha256": "404254241e6c75d4952b701bb88e40b9b06d5b8322030eaaecabc677cd9cdb09"
+    },
+    {
+      "paper_id": "ICLR2025_A4eCzSohhx",
+      "arxiv_id": "2406.05753",
+      "tier": "poster",
+      "pdf_sha256": "8c06dab38c591dd121b66db7deaa58dae170fbb47343a7525d1ba8b033e6fd54"
+    },
+    {
+      "paper_id": "ICLR2025_BUj9VSCoET",
+      "arxiv_id": "2410.02475",
+      "tier": "poster",
+      "pdf_sha256": "acda709ba64ed9123c707f9ad2075cf21ea14ba1c97e3a6d4a763d9ccc65fdeb"
+    },
+    {
+      "paper_id": "ICLR2025_PTcMzQgKmn",
+      "arxiv_id": "2406.09827",
+      "tier": "poster",
+      "pdf_sha256": "1ea634319a8424615c6fe48c6da95b6daf17a17947f70489d0284747b3650603"
+    },
+    {
+      "paper_id": "ICLR2025_6Mxhg9PtDE",
+      "arxiv_id": "2406.05946",
+      "tier": "oral",
+      "pdf_sha256": "f5f7db841a3a2ea14c27b4c95417c840739dfaf61cc5177ce44a25adf1d00863"
+    },
+    {
+      "paper_id": "ICLR2025_yt7nxONs3J",
+      "arxiv_id": "2408.03360",
+      "tier": "reject",
+      "pdf_sha256": "e84f7b827bc33f95b5f74e9b921007f9ffd8e4db2256689fd37b745986f662ef"
+    },
+    {
+      "paper_id": "ICLR2025_vHO9mU87dc",
+      "arxiv_id": "2410.21465",
+      "tier": "reject",
+      "pdf_sha256": "fe74151a0f3e914f0fbccdf07eaeaf7e0edb1f126c6fb2621c117e8cf629f1e2"
+    },
+    {
+      "paper_id": "ICLR2025_aD2uwhLbnA",
+      "arxiv_id": "2410.10373",
+      "tier": "spotlight",
+      "pdf_sha256": "ba86fc21c8522b5f3571efe4a15a6e652fc722a445818e54d2e07d45a115362a"
+    },
+    {
+      "paper_id": "ICLR2025_dIaykjbiiL",
+      "arxiv_id": "2402.00607",
+      "tier": "reject",
+      "pdf_sha256": "997996e8c3636910e9df1d46c84cac0ecbb2fd0eccc331ca2eefbf3ab3afd3bc"
+    },
+    {
+      "paper_id": "ICLR2025_Jjr2Odj8DJ",
+      "arxiv_id": "2411.06037",
+      "tier": "poster",
+      "pdf_sha256": "d3d46a7264ca29dcf6711b48c1871d4748d3bbf402beec5254f206f4d0536517"
+    },
+    {
+      "paper_id": "ICLR2025_IHRQif8VQC",
+      "arxiv_id": "2408.05446",
+      "tier": "reject",
+      "pdf_sha256": "e249f16ef5d0f3b0f4fee240b9580e331aa80ec815da79978811555d0456a6e1"
+    },
+    {
+      "paper_id": "ICLR2025_ptTt8mhS7n",
+      "arxiv_id": "2410.01548",
+      "tier": "reject",
+      "pdf_sha256": "cb8e90dea8626b23645f86c1991d16222a763c2570d13854fe447cdc91fac98c"
+    },
+    {
+      "paper_id": "ICLR2025_hXm0Wu2U9K",
+      "arxiv_id": "2407.13399",
+      "tier": "spotlight",
+      "pdf_sha256": "6e8d07de5e2e274c85da0664e20a080fb8c3e5d38aed0c54fec499336122316f"
+    },
+    {
+      "paper_id": "ICLR2025_tKnPtyDt6H",
+      "arxiv_id": "2410.05952",
+      "tier": "reject",
+      "pdf_sha256": "fea93d9ff4a7b8b06b3e50806c4e06dccf292dcefffc86bf41b27e9a88538235"
+    },
+    {
+      "paper_id": "ICLR2025_CTC7CmirNr",
+      "arxiv_id": "2409.02908",
+      "tier": "poster",
+      "pdf_sha256": "95f3d0882e548045833c506ebb0a5756ca4a4fc6ef6bc8cc6bd6ad7b2e74f654"
+    },
+    {
+      "paper_id": "ICLR2025_TROUDY6Wg4",
+      "arxiv_id": "2410.06293",
+      "tier": "reject",
+      "pdf_sha256": "e6781961c14941c3da6f21a06b109540a8a4130a3c8e03470c4e143029a169c5"
+    },
+    {
+      "paper_id": "ICLR2025_2MqyCIxLSi",
+      "arxiv_id": "2410.06530",
+      "tier": "reject",
+      "pdf_sha256": "4288dec8eb453e804ae48ef4c88d62c78514328d2aef1b2f801b53a608d0ab44"
+    },
+    {
+      "paper_id": "ICLR2025_VYWBMq1L7H",
+      "arxiv_id": "2410.20771",
+      "tier": "poster",
+      "pdf_sha256": "f00bf0738c89fbda3ec57a90f17dec5624809dfd419b85c3a8d83a03bd288ab0"
+    },
+    {
+      "paper_id": "ICLR2025_mMPMHWOdOy",
+      "arxiv_id": "2308.09583",
+      "tier": "oral",
+      "pdf_sha256": "4410f139c4da2d48c42a0529f5ae9a63783d3c2c57f55b03a2df2a8c61f3e02c"
+    },
+    {
+      "paper_id": "ICLR2025_4X9RpKH4Ls",
+      "arxiv_id": "2408.14915",
+      "tier": "poster",
+      "pdf_sha256": "65ecea1fd30052c8d822860838247d091a223c3749215ca8bc12ca25148d51fa"
+    },
+    {
+      "paper_id": "ICLR2025_jsVehKnSj4",
+      "arxiv_id": "2410.03651",
+      "tier": "reject",
+      "pdf_sha256": "25598b4a3a7f347535a96e6ab0b0cefe7c197e61e239ae0ddacf09415a85d9e6"
+    },
+    {
+      "paper_id": "ICLR2025_gInIbukM0R",
+      "arxiv_id": "2409.01568",
+      "tier": "reject",
+      "pdf_sha256": "437b47d735af8b2a8bf060faad678001ed00aae748522901b43e63aae8c8635d"
+    },
+    {
+      "paper_id": "ICLR2025_fk4czNKXPC",
+      "arxiv_id": "2406.09308",
+      "tier": "reject",
+      "pdf_sha256": "a60258740c3fe0c93a38c81413b72bcb6ba0c943a7d2e890642b7c05349ee3fa"
+    },
+    {
+      "paper_id": "ICLR2025_sbG8qhMjkZ",
+      "arxiv_id": "2409.08469",
+      "tier": "oral",
+      "pdf_sha256": "16ebeaa69390de1abc771dcbb5e7f7fde6f56e3b2ab9d0a6b79dcd064301faa3"
+    },
+    {
+      "paper_id": "ICLR2025_ubuGgIPVD0",
+      "arxiv_id": "2309.01539",
+      "tier": "reject",
+      "pdf_sha256": "5a14109d982f44c54a50da84d1e6d29bdd76fc6906d5eb70e8f5b33016fe84a4"
+    },
+    {
+      "paper_id": "ICLR2025_IUmj2dw5se",
+      "arxiv_id": "2407.02408",
+      "tier": "spotlight",
+      "pdf_sha256": "383b4924d81e50be9d8d82c7202e526ae1994f1030d3baa6a77e3bb2719837fb"
+    },
+    {
+      "paper_id": "ICLR2025_72OSO38a2z",
+      "arxiv_id": "2410.01295",
+      "tier": "poster",
+      "pdf_sha256": "2aa45e5299bdd156b6b9e55dd5005f30146714a335da91b958678833569bdc6d"
+    },
+    {
+      "paper_id": "ICLR2025_xH53mFbwK8",
+      "arxiv_id": "2407.04108",
+      "tier": "reject",
+      "pdf_sha256": "c7ad2d3c51eeb851b6a5787471ac8ed6ac196220eef1b288d3b16aeef4e2d3de"
+    },
+    {
+      "paper_id": "ICLR2025_sYNWqQYJhz",
+      "arxiv_id": "2406.10630",
+      "tier": "poster",
+      "pdf_sha256": "74f67aa1d394b41d536d8c26a4248d55bf36817a9c5c2468daa54830233d1bf3"
+    },
+    {
+      "paper_id": "ICLR2025_4gaySj8kvX",
+      "arxiv_id": "2408.11052",
+      "tier": "spotlight",
+      "pdf_sha256": "b5ea91a107ff08f4ba30d7b317a95c5ea4cf5b93bb558ec18e2c289f679bf7a0"
+    },
+    {
+      "paper_id": "ICLR2025_uMLeOlzlZ2",
+      "arxiv_id": "2401.17244",
+      "tier": "reject",
+      "pdf_sha256": "bf231d0db1a6ed66ab4e24a8459e7e13192c5ac213774188ac98c93a87cacac7"
+    },
+    {
+      "paper_id": "ICLR2025_bSq0XGS3kW",
+      "arxiv_id": "2408.09162",
+      "tier": "poster",
+      "pdf_sha256": "c498744d50652a2cf3c1fc467c80d593929e719e6484896eea764bc52832c37e"
+    },
+    {
+      "paper_id": "ICLR2025_Pujt3ADZgI",
+      "arxiv_id": "2407.00617",
+      "tier": "oral",
+      "pdf_sha256": "cea37bebf70674c594f759421ca9dc25b77372e92663f9029e3a41be9b13b3ca"
+    },
+    {
+      "paper_id": "ICLR2025_dd0rUW29tQ",
+      "arxiv_id": "2312.02548",
+      "tier": "reject",
+      "pdf_sha256": "e2fb4340f4666bb9bb66107b3797bd6373a149538a3b5f6355e5c56bb5e7e4d8"
+    },
+    {
+      "paper_id": "ICLR2025_dbiLOMgMm7",
+      "arxiv_id": "2406.17467",
+      "tier": "reject",
+      "pdf_sha256": "df5fec949586571fcb69342ad61e628a1bdd654a136c4265d902434deb2c09c1"
+    },
+    {
+      "paper_id": "ICLR2025_2DD4AXOAZ8",
+      "arxiv_id": "2409.15012",
+      "tier": "reject",
+      "pdf_sha256": "2c1c78083ef420933054e07ba4b7a69060dec2b6c33e0e2b6395b4809370c216"
+    },
+    {
+      "paper_id": "ICLR2025_LiUfN9h0Lx",
+      "arxiv_id": "2406.18334",
+      "tier": "spotlight",
+      "pdf_sha256": "91c6de6c07a0efb1738a7b6388f7428860a858928a19230aaea8563162cf26ff"
+    },
+    {
+      "paper_id": "ICLR2025_TrVYEZtSQH",
+      "arxiv_id": "2406.09411",
+      "tier": "poster",
+      "pdf_sha256": "85a87bc31a867ab0b0c161209ab8068eccc91b153fb6c514ccfd9fd38a1c09e3"
+    },
+    {
+      "paper_id": "ICLR2025_5f3brwjeTl",
+      "arxiv_id": "2404.12916",
+      "tier": "reject",
+      "pdf_sha256": "a93ba17467d12e4fce1061ff20fd375cb262982942c99e2932e796a6938943c8"
+    },
+    {
+      "paper_id": "ICLR2025_ys16t9FcLN",
+      "arxiv_id": "2312.13130",
+      "tier": "reject",
+      "pdf_sha256": "2764e84a549985428271120d6d8e620ab8f5c0676ee7d39495065009f5cffde2"
+    },
+    {
+      "paper_id": "ICLR2025_PY7KSh29Z8",
+      "arxiv_id": "2408.14080",
+      "tier": "poster",
+      "pdf_sha256": "c453a66b226f22057a7f0d3bf63e64f6f886669225195d394bdcfa66f3ba71bd"
+    },
+    {
+      "paper_id": "ICLR2025_qTWDpbF47t",
+      "arxiv_id": "2407.06182",
+      "tier": "reject",
+      "pdf_sha256": "b7fee922808115c6c2f3c71faeea0eb9c4bf522adfbeed77d123ed4c83e7c4c2"
+    },
+    {
+      "paper_id": "ICLR2025_ny8T8OuNHe",
+      "arxiv_id": "2404.09967",
+      "tier": "oral",
+      "pdf_sha256": "f1aa17535172c854611f62aa520998ad2bc54c58e98fc277a8cafa42a5a31ded"
+    },
+    {
+      "paper_id": "ICLR2025_INFfvQArFY",
+      "arxiv_id": "2410.06331",
+      "tier": "reject",
+      "pdf_sha256": "104decdc5e8d7a5e1cc43d8acc971e08168b3fe6030163934c8d222728e1e599"
+    },
+    {
+      "paper_id": "ICLR2025_BgxsmpVoOX",
+      "arxiv_id": "2410.22376",
+      "tier": "spotlight",
+      "pdf_sha256": "42f331d76fe43b07db204199f15c12e28ff7958ec2fe97dfef6b98bc50b6f9dc"
+    },
+    {
+      "paper_id": "ICLR2025_FrFQpAgnGE",
+      "arxiv_id": "2411.04986",
+      "tier": "poster",
+      "pdf_sha256": "f255c77a5d674af4dbe069209d8c27ea0be015a382b4479e38ddae73b3719d3f"
+    },
+    {
+      "paper_id": "ICLR2025_yDy9fZXNJV",
+      "arxiv_id": "2411.00843",
+      "tier": "reject",
+      "pdf_sha256": "aa975ffcdd3726e53097f6896dff4f704ab36eef2525c123f15ed7dc47ae7fd2"
+    },
+    {
+      "paper_id": "ICLR2025_e2F0mJJeN0",
+      "arxiv_id": "2406.17188",
+      "tier": "reject",
+      "pdf_sha256": "6f7e9d7ce6d6e956e937af35dc3f231724e1ae38ae91c34cd02143fe2753aba2"
+    },
+    {
+      "paper_id": "ICLR2025_o2arTYxsXd",
+      "arxiv_id": "2407.11078",
+      "tier": "reject",
+      "pdf_sha256": "1e056536a066d84049aec144871a5503bba32ef756afd26a6f90f106b75b2ff5"
+    },
+    {
+      "paper_id": "ICLR2025_JWtrk7mprJ",
+      "arxiv_id": "2411.00161",
+      "tier": "oral",
+      "pdf_sha256": "b8a77d8915ae1ae8b8da901e326b120dc3822717f0c57e30e6ae0bcb97d2a4b0"
+    },
+    {
+      "paper_id": "ICLR2025_NPSZ7V1CCY",
+      "arxiv_id": "2402.07594",
+      "tier": "poster",
+      "pdf_sha256": "a6e99d14577e753c5276ca5febe82da70da2bedd5946cae7cb2de9b733222b82"
+    },
+    {
+      "paper_id": "ICLR2025_F0Zd3knG9j",
+      "arxiv_id": "2408.15138",
+      "tier": "reject",
+      "pdf_sha256": "a9e6d5344ea3d1e5d19c5afc8a0a0d0b4e56e67bb283e70e51bd019f298b6313"
+    },
+    {
+      "paper_id": "ICLR2025_ogjBpZ8uSi",
+      "arxiv_id": "2407.01449",
+      "tier": "poster",
+      "pdf_sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa"
+    },
+    {
+      "paper_id": "ICLR2025_to4PdiiILF",
+      "arxiv_id": "2410.06491",
+      "tier": "reject",
+      "pdf_sha256": "408c36707e4210d31bd33098a58587afb27d6f482f51c630f474b40e3a897d5d"
+    },
+    {
+      "paper_id": "ICLR2025_r4Q86nBQka",
+      "arxiv_id": "2410.05871",
+      "tier": "reject",
+      "pdf_sha256": "a5d85e326b976283822ed45969562d94e77f427062a30baf9963c578d17de665"
+    },
+    {
+      "paper_id": "ICLR2025_KZgo2YQbhc",
+      "arxiv_id": "2406.05641",
+      "tier": "spotlight",
+      "pdf_sha256": "8b652c94f15c36dd91e3b94c66c60afedfd5a38b74cd5f974701e97bd9cefdb3"
+    },
+    {
+      "paper_id": "ICLR2025_SIE6VFps9x",
+      "arxiv_id": "2406.00222",
+      "tier": "poster",
+      "pdf_sha256": "f720ad460766d8fec2f1006e10d4ef6844491cd56f16fec4a5bbf8c3cffa8e90"
+    },
+    {
+      "paper_id": "ICLR2025_CRmiX0v16e",
+      "arxiv_id": "2406.02548",
+      "tier": "oral",
+      "pdf_sha256": "a559eedffd7ed36aa4d3cc02315d0c512ea46698227ef3745e960af5956489ed"
+    },
+    {
+      "paper_id": "ICLR2025_UFKC0lMTdK",
+      "arxiv_id": "2410.08209",
+      "tier": "reject",
+      "pdf_sha256": "b571bd38e829e1739f7f49d724d0f2ba851b1ff508ec0dfbae2635c1cbe1b325"
+    },
+    {
+      "paper_id": "ICLR2025_ouRX6A8RQJ",
+      "arxiv_id": "2411.11984",
+      "tier": "reject",
+      "pdf_sha256": "825b9299d9de5101705edf45300c0b7ff481d70cd3553e88db15e4768be14d31"
+    },
+    {
+      "paper_id": "ICLR2025_s5N7p5UjgR",
+      "arxiv_id": "2404.18988",
+      "tier": "reject",
+      "pdf_sha256": "19bddc0240365e6056a08c1acc79dad4e399953f734a9eda27b19fe800f3b2bd"
+    },
+    {
+      "paper_id": "ICLR2025_gVVoZtiQlt",
+      "arxiv_id": "2310.20438",
+      "tier": "reject",
+      "pdf_sha256": "1584afaea95ae76798e8cfe420b8d72f9e35fa9a67c4e53229ab92c8ce93ddf5"
+    },
+    {
+      "paper_id": "ICLR2025_NRYgUzSPZz",
+      "arxiv_id": "2410.14157",
+      "tier": "poster",
+      "pdf_sha256": "63a811b224f65e21ee4fa1b47d93b965dd3482ca2bebba0cc9e5d75a42042813"
+    },
+    {
+      "paper_id": "ICLR2025_g3xuCtrG6H",
+      "arxiv_id": "2408.16916",
+      "tier": "oral",
+      "pdf_sha256": "600b39e6cb8479aa32d1b27689f4df63eee3c01c5934af401ce5554403f3fa2d"
+    },
+    {
+      "paper_id": "ICLR2025_vgV4y086FY",
+      "arxiv_id": "2409.19800",
+      "tier": "reject",
+      "pdf_sha256": "91ade4b3a14b0514ff94cff40411596901dd4b619f419e8706b61e4c1ad36b21"
+    },
+    {
+      "paper_id": "ICLR2025_8KQzoD5XAr",
+      "arxiv_id": "2409.12993",
+      "tier": "poster",
+      "pdf_sha256": "84cf5674b19f8d07f4d893c996a54ab8e3a74c2fce4b2203267d85ed686a6f22"
+    },
+    {
+      "paper_id": "ICLR2025_SRpq5OBpED",
+      "arxiv_id": "2410.05454",
+      "tier": "spotlight",
+      "pdf_sha256": "32de2ae7df004718333f73c04bdcdd96e0e5bc7ed5262f443e9083b05ee5de40"
+    },
+    {
+      "paper_id": "ICLR2025_xlbXRJ2XCP",
+      "arxiv_id": "2409.05100",
+      "tier": "poster",
+      "pdf_sha256": "6b315085f85c803b89628bc073707c94a069a38abce66071abb00de103845fae"
+    },
+    {
+      "paper_id": "ICLR2025_CFMdrcK935",
+      "arxiv_id": "2409.18132",
+      "tier": "reject",
+      "pdf_sha256": "d682e072abc916233f8b76e0ed37d1668425a6f6d8018901c33a75cf9da06442"
+    },
+    {
+      "paper_id": "ICLR2025_ySRsm6HDy5",
+      "arxiv_id": "2409.20067",
+      "tier": "reject",
+      "pdf_sha256": "930255a7ccca1110a55b1ed27e5ef6912986666fd43c1c91e2bdae8eb43b3687"
+    },
+    {
+      "paper_id": "ICLR2025_rxVvRBgqmS",
+      "arxiv_id": "2406.09326",
+      "tier": "spotlight",
+      "pdf_sha256": "45a32caec81d418793e83122aaf4ab3f27297187f33bd805c31d9055ed79f172"
+    },
+    {
+      "paper_id": "ICLR2025_MzHNftnAM1",
+      "arxiv_id": "2409.15268",
+      "tier": "poster",
+      "pdf_sha256": "8fbd0a413759dcbbff1e4d0d34a94e0c64bda8a8e61d611cc60abc9369bad22d"
+    },
+    {
+      "paper_id": "ICLR2025_gZky2pakRK",
+      "arxiv_id": "2409.16427",
+      "tier": "reject",
+      "pdf_sha256": "6b0aab4731eeb936b5608626cc0ae25dfc63a4aa90d323f6c30ceabc8a0f7efd"
+    },
+    {
+      "paper_id": "ICLR2025_YrycTjllL0",
+      "arxiv_id": "2406.15877",
+      "tier": "oral",
+      "pdf_sha256": "2dcdc85397ea5ee096c39afbf3e0e2a43f54daecb461e7b49dbe1b34e047833c"
+    },
+    {
+      "paper_id": "ICLR2025_rKMz6cDE7W",
+      "arxiv_id": "2311.14652",
+      "tier": "reject",
+      "pdf_sha256": "796bb7d2ff308b940da024d3f3da24e795c95344cae4bcdab14de127c13a66b4"
+    }
+  ],
+  "refs": [
+    {
+      "paper_id": "ICLR2025_wFD16gwpze",
+      "arxiv_id": "2410.09005",
+      "tier": "spotlight",
+      "pdf_sha256": "e0cdbc7db741d40dee68cdb9473b6e947dc4e66922d010ebf2cce263417f5787"
+    },
+    {
+      "paper_id": "ICLR2025_pZz0nOroGv",
+      "arxiv_id": "2410.06234",
+      "tier": "poster",
+      "pdf_sha256": "40f1973bf42d86cb01cbdfcef3e1a9c6caa9c5b311eabac103b248826f0ff7da"
+    },
+    {
+      "paper_id": "ICLR2025_5ck9PIrTpH",
+      "arxiv_id": "2410.13502",
+      "tier": "poster",
+      "pdf_sha256": "d4c9ab41defdee53a2c66c18036907335aedbb5a02d9d4c6e8658aeb52401ce6"
+    },
+    {
+      "paper_id": "ICLR2025_3cvwO5DBZn",
+      "arxiv_id": "2407.06172",
+      "tier": "poster",
+      "pdf_sha256": "6bee08ec3f4e69cbdace21723600db955f13459a40fb0615f36f8b1b72b797f5"
+    },
+    {
+      "paper_id": "ICLR2025_5IkDAfabuo",
+      "arxiv_id": "2410.18082",
+      "tier": "oral",
+      "pdf_sha256": "a861a11b66ef1ec7e8028a226b1e5852b9186b91b5ef53c966419585f740ba4a"
+    },
+    {
+      "paper_id": "ICLR2025_zd0iX5xBhA",
+      "arxiv_id": "2407.14414",
+      "tier": "poster",
+      "pdf_sha256": "6be773567e836735d9bd83c0e4875ecf8fb4c15da24c101f537aa4e916d84dfc"
+    },
+    {
+      "paper_id": "ICLR2025_G6aJyS0ZV0",
+      "arxiv_id": "2405.18416",
+      "tier": "poster",
+      "pdf_sha256": "5ae9eb8f94c44f097e685dd5991210735dd784fa394738d1512fcb9d91606cf5"
+    },
+    {
+      "paper_id": "ICLR2025_d5HUnyByAI",
+      "arxiv_id": "2405.17537",
+      "tier": "poster",
+      "pdf_sha256": "5beeda7ed675002d2deb04eb6b5325abd5b630e5c8852bfe7b8704a816db1da5"
+    },
+    {
+      "paper_id": "ICLR2025_Y8KK9kjgIK",
+      "arxiv_id": "2406.10354",
+      "tier": "poster",
+      "pdf_sha256": "5f9176e0c9f00c2d871d06aae6242dd2d882088dcbfcaf81dccbde27dce92fb1"
+    },
+    {
+      "paper_id": "ICLR2025_DhHIw9Nbl1",
+      "arxiv_id": "2410.02309",
+      "tier": "poster",
+      "pdf_sha256": "29b4d2cb29d5bb204a9d10ccbde557e6f8851992c20a513913b890f71ecefe9d"
+    },
+    {
+      "paper_id": "ICLR2025_4YpMrGfldX",
+      "arxiv_id": "2411.19842",
+      "tier": "poster",
+      "pdf_sha256": "379693612a20192a13e7615740b87763129f039be70642a9d1abaee90b06f393"
+    },
+    {
+      "paper_id": "ICLR2025_Qj1KwBZaEI",
+      "arxiv_id": "2406.15812",
+      "tier": "poster",
+      "pdf_sha256": "da3519c172fe8ae4769dd519d0c168257fd4b8dae038deccf537afe092d55728"
+    },
+    {
+      "paper_id": "ICLR2025_4A9IdSa1ul",
+      "arxiv_id": "2402.02399",
+      "tier": "poster",
+      "pdf_sha256": "0862a9235fa96d67b9a08e8165ff364adb9e60bac3d80718a45359be9c67e41c"
+    },
+    {
+      "paper_id": "ICLR2025_AOlm45AUVS",
+      "arxiv_id": "2410.01101",
+      "tier": "poster",
+      "pdf_sha256": "fec81e0c018d36c4e02b37be23e18b35e33b81ae2cc72a54a71b7c3d2b6d2c1f"
+    },
+    {
+      "paper_id": "ICLR2025_00SnKBGTsz",
+      "arxiv_id": "2410.06215",
+      "tier": "spotlight",
+      "pdf_sha256": "f7f12759d7b8249e69907e3d2af9804376c5516acf73daffe5bf7c4d2b77da9b"
+    },
+    {
+      "paper_id": "ICLR2025_ROYSNn3vvB",
+      "arxiv_id": "2405.13392",
+      "tier": "poster",
+      "pdf_sha256": "730d6a930e0d3cc8fecc62418490528a8e0d0468061c26a199424abcbb73ff99"
+    },
+    {
+      "paper_id": "ICLR2025_3ogIALgghF",
+      "arxiv_id": "2410.07627",
+      "tier": "poster",
+      "pdf_sha256": "3e59c6df1e1b8d9b15440d87bb33395e6414387be69b2e2fc5ad4a23f1d80884"
+    },
+    {
+      "paper_id": "ICLR2025_J9eKm7j6KD",
+      "arxiv_id": "2406.11624",
+      "tier": "poster",
+      "pdf_sha256": "4b9caa244876d02e1fbcf1461e7ecf0ee9a3eb3d2136fd454369dc8d9b9ee02b"
+    },
+    {
+      "paper_id": "ICLR2025_LIBLIlk5M9",
+      "arxiv_id": "2409.07025",
+      "tier": "poster",
+      "pdf_sha256": "970de79c7236a880adceb0940946fc140883e65c4d762175c179f98539f1ca50"
+    },
+    {
+      "paper_id": "ICLR2025_Dem5LyVk8R",
+      "arxiv_id": "2410.05655",
+      "tier": "poster",
+      "pdf_sha256": "8467fb6d9ad53ddf40582b9eec317b46c3040de98d6b62d462bd856c0e2fecbc"
+    },
+    {
+      "paper_id": "ICLR2025_iWSl5Zyjjw",
+      "arxiv_id": "2406.14528",
+      "tier": "poster",
+      "pdf_sha256": "d7ba0f5580fe347df911397a5d2777fce631c2609c057fe64e9148ca99cf3d31"
+    },
+    {
+      "paper_id": "ICLR2025_ERv8ptegFi",
+      "arxiv_id": "2408.01584",
+      "tier": "poster",
+      "pdf_sha256": "8963e475d6c25ce75e26ecfba61fef17f4fbfe61319eedcfcd9b3b15c893916d"
+    },
+    {
+      "paper_id": "ICLR2025_8zxGruuzr9",
+      "arxiv_id": "2407.12878",
+      "tier": "poster",
+      "pdf_sha256": "43f6809970d3f0b2ef2d63600f30274b06de17d26ded7f919faede3dc458dc48"
+    },
+    {
+      "paper_id": "ICLR2025_st7XqFgbAH",
+      "arxiv_id": "2410.05434",
+      "tier": "poster",
+      "pdf_sha256": "1162f2885c2a1d42a81315f26705b376202fe02bfbf36c6b6d9290b4d0bfb38e"
+    },
+    {
+      "paper_id": "ICLR2025_QE1LFzXQPL",
+      "arxiv_id": "2410.01756",
+      "tier": "poster",
+      "pdf_sha256": "7c2f806e72f2c1a22fbdd07f9bd7ef2d3ae67fb17c7612f2faa166d2f60ebe65"
+    },
+    {
+      "paper_id": "ICLR2025_4ZX2a3OKEV",
+      "arxiv_id": "2411.05228",
+      "tier": "poster",
+      "pdf_sha256": "4cbc103f6877c33f4ec1b0cd4b1fd15c0cce433a37d481d8ecc82d6d31ee9bda"
+    },
+    {
+      "paper_id": "ICLR2025_u63OVngeSp",
+      "arxiv_id": "2405.18314",
+      "tier": "poster",
+      "pdf_sha256": "506e22f92cd1e4318ead72faebc3a4525abc83b78df590d04e6ea368b4f1880e"
+    },
+    {
+      "paper_id": "ICLR2025_66NzcRQuOq",
+      "arxiv_id": "2410.05954",
+      "tier": "poster",
+      "pdf_sha256": "c17b622a8fad81c986fc70a31350a89d5d715c53d756a0556669982bda281fe1"
+    },
+    {
+      "paper_id": "ICLR2025_0yvZm2AjUr",
+      "arxiv_id": "2406.19501",
+      "tier": "spotlight",
+      "pdf_sha256": "1547f792a0cdabadaed005049c988c7fcba61e3f99e8cdaedbe2d25e5766a10a"
+    },
+    {
+      "paper_id": "ICLR2025_Ombm8S40zN",
+      "arxiv_id": "2410.08134",
+      "tier": "poster",
+      "pdf_sha256": "e9c7f8385a80cd24cf05f65c21c19d6a60d15a90c2f34f86101feeb65c2e01c4"
+    },
+    {
+      "paper_id": "ICLR2025_37EXtKCOkn",
+      "arxiv_id": "2406.00368",
+      "tier": "spotlight",
+      "pdf_sha256": "39a49a3db4f5654b993cdee5c4879690bb9563b8cda5f1432076d08b6d181086"
+    },
+    {
+      "paper_id": "ICLR2025_ftHNJmogT1",
+      "arxiv_id": "2406.14526",
+      "tier": "poster",
+      "pdf_sha256": "41bba6969b502f4038341a662311e048992831f1f678a91831014b6a198317da"
+    },
+    {
+      "paper_id": "ICLR2025_Bo62NeU6VF",
+      "arxiv_id": "2409.14586",
+      "tier": "oral",
+      "pdf_sha256": "ace00a4f05d9a17ff75dfcb9698659376beef321ab754b796c53d3eabe621158"
+    },
+    {
+      "paper_id": "ICLR2025_RQPSPGpBOP",
+      "arxiv_id": "2410.09181",
+      "tier": "poster",
+      "pdf_sha256": "d1289d7fabc4993f3e8fafb9311c8dc56ea602ef7822b4e4817aac2d408fb3cb"
+    },
+    {
+      "paper_id": "ICLR2025_QG31By6S6w",
+      "arxiv_id": "2410.15744",
+      "tier": "poster",
+      "pdf_sha256": "6cdfd7618f3b9a83e059c2d8f75b301613be76429fe440fb5c0c29f93aa92187"
+    },
+    {
+      "paper_id": "ICLR2025_6awxwQEI82",
+      "arxiv_id": "2410.03601",
+      "tier": "poster",
+      "pdf_sha256": "d957bd58dbffce07a2923e8027d1ebc50372f967ff4dd46217b33bd94d7cdf76"
+    },
+    {
+      "paper_id": "ICLR2025_Cr1XlGBGVm",
+      "arxiv_id": "2405.12001",
+      "tier": "poster",
+      "pdf_sha256": "19cdf072ed8c8e93654c43d660df50e68ad7cc805a78ac00fe351746559e3cda"
+    },
+    {
+      "paper_id": "ICLR2025_Io9yFt7XH7",
+      "arxiv_id": "2409.00101",
+      "tier": "poster",
+      "pdf_sha256": "39e6407bab71e3cfa3292276567e1fb8acbe3b1f58d6c1bb4aaa684a48daf6ef"
+    },
+    {
+      "paper_id": "ICLR2025_9XETcRsufZ",
+      "arxiv_id": "2410.19034",
+      "tier": "poster",
+      "pdf_sha256": "8644d235b53c8237deaa6a046dc1c1df89c31f2ff1873f3a5d2cf62e3a132cbb"
+    },
+    {
+      "paper_id": "ICLR2025_Cpr6Wv2tfr",
+      "arxiv_id": "2410.04083",
+      "tier": "poster",
+      "pdf_sha256": "0faa26773979a562bbd160981dccce28138b1a82a72a10bfebfeb8c0979311a1"
+    },
+    {
+      "paper_id": "ICLR2025_CGhgB8Kz8i",
+      "arxiv_id": "2410.10370",
+      "tier": "poster",
+      "pdf_sha256": "4d8fe2a4bfa74b31d8381b81f5a1548c6632258ee108f3471ca8544d010dc75f"
+    },
+    {
+      "paper_id": "ICLR2025_wtrDLMFU9v",
+      "arxiv_id": "2410.06617",
+      "tier": "poster",
+      "pdf_sha256": "0a1abc8157f557ce52018fac3fe65f39940a1532d4a532522efda9fb23f75487"
+    },
+    {
+      "paper_id": "ICLR2025_KEXoZxTwbr",
+      "arxiv_id": "2406.16360",
+      "tier": "poster",
+      "pdf_sha256": "e6c6ebca98d66828b583f45082b2f40cd9eb11e75967e44bf998cee5a5dbc0fb"
+    },
+    {
+      "paper_id": "ICLR2025_2GcR9bO620",
+      "arxiv_id": "2411.00121",
+      "tier": "poster",
+      "pdf_sha256": "9f504be60b0a46fde60254f477d223df159be5f6cb9af1992225c3c9a2bb5817"
+    },
+    {
+      "paper_id": "ICLR2025_G1n50BMqzm",
+      "arxiv_id": "2410.05586",
+      "tier": "poster",
+      "pdf_sha256": "5ab00a127055f6f276655393de96c45b0d70a3f4299419750f0a4af52907845d"
+    },
+    {
+      "paper_id": "ICLR2025_xaYlO03tIk",
+      "arxiv_id": "2411.04919",
+      "tier": "spotlight",
+      "pdf_sha256": "eea2a115153690eb2e0c01671e005a9c69b5ac570e8bc8bb38ebf09ae97fcad1"
+    },
+    {
+      "paper_id": "ICLR2025_Z0eiiV3Yyh",
+      "arxiv_id": "2411.05823",
+      "tier": "poster",
+      "pdf_sha256": "8615e6149c37c4989dd19a23ab9abbd2ba59667944b9e47f9d39a88889f711fc"
+    },
+    {
+      "paper_id": "ICLR2025_cRR0oDFEBC",
+      "arxiv_id": "2406.13542",
+      "tier": "spotlight",
+      "pdf_sha256": "b680abede41ac64f10e7b67237f6223c8407ee9d92f90b4c8f6433ca47fc3607"
+    },
+    {
+      "paper_id": "ICLR2025_G4wARwjF8M",
+      "arxiv_id": "2405.17890",
+      "tier": "poster",
+      "pdf_sha256": "74aea1fb24e3d155a3a888bfac4d2d259c8984be2a2d6192ca5370400832d890"
+    },
+    {
+      "paper_id": "ICLR2025_IDxZhXrpNf",
+      "arxiv_id": "2409.11321",
+      "tier": "poster",
+      "pdf_sha256": "876ce97862b4a0cc83eb93f90043367905c594f60675982fe9fe37b186eebdfd"
+    },
+    {
+      "paper_id": "ICLR2025_eBS3dQQ8GV",
+      "arxiv_id": "2410.23228",
+      "tier": "oral",
+      "pdf_sha256": "20a2a36942d0399a85f33edc82aa60f39b100e649716653186ced165d586b3b6"
+    },
+    {
+      "paper_id": "ICLR2025_CI5Cj0vktS",
+      "arxiv_id": "2410.03974",
+      "tier": "poster",
+      "pdf_sha256": "c21dafd35dbc40ca77c983891fe4e2fb57e116463442d66dc897f99ba5cbd93c"
+    },
+    {
+      "paper_id": "ICLR2025_DZcmz9wU0i",
+      "arxiv_id": "2410.09697",
+      "tier": "poster",
+      "pdf_sha256": "2e9a828980719dab184681d8e71b0bd86687fe2b1441b0eea168b0096f7c3304"
+    },
+    {
+      "paper_id": "ICLR2025_4BFzTrIjPN",
+      "arxiv_id": "2407.06325",
+      "tier": "poster",
+      "pdf_sha256": "f004e0f1ddf79e3368184a81037b6f5eefb5da64dd9fc8b08731834fb59034d9"
+    },
+    {
+      "paper_id": "ICLR2025_I393kV3bz4",
+      "arxiv_id": "2409.02483",
+      "tier": "poster",
+      "pdf_sha256": "14c7c7179c10813f76d170f425db64793545736c14db46380673ef0bc283ccf9"
+    },
+    {
+      "paper_id": "ICLR2025_rEQqBZIz49",
+      "arxiv_id": "2407.05649",
+      "tier": "poster",
+      "pdf_sha256": "267976b2cb868a4e83f0670c8eb0aa52fac2a8d9a211b231fa8a800bb352ee58"
+    },
+    {
+      "paper_id": "ICLR2025_0OTVNEm9N4",
+      "arxiv_id": "2404.08030",
+      "tier": "poster",
+      "pdf_sha256": "dd5a0a51d4609e19723e087919349672d4229162f76ea020e7dd3aa006495e7f"
+    },
+    {
+      "paper_id": "ICLR2025_7El7K1DoyX",
+      "arxiv_id": "2407.16615",
+      "tier": "poster",
+      "pdf_sha256": "35588fdda97b30f4e1449928135513c6901e3d45d4d89633d54be966a3bbb6da"
+    },
+    {
+      "paper_id": "ICLR2025_VpWki1v2P8",
+      "arxiv_id": "2410.20625",
+      "tier": "oral",
+      "pdf_sha256": "1199cc35ea0c57cd287706e3cc87667a643d0737cbc0b1f39ffe282782c4e34a"
+    },
+    {
+      "paper_id": "ICLR2025_Ouu3HnIVBc",
+      "arxiv_id": "2410.22194",
+      "tier": "poster",
+      "pdf_sha256": "9843c2d15d0e2dd64bee6eba5da20642c61cd519085e13cdb5b63747dd7bd905"
+    },
+    {
+      "paper_id": "ICLR2025_78Nn4QJTEN",
+      "arxiv_id": "2410.10781",
+      "tier": "spotlight",
+      "pdf_sha256": "d16d668e4a505ba9b9b670f16b2c9a181a61927ccd2e5117946e415ba071bc81"
+    },
+    {
+      "paper_id": "ICLR2025_44CoQe6VCq",
+      "arxiv_id": "2406.09170",
+      "tier": "poster",
+      "pdf_sha256": "9fac3fb07758f206227fb7322f77402490d7ea07196cbb5b79b5cd2afb940b83"
+    },
+    {
+      "paper_id": "ICLR2025_riTiq3i21b",
+      "arxiv_id": "2410.03859",
+      "tier": "poster",
+      "pdf_sha256": "4fa09c3734547e8ba4a5288e7e8d9273d1136c70295e4f91ef3592df0ead2a71"
+    },
+    {
+      "paper_id": "ICLR2025_yzloNYH3QN",
+      "arxiv_id": "2410.02642",
+      "tier": "poster",
+      "pdf_sha256": "713c5dc954f4627d793fc388d508e4d5e6cbf5906c327f214fd7d13020c0ea2a"
+    },
+    {
+      "paper_id": "ICLR2025_U9j40EohfY",
+      "arxiv_id": "2406.11458",
+      "tier": "poster",
+      "pdf_sha256": "6d92e312834773bff67f16420f8a5fb230ad20d14b4b5d722aa76fcdcd3ed165"
+    },
+    {
+      "paper_id": "ICLR2025_6Ai8SuDsh3",
+      "arxiv_id": "2410.15910",
+      "tier": "poster",
+      "pdf_sha256": "fe288b8135c7883be6f51d6903f317bcdcce3a929cfe0d085402be907dcdefac"
+    },
+    {
+      "paper_id": "ICLR2025_Pe3AxLq6Wf",
+      "arxiv_id": "2409.07402",
+      "tier": "poster",
+      "pdf_sha256": "a1108df410e34b60445f6949b6492d768f3537ecf7f99fc3afaaf93bf6b8a363"
+    },
+    {
+      "paper_id": "ICLR2025_l6QnSQizmN",
+      "arxiv_id": "2302.02182",
+      "tier": "spotlight",
+      "pdf_sha256": "994c79f283c102fa1bd79666c4cc320b7678a601a45649ff5bf0a24adeba235e"
+    },
+    {
+      "paper_id": "ICLR2025_2rWbKbmOuM",
+      "arxiv_id": "2410.10563",
+      "tier": "poster",
+      "pdf_sha256": "6911a8b97841fbf94b8c7d20d6812ee00ffd7bf2c03ea8410516c645702a625e"
+    },
+    {
+      "paper_id": "ICLR2025_2NqssmiXLu",
+      "arxiv_id": "2410.15756",
+      "tier": "poster",
+      "pdf_sha256": "ebd1efd25f33036b1d79465f755a4dd38ec3eccc7c292c4ccfa8630421f23d47"
+    },
+    {
+      "paper_id": "ICLR2025_9TClCDZXeh",
+      "arxiv_id": "2406.14995",
+      "tier": "poster",
+      "pdf_sha256": "d38a2db073182e260c765c5560544e6b7b3e7b489ac671a497ab99a2964aace7"
+    },
+    {
+      "paper_id": "ICLR2025_IIsTO4P3Ag",
+      "arxiv_id": "2410.13824",
+      "tier": "poster",
+      "pdf_sha256": "1dccba0c0f33858a8f4068f20384da249f5e28aff9b002cdec4b57e29773daa4"
+    },
+    {
+      "paper_id": "ICLR2025_1IuwdOI4Zb",
+      "arxiv_id": "2410.10306",
+      "tier": "poster",
+      "pdf_sha256": "fb965af2649f6d59626e55e3a223ea36da4e6d73f5dc80596b7905b9c4ba910d"
+    },
+    {
+      "paper_id": "ICLR2025_CvGqMD5OtX",
+      "arxiv_id": "2410.01943",
+      "tier": "poster",
+      "pdf_sha256": "61d1e379e733c38ed68a5a59cf3c96ac13941757957420ebc646883a03357fea"
+    },
+    {
+      "paper_id": "ICLR2025_cJd1BgZ9CS",
+      "arxiv_id": "2405.14105",
+      "tier": "poster",
+      "pdf_sha256": "315534e74ac9158674384d32ae909fb3dc90fa39c6b44a096aef77494d09280e"
+    },
+    {
+      "paper_id": "ICLR2025_Hcb2cgPbMg",
+      "arxiv_id": "2406.06811",
+      "tier": "poster",
+      "pdf_sha256": "6ecb99071c11588ea66a6e41f1d54bd71df91f99e55c1b6cd266f93ce4e01a6e"
+    },
+    {
+      "paper_id": "ICLR2025_Jrt9iWalFy",
+      "arxiv_id": "2410.02388",
+      "tier": "poster",
+      "pdf_sha256": "7633155d390625b13c9eefdf0c9cef4d40ffec2eaf0f9b0f1caf8f93141ab567"
+    },
+    {
+      "paper_id": "ICLR2025_QzPKSUUcud",
+      "arxiv_id": "2406.16085",
+      "tier": "poster",
+      "pdf_sha256": "552dc3d5f1fbf00dff3d445a8eb1e15088d4e74c22610159dd8f5b7e46efd28a"
+    },
+    {
+      "paper_id": "ICLR2025_INe4otjryz",
+      "arxiv_id": "2410.09695",
+      "tier": "poster",
+      "pdf_sha256": "1633f2d6b5f40bbe6b5db4a4e206d962f0af7dcf04fa81ebaa97a30e6d1ad5d5"
+    },
+    {
+      "paper_id": "ICLR2025_yWoV4Ca6ji",
+      "arxiv_id": "2410.03011",
+      "tier": "poster",
+      "pdf_sha256": "3019fc9dc6590ae1dbde8d13528af9d3b14fdbc050b0de80085a8461f9e9e9e0"
+    },
+    {
+      "paper_id": "ICLR2025_FBhKUXK7od",
+      "arxiv_id": "2411.07432",
+      "tier": "poster",
+      "pdf_sha256": "7b0fa75c3e2a36647f5aef172d65bdac7f605da8c2f27b4170f80127fed4e2f5"
+    },
+    {
+      "paper_id": "ICLR2025_4anfpHj0wf",
+      "arxiv_id": "2410.22493",
+      "tier": "poster",
+      "pdf_sha256": "e2203b86689f2ad5514f5de2309e2419d9d2deee3ee8764eb4375b161550c935"
+    },
+    {
+      "paper_id": "ICLR2025_7Qa2SpjxIS",
+      "arxiv_id": "2406.07358",
+      "tier": "poster",
+      "pdf_sha256": "db13d8af586fc739cf324fd8d87f5dc8d0f36da7f5a04d23b8c86dec9757519b"
+    },
+    {
+      "paper_id": "ICLR2025_I4YAIwrsXa",
+      "arxiv_id": "2408.08152",
+      "tier": "poster",
+      "pdf_sha256": "18b9bf9ce4a553b7c54ed4aab49f1f5a008f9b7e9915f2f164c8ef4da59559cd"
+    },
+    {
+      "paper_id": "ICLR2025_1eQT9OzfNQ",
+      "arxiv_id": "2401.03462",
+      "tier": "poster",
+      "pdf_sha256": "31025e4f20fb3f1a404ae2e77bd4987bcba9510b88b6554344ad19ef0fe781e2"
+    },
+    {
+      "paper_id": "ICLR2025_kSvoX0xdlO",
+      "arxiv_id": "2311.06835",
+      "tier": "poster",
+      "pdf_sha256": "3704acb98f1b23d24f7f1ad215481a11f05bdc407b1228bced49c578b029e477"
+    },
+    {
+      "paper_id": "ICLR2025_7XNgVPxCiA",
+      "arxiv_id": "2410.01322",
+      "tier": "poster",
+      "pdf_sha256": "f94681d3351f94c85b0a58d0172145ff814d43f10ddc9df0e3c3107ea739c85d"
+    },
+    {
+      "paper_id": "ICLR2025_8VG8tpPZhe",
+      "arxiv_id": "2411.00769",
+      "tier": "poster",
+      "pdf_sha256": "b11d3f9c2c2839665bc697d94db86ec439fe69111d18cbfcd1fe1cd11b8a1e0f"
+    },
+    {
+      "paper_id": "ICLR2025_DLDuVbxORA",
+      "arxiv_id": "2409.13652",
+      "tier": "poster",
+      "pdf_sha256": "dd9e00f002d19aef19b8c9d1d3e4fe60233d68d91a7ba8d1def5f21c0e75c1bb"
+    },
+    {
+      "paper_id": "ICLR2025_Oeb0I3JcVc",
+      "arxiv_id": "2306.14872",
+      "tier": "poster",
+      "pdf_sha256": "1344bcf67ae27095d8aa0b1dabcb1dc3a8d923b132791e984e6609633a520845"
+    },
+    {
+      "paper_id": "ICLR2025_oeDcgVC7Xh",
+      "arxiv_id": "2410.12730",
+      "tier": "poster",
+      "pdf_sha256": "322dfe229654f5c85f3e91d3adec850984f5b301bd3c4136dc723eff3b0e1eb8"
+    },
+    {
+      "paper_id": "ICLR2025_ROpY0qRUXL",
+      "arxiv_id": "2410.17961",
+      "tier": "poster",
+      "pdf_sha256": "d6d336df70a596412612ff2c5815dba5a5f14e9410fcfdfd03d0c289cbec9611"
+    },
+    {
+      "paper_id": "ICLR2025_RiS2cxpENN",
+      "arxiv_id": "2411.01293",
+      "tier": "poster",
+      "pdf_sha256": "893c0350686b905c54ed83dd6b24cb95f69ac1c8cd001f0e1bb6084bbad98d5c"
+    },
+    {
+      "paper_id": "ICLR2025_JVkdSi7Ekg",
+      "arxiv_id": "2410.00371",
+      "tier": "poster",
+      "pdf_sha256": "d647c7bff1ccb2d0ae805bab761177aba8cd50d81d0418ca174e9ae97054791b"
+    },
+    {
+      "paper_id": "ICLR2025_bmbRCRiNDu",
+      "arxiv_id": "2410.09918",
+      "tier": "poster",
+      "pdf_sha256": "fb8bfbff9bc419bed2a642cb8acf0341821dad2a3f4c3fc85fddf13a3e6cbb19"
+    },
+    {
+      "paper_id": "ICLR2025_1mXufFuv95",
+      "arxiv_id": "2405.18540",
+      "tier": "poster",
+      "pdf_sha256": "2b4ab6d2ed0ada6f87c303cf3c3f8a3c7949b759e63a14c56b826425d4ef80a6"
+    },
+    {
+      "paper_id": "ICLR2025_6MBqQLp17E",
+      "arxiv_id": "2410.03462",
+      "tier": "poster",
+      "pdf_sha256": "d1e6dcc295a2cf6de3816ec59ba3d507a79fad82a795c57b89cc5619468b660f"
+    },
+    {
+      "paper_id": "ICLR2025_3tukjsVyrE",
+      "arxiv_id": "2411.17607",
+      "tier": "poster",
+      "pdf_sha256": "e0934efcde77879b5599fc48c3b3576e5761466582fb5159f8d7e5347998e80e"
+    },
+    {
+      "paper_id": "ICLR2025_CbpWPbYHuv",
+      "arxiv_id": "2411.03884",
+      "tier": "poster",
+      "pdf_sha256": "bd63fb8a05e01a07cfaab74e83efb64560287ff6b9f9a0a4ed559f9c629a0594"
+    },
+    {
+      "paper_id": "ICLR2025_1Qpt43cqhg",
+      "arxiv_id": "2405.20445",
+      "tier": "poster",
+      "pdf_sha256": "c9e8151306b043418a2f493caca1e335b6d1fdd8e04ca27349a2e5e66d39733d"
+    },
+    {
+      "paper_id": "ICLR2025_Es4RPNDtmq",
+      "arxiv_id": "2410.02242",
+      "tier": "poster",
+      "pdf_sha256": "ef9e1f1efca77d9e9b015416bdfbc96bd91a59c411576539da17b59627a85207"
+    },
+    {
+      "paper_id": "ICLR2025_sIE2rI3ZPs",
+      "arxiv_id": "2410.24206",
+      "tier": "poster",
+      "pdf_sha256": "c6b3b2f7f1e81115a0db654c4a5e520468a0b1e6d05c67d7f7bfc344755435b7"
+    },
+    {
+      "paper_id": "ICLR2025_44z7HL4mfX",
+      "arxiv_id": "2408.14774",
+      "tier": "poster",
+      "pdf_sha256": "83c3a5f27d23f7141e879dd79c1cce83b05cb1ae675fb50f1ca03c428aba298c"
+    },
+    {
+      "paper_id": "ICLR2025_NQEe7B7bSw",
+      "arxiv_id": "2408.16673",
+      "tier": "poster",
+      "pdf_sha256": "b65de387788f84f9d94bcc05d3a9885f15f9e6905b6517c6b17904e49fd8af11"
+    },
+    {
+      "paper_id": "ICLR2025_R22JPTQYWV",
+      "arxiv_id": "2410.08210",
+      "tier": "poster",
+      "pdf_sha256": "cfcc935946346e14cc2889fa3b6307d98fbf1c0905fdd06af1f7b9a322bc720b"
+    },
+    {
+      "paper_id": "ICLR2025_IiagjrJNwF",
+      "arxiv_id": "2405.06394",
+      "tier": "poster",
+      "pdf_sha256": "260bc15c1318a1044ee6d3e84d33ac03ae5e700869dd0e032f93eaa221dd0c4c"
+    },
+    {
+      "paper_id": "ICLR2025_AcVpLS86RT",
+      "arxiv_id": "2409.20558",
+      "tier": "poster",
+      "pdf_sha256": "454b531b120bc8f1a65c3bd405f6c98862deb74891d9a3986b0898060f2a1cd5"
+    },
+    {
+      "paper_id": "ICLR2025_DhdqML3FdM",
+      "arxiv_id": "2405.16674",
+      "tier": "poster",
+      "pdf_sha256": "8f17e631aad2ff1f56c50d07c60ddda489061f03dbdcb0753fa9306d7b91c003"
+    },
+    {
+      "paper_id": "ICLR2025_AmEgWDhmTr",
+      "arxiv_id": "2410.05459",
+      "tier": "poster",
+      "pdf_sha256": "d83e72a7e8dec3f09e424c5fff815edaa63940ce39f06f6d5694f20dabe37be3"
+    },
+    {
+      "paper_id": "ICLR2025_iVxxgZlXh6",
+      "arxiv_id": "2406.20095",
+      "tier": "poster",
+      "pdf_sha256": "e1996f193c944ba2731fa660e036f6db6327fb38fdafbe75454cb9df28527feb"
+    },
+    {
+      "paper_id": "ICLR2025_QarKTT5brZ",
+      "arxiv_id": "2406.10819",
+      "tier": "poster",
+      "pdf_sha256": "cf9b6a91be805df6214834a880452be077802b45c9250ec5ea4d17a662c99e2f"
+    },
+    {
+      "paper_id": "ICLR2025_GpdO9r73xT",
+      "arxiv_id": "2406.01970",
+      "tier": "poster",
+      "pdf_sha256": "5ca23b700a7948d0a175be0e00f70a79e727215c096a8cdc591fd837dba2032c"
+    },
+    {
+      "paper_id": "ICLR2025_OaoDVZntGe",
+      "arxiv_id": "2410.21794",
+      "tier": "poster",
+      "pdf_sha256": "1852824e451a8f04b3208847fdb3d5f708c2beb745ff9af9d5040014ca34e77e"
+    },
+    {
+      "paper_id": "ICLR2025_qeXcMutEZY",
+      "arxiv_id": "2403.08728",
+      "tier": "poster",
+      "pdf_sha256": "f13f90a72e77948c68c872fe7bdd5667671f287837150deeb60dd85d7403c7d6"
+    },
+    {
+      "paper_id": "ICLR2025_P1qhkp8gQT",
+      "arxiv_id": "2406.13629",
+      "tier": "poster",
+      "pdf_sha256": "79eb43136a646bf0f68215db60b92f1808003aebd03b2aff05b54f93a997ab10"
+    },
+    {
+      "paper_id": "ICLR2025_Ox4AJ2Vurb",
+      "arxiv_id": "2409.15466",
+      "tier": "poster",
+      "pdf_sha256": "f1947fbb41d028b166762a790182222607f43e5f44d7e5b14605b26877965579"
+    },
+    {
+      "paper_id": "ICLR2025_9BiVepgmWW",
+      "arxiv_id": "2410.07698",
+      "tier": "poster",
+      "pdf_sha256": "da37c648f8169fc71ed6a91beaf14e91e40199d35d9c9d60f08b1b0efb163f02"
+    },
+    {
+      "paper_id": "ICLR2025_LvNROciCne",
+      "arxiv_id": "2410.17881",
+      "tier": "poster",
+      "pdf_sha256": "044aebc2eedadd909bbb6545b53b47288a61e785d55cc443ec4f9d8c1449a091"
+    },
+    {
+      "paper_id": "ICLR2025_1Njl73JKjB",
+      "arxiv_id": "2405.08366",
+      "tier": "poster",
+      "pdf_sha256": "88ae6ac06db15ac2bdea8b0fdfc85eef0e8ec929a22224791d52dbb8c534a19c"
+    },
+    {
+      "paper_id": "ICLR2025_S1Bv3068Xt",
+      "arxiv_id": "2405.20774",
+      "tier": "poster",
+      "pdf_sha256": "21d0f37e4c106760369aea3f71ca002bf06a700bdd6a53ee426b36a9910e9f71"
+    },
+    {
+      "paper_id": "ICLR2025_E4LAVLXAHW",
+      "arxiv_id": "2405.20777",
+      "tier": "poster",
+      "pdf_sha256": "150fbd44c8738f917c37fdeea8d57e432eab1c570fb8fcecd661a6cd892db40e"
+    },
+    {
+      "paper_id": "ICLR2025_CkKEuLmRnr",
+      "arxiv_id": "2410.05298",
+      "tier": "poster",
+      "pdf_sha256": "a33d2d172983613fc3074364e15f0b69cc9c8af4ca66654f1646ccc569df7bfc"
+    },
+    {
+      "paper_id": "ICLR2025_JYV2hrtFSv",
+      "arxiv_id": "2407.06189",
+      "tier": "poster",
+      "pdf_sha256": "6a38b8472fad81b38f63d0d0210f6378db59b6a45d680b4d54842ca05da180fc"
+    },
+    {
+      "paper_id": "ICLR2025_ISqx8giekS",
+      "arxiv_id": "2407.10032",
+      "tier": "poster",
+      "pdf_sha256": "3f5755b85dcb81d2c82ac065d0db250ab73a829ee827e2f6a8c0b8eb3644eb66"
+    },
+    {
+      "paper_id": "ICLR2025_LvTSvdiSwG",
+      "arxiv_id": "2404.15979",
+      "tier": "poster",
+      "pdf_sha256": "0147e7bf775ec5e7bda8d594c70ef4047520e6438672d268c004730cddf66c10"
+    },
+    {
+      "paper_id": "ICLR2025_G3aXjVAJjU",
+      "arxiv_id": "2410.22315",
+      "tier": "poster",
+      "pdf_sha256": "f337fd1e15db63951cfaabed76c325509968015b078fc5d515d9d010e15c5f13"
+    },
+    {
+      "paper_id": "ICLR2025_twIPSx9qHn",
+      "arxiv_id": "2410.02479",
+      "tier": "poster",
+      "pdf_sha256": "9362920383eca5e2306ed19e6cdd7abdf9e9eaf887712fda0012e6bcf70563f1"
+    },
+    {
+      "paper_id": "ICLR2025_wLmJIs1uqG",
+      "arxiv_id": "2404.03331",
+      "tier": "poster",
+      "pdf_sha256": "3a419b2bec47d0efa6e8591764e79b0033d364a00f80e72ce9e339f2c5766091"
+    },
+    {
+      "paper_id": "ICLR2025_ERce2rgMQC",
+      "arxiv_id": "2410.08968",
+      "tier": "poster",
+      "pdf_sha256": "64a41fd8d9774efb997fe31e699249e7afecb732498b7597f5b47bb6b0856e06"
+    },
+    {
+      "paper_id": "ICLR2025_LGafQ1g2D2",
+      "arxiv_id": "2410.05440",
+      "tier": "poster",
+      "pdf_sha256": "45a0656780405a975a62683b2fc49d51648dfe35ebab8cd33a653136ec92003f"
+    },
+    {
+      "paper_id": "ICLR2025_ePEZvQNFDW",
+      "arxiv_id": "2410.05431",
+      "tier": "poster",
+      "pdf_sha256": "965b556cc011783593e3389300abe025134cde348b5dbf146138aa9bcf3c1093"
+    },
+    {
+      "paper_id": "ICLR2025_4R71pdPBZp",
+      "arxiv_id": "2410.16946",
+      "tier": "poster",
+      "pdf_sha256": "c3ce52da1c34a52cbadea4d2823cd5def38284cff7ce282e1252f7572fb9c94a"
+    },
+    {
+      "paper_id": "ICLR2025_KxQRHOre9D",
+      "arxiv_id": "2410.09644",
+      "tier": "poster",
+      "pdf_sha256": "c9dcfe3ebd44703038c25acc3287fa2a65d679410f3718fd0f44feae01277ab4"
+    },
+    {
+      "paper_id": "ICLR2025_3OyaXFQuDl",
+      "arxiv_id": "2408.16737",
+      "tier": "poster",
+      "pdf_sha256": "74fb36984f65cae62ce19eff96ce11f47438b7eb9ff65b0f7dce6a8c04b4229a"
+    },
+    {
+      "paper_id": "ICLR2025_2mqb8bPHeb",
+      "arxiv_id": "2402.14167",
+      "tier": "poster",
+      "pdf_sha256": "2fce1efc16ed1c59a775ff5cd6fb4e8fa97cecc7fb2c6fdca92190e49902a59a"
+    },
+    {
+      "paper_id": "ICLR2025_3PguviI7Uf",
+      "arxiv_id": "2310.05375",
+      "tier": "poster",
+      "pdf_sha256": "8fdba2a068f5c45a81b3e2ecb1dd16b9ceb44c18f75b2947ea119b0a79d7f586"
+    },
+    {
+      "paper_id": "ICLR2025_EJfLvrzh2Q",
+      "arxiv_id": "2402.10482",
+      "tier": "poster",
+      "pdf_sha256": "517160d2cff435347c7ec425b3bbdf5eb154b4b6df2823fd8cb04bf3ba57ce4a"
+    },
+    {
+      "paper_id": "ICLR2025_oJgIRwkIUB",
+      "arxiv_id": "2409.05657",
+      "tier": "poster",
+      "pdf_sha256": "c55fd9abbbd427ff3e40d4a5cd4a0b3e96bac8cab1f1a386ce3ca8d4bca0f90a"
+    },
+    {
+      "paper_id": "ICLR2025_SUc1UOWndp",
+      "arxiv_id": "2410.02984",
+      "tier": "spotlight",
+      "pdf_sha256": "8fa76f2838a60017795b0043b5d8057a16e97919010769b99cbb883f8fec8324"
+    },
+    {
+      "paper_id": "ICLR2025_H2Gxil855b",
+      "arxiv_id": "2408.13055",
+      "tier": "spotlight",
+      "pdf_sha256": "b7e7d210afed7e0f6b8402bbe20570178f77935e880b0aca1a6dbcb6644f946e"
+    },
+    {
+      "paper_id": "ICLR2025_ujpAYpFDEA",
+      "arxiv_id": "2410.03168",
+      "tier": "spotlight",
+      "pdf_sha256": "11fc0add01f8e95a99c45756f3f2d1b1357939caad2e8dfc8d27009430e87616"
+    },
+    {
+      "paper_id": "ICLR2025_n9PDaFNi8t",
+      "arxiv_id": "2410.23218",
+      "tier": "spotlight",
+      "pdf_sha256": "ed7ba8eb36d50e36b14e480a3cb89ac9f8fe825d28f763acd8210dcb7ade8bd0"
+    },
+    {
+      "paper_id": "ICLR2025_GjM61KRiTG",
+      "arxiv_id": "2408.15313",
+      "tier": "spotlight",
+      "pdf_sha256": "648497656556eca3d3f9c3b9626d61e92f2cd7e05a002f25ace2fdb9698ad7e5"
+    },
+    {
+      "paper_id": "ICLR2025_k3gCieTXeY",
+      "arxiv_id": "2411.19799",
+      "tier": "spotlight",
+      "pdf_sha256": "1ae8888af3b39dc41637c452d55d9b78fd451ebcf0f7ddb2ad62ef394d2c24b9"
+    },
+    {
+      "paper_id": "ICLR2025_IF0Q9KY3p2",
+      "arxiv_id": "2410.03988",
+      "tier": "spotlight",
+      "pdf_sha256": "a67fa386bc69ac426c42e416aa4b002a7e985ab6cfc5af189cab2c8ef800725c"
+    },
+    {
+      "paper_id": "ICLR2025_aMBSY2ebPw",
+      "arxiv_id": "2409.19151",
+      "tier": "spotlight",
+      "pdf_sha256": "b53768215028faadd15ee8b42b09595a16624ab34d17eec6455d4cf616d15237"
+    },
+    {
+      "paper_id": "ICLR2025_nGiGXLnKhl",
+      "arxiv_id": "2403.02308",
+      "tier": "spotlight",
+      "pdf_sha256": "e48875b946deca1e9a398676119d6e79267c6759fb40c5b98d6ae2692c887e00"
+    },
+    {
+      "paper_id": "ICLR2025_ALzTQUgW8a",
+      "arxiv_id": "2410.16179",
+      "tier": "spotlight",
+      "pdf_sha256": "598f47fb2eb193e6f159fb162022b336db2415346facd11f754f04c7c1790ffb"
+    },
+    {
+      "paper_id": "ICLR2025_9VGTk2NYjF",
+      "arxiv_id": "2409.07398",
+      "tier": "oral",
+      "pdf_sha256": "3bff05f83bb406d4937c0a489d8da78bd6d67022a6d1e84fe1bbeadefb38a775"
+    },
+    {
+      "paper_id": "ICLR2025_tTPHgb0EtV",
+      "arxiv_id": "2409.01586",
+      "tier": "oral",
+      "pdf_sha256": "0379857c6f6207d54e1126328b8e2e511812f20ab64c2d36b3ebc6e1205f1bb5"
+    },
+    {
+      "paper_id": "ICLR2025_xDrFWUmCne",
+      "arxiv_id": "2405.15506",
+      "tier": "oral",
+      "pdf_sha256": "53150aab7153312b7a2dab29049d8c5d40108a94b9c813545436aac96859095f"
+    },
+    {
+      "paper_id": "ICLR2025_tc90LV0yRL",
+      "arxiv_id": "2408.08926",
+      "tier": "oral",
+      "pdf_sha256": "905d402c98e4ed07922325e2d638f56da10df62a4d10c4125f49720bee4ed106"
+    }
+  ],
+  "oral": [
+    {
+      "paper_id": "ICLR2025_E4Fk3YuG56",
+      "arxiv_id": "2411.09009",
+      "tier": "oral",
+      "pdf_sha256": "dcae7224924578b0a1b368fa04990a9984d82fee64575dd6c97b5f3012cc04e7"
+    },
+    {
+      "paper_id": "ICLR2025_EzjsoomYEb",
+      "arxiv_id": "2408.05486",
+      "tier": "oral",
+      "pdf_sha256": "5f43358b2e3e1f06a565c58dfc47460fff23c97763c91869d7cc2783c1e68254"
+    },
+    {
+      "paper_id": "ICLR2025_vzItLaEoDa",
+      "arxiv_id": "2410.03618",
+      "tier": "oral",
+      "pdf_sha256": "484127732b1d1ea97ab630776c124ef939203217d041e5be861958553c8ea156"
+    },
+    {
+      "paper_id": "ICLR2025_zBbZ2vdLzH",
+      "arxiv_id": "2408.07191",
+      "tier": "oral",
+      "pdf_sha256": "d46f03f5c2cfa2b9b94519c914448b123a468de6f1ee66fe832743791f3c97f5"
+    },
+    {
+      "paper_id": "ICLR2025_XFYUwIyTxQ",
+      "arxiv_id": "2408.11811",
+      "tier": "oral",
+      "pdf_sha256": "0b652580b5c14e6c9d1ffac158a3c16ea5ea23625c07c06bf5c47a67d67b64f0"
+    },
+    {
+      "paper_id": "ICLR2025_t7P5BUKcYv",
+      "arxiv_id": "2410.07348",
+      "tier": "oral",
+      "pdf_sha256": "1d089e8cf51adf9ee37337830796658682bcedf3a47a53eba939cd1ce38be05a"
+    },
+    {
+      "paper_id": "ICLR2025_QEHrmQPBdd",
+      "arxiv_id": "2410.16184",
+      "tier": "oral",
+      "pdf_sha256": "ef1c4676cb8b8e94586a5f9b5db3b8c4c9299c42db314e167773401e313e7f66"
+    },
+    {
+      "paper_id": "ICLR2025_51WraMid8K",
+      "arxiv_id": "2410.03523",
+      "tier": "oral",
+      "pdf_sha256": "02a066c26e984316d209641b0991ef679ff6c4baf39c608d26a98455ea13863a"
+    },
+    {
+      "paper_id": "ICLR2025_n2NidsYDop",
+      "arxiv_id": "2410.08633",
+      "tier": "oral",
+      "pdf_sha256": "88f8f2071dcd04215b506772e6829f30d966d5569b29bc113834e9dee0d239d9"
+    },
+    {
+      "paper_id": "ICLR2025_8EfxjTCg2k",
+      "arxiv_id": "2408.09632",
+      "tier": "oral",
+      "pdf_sha256": "0c5c225db1c7f19ce9329d46652cf347046d9753f72b6c5e49511723c3c5d508"
+    },
+    {
+      "paper_id": "ICLR2025_h0Ak8A5yqw",
+      "arxiv_id": "2410.13708",
+      "tier": "oral",
+      "pdf_sha256": "c69128909ccf12f1371222dbf036d66d72dcb37cb16388796958a246d3f71fb7"
+    },
+    {
+      "paper_id": "ICLR2025_OvoCm1gGhN",
+      "arxiv_id": "2410.05258",
+      "tier": "oral",
+      "pdf_sha256": "a5b3b6431c143d4f544028eaf96bcaca6d84d464865fc15730248208aac9974d"
+    },
+    {
+      "paper_id": "ICLR2025_BPgK5XW1Nb",
+      "arxiv_id": "2406.04412",
+      "tier": "oral",
+      "pdf_sha256": "6ead8bc77897848c00884cbed253a04e9493e6d33817288444a8aedcb5564cc9"
+    },
+    {
+      "paper_id": "ICLR2025_cmfyMV45XO",
+      "arxiv_id": "2410.10253",
+      "tier": "oral",
+      "pdf_sha256": "155ef6bd57cf7cbca9639b3f446806e648ad5ad4079c0b7b43973fb655b98471"
+    },
+    {
+      "paper_id": "ICLR2025_V4K9h1qNxE",
+      "arxiv_id": "2406.05816",
+      "tier": "oral",
+      "pdf_sha256": "9a86455e0caa7a634228f8e67187d9e5edf7bfeb3fe36bc0539484aac8b3876c"
+    },
+    {
+      "paper_id": "ICLR2025_Ha6RTeWMd0",
+      "arxiv_id": "2408.00714",
+      "tier": "oral",
+      "pdf_sha256": "aa669a6b913d506895a66df0bdb06e3a20781c9815354af109bca5eb8f2fa995"
+    },
+    {
+      "paper_id": "ICLR2025_QQBPWtvtcn",
+      "arxiv_id": "2410.17242",
+      "tier": "oral",
+      "pdf_sha256": "b86b4b21ca8f5c148de9b40759f903adc438a7178500aaa9cefe6a3018716d35"
+    },
+    {
+      "paper_id": "ICLR2025_kGvXIlIVLM",
+      "arxiv_id": "2410.09347",
+      "tier": "oral",
+      "pdf_sha256": "e0c833a1e1a1fc0c84fda6580a3b79b8ce9f9ef6759e14bd525b6c9f364e0ae6"
+    },
+    {
+      "paper_id": "ICLR2025_GMwRl2e9Y1",
+      "arxiv_id": "2410.06424",
+      "tier": "oral",
+      "pdf_sha256": "2d4ce77fe6daa30dfe5a748426015bd1df469c26b8927f5ad815909d2406d06c"
+    },
+    {
+      "paper_id": "ICLR2025_k3tbMMW8rH",
+      "arxiv_id": "2410.14055",
+      "tier": "oral",
+      "pdf_sha256": "8e32505791121dde19ac7308ad688c4a7bc7fdb7b8dac518515ba64da2a2b493"
+    },
+    {
+      "paper_id": "ICLR2025_SctfBCLmWo",
+      "arxiv_id": "2403.08632",
+      "tier": "oral",
+      "pdf_sha256": "684b38ed9fb20b6957eda45adcef6c5e90d908b4ea4fb1385b457de823e8a0c2"
+    },
+    {
+      "paper_id": "ICLR2025_8zJRon6k5v",
+      "arxiv_id": "2410.05602",
+      "tier": "oral",
+      "pdf_sha256": "542fe19ae00a29b0d11a77758423b14a5749649e7d2343cebebe771280370b3d"
+    },
+    {
+      "paper_id": "ICLR2025_QFO1asgas2",
+      "arxiv_id": "2406.14662",
+      "tier": "oral",
+      "pdf_sha256": "d589a187525975307d68881dd0317c0d5f66aaa8cb2fa7a969ed37f10d7d4559"
+    },
+    {
+      "paper_id": "ICLR2025_Y6aHdDNQYD",
+      "arxiv_id": "2406.14878",
+      "tier": "oral",
+      "pdf_sha256": "460718c3358268cc8a5bc6e3770ecb61c9d364e7f2c2833c462abe0e6f1f180d"
+    },
+    {
+      "paper_id": "ICLR2025_vf5aUZT0Fz",
+      "arxiv_id": "2410.05021",
+      "tier": "oral",
+      "pdf_sha256": "16b032a833bab83bce883f079df92e67a91dbc74c6d3f2d2a4e9b6aac99b930e"
+    },
+    {
+      "paper_id": "ICLR2025_6EUtjXAvmj",
+      "arxiv_id": "2410.09945",
+      "tier": "oral",
+      "pdf_sha256": "4ef78e6384e65ae04ddcc5fe9019924b56f687029ebf8790a3f98e50cb6d0a9f"
+    },
+    {
+      "paper_id": "ICLR2025_LyJi5ugyJx",
+      "arxiv_id": "2410.11081",
+      "tier": "oral",
+      "pdf_sha256": "9ee361d12be9b36f7142088befb69655a1472f263a0ee69830e327e63bca04ac"
+    },
+    {
+      "paper_id": "ICLR2025_FpiCLJrSW8",
+      "arxiv_id": "2404.18870",
+      "tier": "oral",
+      "pdf_sha256": "a548fb77e590bf593bc92d0de7be3f67622016e13c4029be4bb5102435012ad1"
+    },
+    {
+      "paper_id": "ICLR2025_FSjIrOm1vz",
+      "arxiv_id": "2410.04343",
+      "tier": "oral",
+      "pdf_sha256": "1e0da282723d465aee3d789896bf57a49aa988ed9b7fa2020c827d12fe81bb55"
+    },
+    {
+      "paper_id": "ICLR2025_eFGQ97z5Cd",
+      "arxiv_id": "2410.10814",
+      "tier": "oral",
+      "pdf_sha256": "2bf2954a019711e75a94b4c611d281257c24bcca9a73974d06d61b63776e4b44"
+    },
+    {
+      "paper_id": "ICLR2025_o9kqa5K3tB",
+      "arxiv_id": "2409.02313",
+      "tier": "oral",
+      "pdf_sha256": "17f573e7fab896dea46dc473e03d7a06a84510123459dc9edee66a86fee0dd31"
+    },
+    {
+      "paper_id": "ICLR2025_xXTkbTBmqq",
+      "arxiv_id": "2409.02060",
+      "tier": "oral",
+      "pdf_sha256": "284aede68dbae2a2a452042407cb9559524be41e04241b28dbb59301a340a7be"
+    },
+    {
+      "paper_id": "ICLR2025_SnDmPkOJ0T",
+      "arxiv_id": "2410.14273",
+      "tier": "oral",
+      "pdf_sha256": "855ffd3e659a0831b14c1fb7a265a17ba59ec4c96acd3b9a39289f19e6450ce8"
+    },
+    {
+      "paper_id": "ICLR2025_25kAzqzTrz",
+      "arxiv_id": "2410.11206",
+      "tier": "oral",
+      "pdf_sha256": "f70105f3a75c84009f5ca83f97a7552e445a3c80844a52c0fa944459f4d63433"
+    },
+    {
+      "paper_id": "ICLR2025_aWXnKanInf",
+      "arxiv_id": "2410.11516",
+      "tier": "oral",
+      "pdf_sha256": "87565f80d107596302732788643bb513cc303503777993067d058a5f1c2b6247"
+    },
+    {
+      "paper_id": "ICLR2025_wPMRwmytZe",
+      "arxiv_id": "2410.05464",
+      "tier": "oral",
+      "pdf_sha256": "5c3e3fedb3ad7a1611b0f0eef840ad2d78d70d9ff84ff0c9fc4bd3060d7e9dbe"
+    },
+    {
+      "paper_id": "ICLR2025_HsHxSN23rM",
+      "arxiv_id": "2411.17800",
+      "tier": "oral",
+      "pdf_sha256": "e4df55fd2976b278ae38f47276edc80ee561020822f9825af093978c1ce18486"
+    },
+    {
+      "paper_id": "ICLR2025_rFpZnn11gj",
+      "arxiv_id": "2407.00203",
+      "tier": "oral",
+      "pdf_sha256": "360ac230815c4974699b24938c2a9fda4bb1a0249fadabb525f5242c67a6c707"
+    },
+    {
+      "paper_id": "ICLR2025_hrqNOxpItr",
+      "arxiv_id": "2410.21869",
+      "tier": "oral",
+      "pdf_sha256": "b2b08bba9e9f402a29ec2cad69ac54f1a7d75b293f1af72f61bcecb846476ac4"
+    },
+    {
+      "paper_id": "ICLR2025_gQlxd3Mtru",
+      "arxiv_id": "2410.00844",
+      "tier": "oral",
+      "pdf_sha256": "c5fd980801a9629f7d59786742f6072fe94293ec0ef9b47d23865c89cca1610b"
+    },
+    {
+      "paper_id": "ICLR2025_weM4YBicIP",
+      "arxiv_id": "2409.02634",
+      "tier": "oral",
+      "pdf_sha256": "da3adcd93e40e082f235ffc223fda9d76ad5f4107f0bbc6f1fcba8a1ebb163a0"
+    },
+    {
+      "paper_id": "ICLR2025_bVTM2QKYuA",
+      "arxiv_id": "2406.01506",
+      "tier": "oral",
+      "pdf_sha256": "17fa205045029d9d93f63e7a3a1805a01909118b4e0c3f32f622772f78fd1f33"
+    },
+    {
+      "paper_id": "ICLR2025_OlzB6LnXcS",
+      "arxiv_id": "2410.12557",
+      "tier": "oral",
+      "pdf_sha256": "bd273cef9776e0fe69f80971b0d178e0601cd0671bf8043f9043520b2f4fc578"
+    },
+    {
+      "paper_id": "ICLR2025_LbEWwJOufy",
+      "arxiv_id": "2410.04221",
+      "tier": "oral",
+      "pdf_sha256": "2b10013b9fa2ecfad406ecad1b4324e5ed96c9cf53c98190c078a52effb898ca"
+    },
+    {
+      "paper_id": "ICLR2025_P4o9akekdf",
+      "arxiv_id": "2410.24207",
+      "tier": "oral",
+      "pdf_sha256": "dd034aa252f1ad6f4fe53f850af63cfe1206c114636c9a06810e06682b958ee7"
+    },
+    {
+      "paper_id": "ICLR2025_4xWQS2z77v",
+      "arxiv_id": "2411.07729",
+      "tier": "oral",
+      "pdf_sha256": "f99736502ff54eaad9ba31affdef82337e4d9cc61a7c6e56723259e32e1a105c"
+    },
+    {
+      "paper_id": "ICLR2025_ilOEOIqolQ",
+      "arxiv_id": "2410.04265",
+      "tier": "oral",
+      "pdf_sha256": "c2db68d8ecf1f2fb3415113a5119641c6f41b605efe226dee15d768b049b5fe5"
+    },
+    {
+      "paper_id": "ICLR2025_XmProj9cPs",
+      "arxiv_id": "2411.07763",
+      "tier": "oral",
+      "pdf_sha256": "9315310a8c8e74217f570ef41f2fcaaf13c9ea6ab30b891fb5aa6046ebcfdcc0"
+    },
+    {
+      "paper_id": "ICLR2025_WCRQFlji2q",
+      "arxiv_id": "2411.14257",
+      "tier": "oral",
+      "pdf_sha256": "6ae95c734aab5430356abab14ef4f82de2194fe42e725698d0ff2b419f9abfbd"
+    },
+    {
+      "paper_id": "ICLR2025_HvSytvg3Jh",
+      "arxiv_id": "2410.02355",
+      "tier": "oral",
+      "pdf_sha256": "48e5e1ff633f46ad4e4b03111dd5482b6281792a03868172b84388b61ace7f3a"
+    },
+    {
+      "paper_id": "ICLR2025_ijbA5swmoK",
+      "arxiv_id": "2410.09568",
+      "tier": "oral",
+      "pdf_sha256": "95b0e84a85e1437405ca8795929315de230c2dd72273b9e190c8992816677910"
+    },
+    {
+      "paper_id": "ICLR2025_dhAL5fy8wS",
+      "arxiv_id": "2410.07064",
+      "tier": "oral",
+      "pdf_sha256": "2de429a1acc4e3d95d3e380b976b3ae93a21c100cc47145b84a7b18ed00193c7"
+    },
+    {
+      "paper_id": "ICLR2025_esYrEndGsr",
+      "arxiv_id": "2410.13850",
+      "tier": "oral",
+      "pdf_sha256": "2386bed78c63d22721e9e7c963d0c34006417d642e758c09456aaa80440d99f3"
+    },
+    {
+      "paper_id": "ICLR2025_fMTPkDEhLQ",
+      "arxiv_id": "2409.10773",
+      "tier": "oral",
+      "pdf_sha256": "008055774db6ce54f99482f6c298487f09892e369ee85b680305b1ce9cf64388"
+    },
+    {
+      "paper_id": "ICLR2025_HD6bWcj87Y",
+      "arxiv_id": "2406.11011",
+      "tier": "oral",
+      "pdf_sha256": "b6ec07ec17e82cad6c4c2d7dce8bc808b28d15a1720790f853cfa77f6dd5b45d"
+    },
+    {
+      "paper_id": "ICLR2025_trKNi4IUiP",
+      "arxiv_id": "2406.09836",
+      "tier": "oral",
+      "pdf_sha256": "81a5fdd8435ec0b9a6714d5c8faf39ae769564b5be737e74804dd3200ff7ed19"
+    },
+    {
+      "paper_id": "ICLR2025_kX8h23UG6v",
+      "arxiv_id": "2402.02746",
+      "tier": "oral",
+      "pdf_sha256": "e03f62ced3d659c27874ef00ecc254b9a9bb214a8ed746dbbf61e84b53e74f81"
+    },
+    {
+      "paper_id": "ICLR2025_PBjCTeDL6o",
+      "arxiv_id": "2410.08069",
+      "tier": "oral",
+      "pdf_sha256": "9f13549c5d553926c12297a9548493c2db3c7bd8dc6f53b838632f7540169541"
+    },
+    {
+      "paper_id": "ICLR2025_eHehzSDUFp",
+      "arxiv_id": "2410.01380",
+      "tier": "oral",
+      "pdf_sha256": "d17f230df984f617cda8171eaa09d1ab3fa3cbf587fed5d3e0cb5f65d04a6b67"
+    },
+    {
+      "paper_id": "ICLR2025_GRMfXcAAFh",
+      "arxiv_id": "2410.03943",
+      "tier": "oral",
+      "pdf_sha256": "4d007eab9555e5ea8d0efadb5a5d60257c85f2c4fd0399d2b3b15d64a950af5f"
+    },
+    {
+      "paper_id": "ICLR2025_fAAaT826Vv",
+      "arxiv_id": "2404.12494",
+      "tier": "oral",
+      "pdf_sha256": "4bd1b56e66f277d433b528c836e6ce5eb6df8217672f838a416fd2ff0fedf12d"
+    },
+    {
+      "paper_id": "ICLR2025_Iyrtb9EJBp",
+      "arxiv_id": "2409.11242",
+      "tier": "oral",
+      "pdf_sha256": "ee20aba748360b8cfe16e9e7774f70ddbfda1448a3ae9aa102333bef362e7f8b"
+    },
+    {
+      "paper_id": "ICLR2025_6s5uXNWGIh",
+      "arxiv_id": "2410.07095",
+      "tier": "oral",
+      "pdf_sha256": "f5f904e91f28c460397a0d7acbeb40aba19bae561093effd71c7af32cf8b7539"
+    },
+    {
+      "paper_id": "ICLR2025_NO6Tv6QcDs",
+      "arxiv_id": "2410.13341",
+      "tier": "oral",
+      "pdf_sha256": "9163a5f646de7be313aeaed5b4fa87bea6aba9c787c334f09727ffe4ed1a2dba"
+    },
+    {
+      "paper_id": "ICLR2025_CjwERcAU7w",
+      "arxiv_id": "2409.12917",
+      "tier": "oral",
+      "pdf_sha256": "f1e0e76ee1b85f73ad3e0c9501efd5b3842f7c6794454eb7781b9516aad30b97"
+    },
+    {
+      "paper_id": "ICLR2025_m2nmp8P5in",
+      "arxiv_id": "2404.18400",
+      "tier": "oral",
+      "pdf_sha256": "956e410c2a3eb86fbf837c5031b86479eb0f3a824c6d7922c3a969343b5acb8e"
+    },
+    {
+      "paper_id": "ICLR2025_1HCN4pjTb4",
+      "arxiv_id": "2410.04887",
+      "tier": "oral",
+      "pdf_sha256": "cd58345315b32f096523ad3cb5501dedf90dbfaed46c28560b3615708850167a"
+    },
+    {
+      "paper_id": "ICLR2025_I4e82CIDxv",
+      "arxiv_id": "2403.19647",
+      "tier": "oral",
+      "pdf_sha256": "af472be8932832072fa5420a9433df728e6572e1fd1c950662176ef6f5da692c"
+    },
+    {
+      "paper_id": "ICLR2025_UV5p3JZMjC",
+      "arxiv_id": "2408.10818",
+      "tier": "oral",
+      "pdf_sha256": "683964960fca069a30503c0a32aec4187ae831561d28a20680a7fa0b89b562ce"
+    },
+    {
+      "paper_id": "ICLR2025_z5uVAKwmjf",
+      "arxiv_id": "2410.10762",
+      "tier": "oral",
+      "pdf_sha256": "b108cfb8fc9960dced5332ac8cf9d787b0cde04f1004ddf5d5bfe939282649bb"
+    },
+    {
+      "paper_id": "ICLR2025_ja4rpheN2n",
+      "arxiv_id": "2410.13178",
+      "tier": "oral",
+      "pdf_sha256": "993253e674f1f777a141cb1ed2241b67303a791d883cb919f59571e16ffd9437"
+    },
+    {
+      "paper_id": "ICLR2025_kxnoqaisCT",
+      "arxiv_id": "2410.05243",
+      "tier": "oral",
+      "pdf_sha256": "42090ede9e380043e3c6e538333eb5e5507fca0949c1746605f9b00147dc7c28"
+    },
+    {
+      "paper_id": "ICLR2025_RuP17cJtZo",
+      "arxiv_id": "2410.20587",
+      "tier": "oral",
+      "pdf_sha256": "b9403056e8ea432fff2463bb64ff12b1dcfd10d7efcd97debf19cd2204737b69"
+    },
+    {
+      "paper_id": "ICLR2025_9pW2J49flQ",
+      "arxiv_id": "2410.04631",
+      "tier": "oral",
+      "pdf_sha256": "daeb4923aa863d736b204c9c7057e5b2501b4cd1547af48ee83c8a9ab86c4409"
+    },
+    {
+      "paper_id": "ICLR2025_EytBpUGB1Z",
+      "arxiv_id": "2404.15574",
+      "tier": "oral",
+      "pdf_sha256": "4b8e8c3a76339fc608d0a73c24216bcebf51094be7d45111b5498efd028d46fd"
+    },
+    {
+      "paper_id": "ICLR2025_1pXzC30ry5",
+      "arxiv_id": "2401.10228",
+      "tier": "oral",
+      "pdf_sha256": "b88aa91a800d8335385ed41cca6dec8b3ae9f20c8b9ee9d6456fcce28322b5c4"
+    },
+    {
+      "paper_id": "ICLR2025_KIgaAqEFHW",
+      "arxiv_id": "2408.03350",
+      "tier": "oral",
+      "pdf_sha256": "b758558df08a32577f6e663fd9312b884f8283d88514d3d0610a58b4cf9ebf12"
+    },
+    {
+      "paper_id": "ICLR2025_P7KIGdgW8S",
+      "arxiv_id": "2406.06984",
+      "tier": "oral",
+      "pdf_sha256": "fd691640b3b2b13b1d87ecbd3eb2a6f4a4dd20c9d2004e6986a4fb9f5fe824d6"
+    },
+    {
+      "paper_id": "ICLR2025_07yvxWDSla",
+      "arxiv_id": "2409.07431",
+      "tier": "oral",
+      "pdf_sha256": "7b41fb0e2e71f4cecac6f669721e50e44473303f4926695c84f636d911912900"
+    },
+    {
+      "paper_id": "ICLR2025_NN6QHwgRrQ",
+      "arxiv_id": "2410.19198",
+      "tier": "oral",
+      "pdf_sha256": "78cd80d2e65a7f799e60ba5d47530d3ccceb858638e965d8485117c629649b3d"
+    },
+    {
+      "paper_id": "ICLR2025_QKBu1BOAwd",
+      "arxiv_id": "2410.08197",
+      "tier": "oral",
+      "pdf_sha256": "4e0e69a0fade6200a5e7478884cf23ef5de798751c23d3e0106df0354123c7d1"
+    },
+    {
+      "paper_id": "ICLR2025_hyfe5q5TD0",
+      "arxiv_id": "2406.11810",
+      "tier": "oral",
+      "pdf_sha256": "c0280c4c17fa846a07e4de54370f327d6d9927f4ea9ed87036d5bfc60c5a13a5"
+    },
+    {
+      "paper_id": "ICLR2025_o2Igqm95SJ",
+      "arxiv_id": "2410.02651",
+      "tier": "oral",
+      "pdf_sha256": "ae84858a1e6bf6fc89ee75a19050d4859cd71ddaaf80df4173427e07789e6584"
+    },
+    {
+      "paper_id": "ICLR2025_2efNHgYRvM",
+      "arxiv_id": "2405.15325",
+      "tier": "oral",
+      "pdf_sha256": "ee8df77c73fd4b56f759d584a630d8814f85f73d5b50bf93019dd606a8511fba"
+    },
+    {
+      "paper_id": "ICLR2025_8enWnd6Gp3",
+      "arxiv_id": "2405.20283",
+      "tier": "oral",
+      "pdf_sha256": "2201e7ce0f1d9d5238333e1f33c01f2b4473b859ad5fc74fa3bda31c7c31c876"
+    },
+    {
+      "paper_id": "ICLR2025_FBkpCyujtS",
+      "arxiv_id": "2407.01082",
+      "tier": "oral",
+      "pdf_sha256": "6d0c3fa5a80a700758dac0f001dbf995a8646c696de2fc28da7b3620aee26f7b"
+    },
+    {
+      "paper_id": "ICLR2025_VVixJ9QavY",
+      "arxiv_id": "2410.03767",
+      "tier": "oral",
+      "pdf_sha256": "516fb1aae3580e40ae949b7443f73dcf74bcdce79da098544579afca923a537b"
+    },
+    {
+      "paper_id": "ICLR2025_Wr3UuEx72f",
+      "arxiv_id": "2410.21264",
+      "tier": "oral",
+      "pdf_sha256": "52fdac8b4736310cd710a4638c07d82ac2df185820b5251fb9ac6174146b9218"
+    },
+    {
+      "paper_id": "ICLR2025_SI2hI0frk6",
+      "arxiv_id": "2408.11039",
+      "tier": "oral",
+      "pdf_sha256": "22fc9b47e2df5da239e61b3530f468597a4a1329c789e6587191824d61b6c10f"
+    },
+    {
+      "paper_id": "ICLR2025_vo9t20wsmd",
+      "arxiv_id": "2405.19261",
+      "tier": "oral",
+      "pdf_sha256": "7103c45d3e4a45c2cea5d448e8f7d7a8ec3e62ada430d05d012c854280fdafed"
+    },
+    {
+      "paper_id": "ICLR2025_nwDRD4AMoN",
+      "arxiv_id": "2410.13821",
+      "tier": "oral",
+      "pdf_sha256": "7caf5a5f2583a512ba3e89c1339ec7221c7122ac77b06165c536a47546d49799"
+    },
+    {
+      "paper_id": "ICLR2025_je3GZissZc",
+      "arxiv_id": "2411.12633",
+      "tier": "oral",
+      "pdf_sha256": "c2325afc29b6e435990e199bccf279199776c3e8149dd060be53c1bd89f94889"
+    },
+    {
+      "paper_id": "ICLR2025_syThiTmWWm",
+      "arxiv_id": "2410.07137",
+      "tier": "oral",
+      "pdf_sha256": "cc9a7e248f5d05f3c5ae9635c122663e399f2a293d1d731e85b26ae37f070829"
+    },
+    {
+      "paper_id": "ICLR2025_YUYJsHOf3c",
+      "arxiv_id": "2410.02108",
+      "tier": "oral",
+      "pdf_sha256": "25ad1352980e0471acd80d603ac090284f158fe1fa539a0e7510e1445e2abb63"
+    },
+    {
+      "paper_id": "ICLR2025_tcsZt9ZNKD",
+      "arxiv_id": "2406.04093",
+      "tier": "oral",
+      "pdf_sha256": "af4f4901be724a4f1874b1dda311ecaea3c38dba3586bc61aec4b207b08a3352"
+    },
+    {
+      "paper_id": "ICLR2025_uAFHCZRmXk",
+      "arxiv_id": "2404.07983",
+      "tier": "oral",
+      "pdf_sha256": "ec70ac9c34542c89680e093141a127306d6cb92572d80aabef2db73045be97c0"
+    }
+  ]
+}
