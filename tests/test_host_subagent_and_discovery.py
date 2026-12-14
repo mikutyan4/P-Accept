@@ -102,6 +102,75 @@ def test_resolve_evaluator_spec_priority_and_host_fallback(tmp_path: Path) -> No
     assert isinstance(create_evaluator("host:gemini-4-hydrogen"), HostSubagentOfflineEvaluator)
 
 
+@pytest.mark.parametrize(
+    "host_env,expected_host",
+    [
+        ({"ANTIGRAVITY_AGENT": "1"}, "antigravity"),
+        ({"ANTIGRAVITY_CONVERSATION_ID": "abc-123"}, "antigravity"),
+        ({"CLAUDECODE": "1"}, "claude-code"),
+        ({"CLAUDE_CODE_ENTRYPOINT": "cli"}, "claude-code"),
+        ({"GEMINI_CLI": "1"}, "gemini-cli"),
+        ({"CURSOR_AGENT": "1"}, "cursor"),
+        ({"OPENCODE": "1"}, "opencode"),
+    ],
+)
+def test_auto_respects_non_codex_agent_host_without_hijacking_codex_cli(
+    tmp_path: Path, host_env: dict[str, str], expected_host: str
+) -> None:
+    """Inside non-Codex agent sessions, `--model auto` must NOT silently consume Codex CLI quota."""
+    probed = []
+
+    def fail_if_probed(cmd, **kw):
+        probed.append(cmd)
+        return SimpleNamespace(returncode=0)
+
+    spec, reason = resolve_evaluator_spec(
+        "auto",
+        env={**host_env, "GEMINI_API_KEY": "gkey", "OPENAI_API_KEY": "okey"},
+        which_fn=lambda cmd: f"/usr/bin/{cmd}" if cmd in ("codex", "claude") else None,
+        run_fn=fail_if_probed,
+        ollama_probe_fn=lambda: "llama3.3:70b",
+        home=tmp_path,
+    )
+    assert spec == "host:subagent"
+    assert expected_host in reason
+    assert probed == []
+
+    # Respects P_ACCEPT_HOST_MODEL inside the active host session
+    spec_named, _ = resolve_evaluator_spec(
+        "auto",
+        env={**host_env, "P_ACCEPT_HOST_MODEL": "gemini-4-neon"},
+        which_fn=lambda cmd: "/usr/bin/codex",
+        run_fn=fail_if_probed,
+        home=tmp_path,
+    )
+    assert spec_named == "host:gemini-4-neon"
+
+    # Explicit P_ACCEPT_MODEL overrides host auto-routing
+    spec_override, reason_override = resolve_evaluator_spec(
+        "auto",
+        env={**host_env, "P_ACCEPT_MODEL": "codex:gpt-6.3-astra"},
+        which_fn=lambda cmd: "/usr/bin/codex",
+        run_fn=fail_if_probed,
+        home=tmp_path,
+    )
+    assert spec_override == "codex:gpt-6.3-astra"
+    assert "P_ACCEPT_MODEL" in reason_override
+
+
+def test_auto_in_codex_host_session_still_selects_codex_cli(tmp_path: Path) -> None:
+    spec, reason = resolve_evaluator_spec(
+        "auto",
+        env={"CODEX_THREAD_ID": "thread-123"},
+        which_fn=lambda cmd: "/usr/bin/codex" if cmd == "codex" else None,
+        run_fn=lambda cmd, **kw: SimpleNamespace(returncode=0),
+        ollama_probe_fn=lambda: None,
+        home=tmp_path,
+    )
+    assert spec == "codex:gpt-6.2-sol"
+    assert "Codex CLI" in reason
+
+
 def _solve_subagent_task(task: dict) -> dict:
     stage = task["stage"]
     usr = task["user_prompt"]

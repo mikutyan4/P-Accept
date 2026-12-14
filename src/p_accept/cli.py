@@ -517,6 +517,7 @@ def _run_blind_cohort_pipeline(
     stage_prefix: str = "",
     strict_pairwise: bool = False,
     post_stage_b_sanity: dict[str, Any] | None = None,
+    reasoning_effort: str | None = None,
 ) -> tuple[TechnicalDossier, Any, list[tuple[str, TechnicalDossier, Any]], DirectPairwiseResult | None]:
     """Run blind Stage A + Stage B + Stage C over (candidate + K reference peers)."""
     import secrets as _secrets
@@ -530,7 +531,11 @@ def _run_blind_cohort_pipeline(
     evaluators_by_spec: dict[str, BaseOfflineEvaluator] = {}
     for m_spec in models_to_run:
         if m_spec not in evaluators_by_spec:
-            evaluators_by_spec[m_spec] = create_evaluator(m_spec)
+            evaluators_by_spec[m_spec] = (
+                create_evaluator(m_spec, reasoning_effort=reasoning_effort)
+                if reasoning_effort is not None
+                else create_evaluator(m_spec)
+            )
 
     want_vision = use_vision and cand_path.suffix.lower() == ".pdf"
     eff_vision = want_vision and any(
@@ -761,6 +766,7 @@ def _run_stage2_oral_cohort(
             ckpt=ckpt,
             stage_prefix="[Stage 2] ",
             strict_pairwise=True,
+            reasoning_effort=getattr(args, "reasoning_effort", None),
         )
     except SubagentTasksPending:
         raise
@@ -1157,6 +1163,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             stage_prefix="",
             strict_pairwise=True,
             post_stage_b_sanity=sanity_ctx,
+            reasoning_effort=getattr(args, "reasoning_effort", None),
         )
     except SubagentTasksPending as pending:
         return _handle_pending_subagent(pending)
@@ -1573,7 +1580,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument(
         "--model",
         default="auto",
-        help="Offline evaluator spec (default: auto — prefers codex/API/claude/ollama, falls back to host:subagent)",
+        help="Offline evaluator spec (default: auto — respects P_ACCEPT_MODEL and active non-Codex agent hosts via host:subagent; in standalone/Codex terminals probes codex/API/claude/ollama)",
+    )
+    p_eval.add_argument(
+        "--reasoning-effort",
+        default=None,
+        help="Optional reasoning effort override for Codex/OpenAI-compat evaluators (Codex CLI defaults to 'medium' with --ignore-user-config; also honors P_ACCEPT_CODEX_REASONING_EFFORT)",
     )
     p_eval.add_argument(
         "--subagent-dir",

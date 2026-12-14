@@ -8,6 +8,7 @@ or browse the internet.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -16,6 +17,8 @@ from typing import Any
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract_json_object
 
+DEFAULT_CODEX_REASONING_EFFORT: str = "medium"
+
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
     """Wraps `codex exec` in strict offline, read-only, empty-dir mode."""
@@ -23,9 +26,21 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
     provider = "codex-cli"
     supports_vision: bool = True
 
-    def __init__(self, model: str = "gpt-6-luna", timeout: float = 240.0) -> None:
+    def __init__(
+        self,
+        model: str = "gpt-6-luna",
+        timeout: float = 240.0,
+        reasoning_effort: str | None = None,
+    ) -> None:
         self.model = model
         self.timeout = timeout
+        raw_effort = (
+            reasoning_effort
+            if reasoning_effort is not None
+            else os.environ.get("P_ACCEPT_CODEX_REASONING_EFFORT")
+        )
+        cleaned = (raw_effort or "").strip().strip('"').strip("'")
+        self.reasoning_effort = cleaned or DEFAULT_CODEX_REASONING_EFFORT
 
     def complete_json(
         self,
@@ -52,6 +67,7 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     "codex",
                     "exec",
                     "--ephemeral",
+                    "--ignore-user-config",
                     "--skip-git-repo-check",
                     "--sandbox",
                     "read-only",
@@ -59,11 +75,11 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     self.model,
                     "-c",
                     'web_search="disabled"',
+                    "-c",
+                    f'model_reasoning_effort="{self.reasoning_effort}"',
                     "-o",
                     str(out_file),
                 ]
-                if self.model == "gpt-6.3-astra":
-                    cmd.extend(["--ignore-user-config", "-c", 'model_reasoning_effort="medium"'])
                 for feature in ("apps", "plugins", "shell_tool", "unified_exec", "multi_agent"):
                     cmd.extend(["--disable", feature])
                 if image_paths:

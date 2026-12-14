@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse
 from p_accept.evaluators.cli_adapters import ClaudeCLIOfflineEvaluator, CodexCLIOfflineEvaluator
-from p_accept.evaluators.discovery import probe_ollama_model, resolve_evaluator_spec
+from p_accept.evaluators.discovery import detect_active_host, probe_ollama_model, resolve_evaluator_spec
 from p_accept.evaluators.openai_compat import OpenAICompatOfflineEvaluator
 from p_accept.evaluators.subagent import (
     EXIT_SUBAGENT_PENDING,
@@ -66,7 +66,7 @@ def create_evaluator(
     model = model.strip()
 
     if provider in ("codex", "codex-cli"):
-        return CodexCLIOfflineEvaluator(model=model)
+        return CodexCLIOfflineEvaluator(model=model, reasoning_effort=reasoning_effort)
     if provider in ("claude", "claude-cli"):
         return ClaudeCLIOfflineEvaluator(model=model)
     if provider in ("antigravity", "workflow-cache"):
@@ -94,6 +94,7 @@ __all__ = [
     "EXIT_SUBAGENT_PENDING",
     "export_subagent_tasks",
     "submit_subagent_results",
+    "detect_active_host",
     "resolve_evaluator_spec",
     "probe_ollama_model",
     "create_evaluator",

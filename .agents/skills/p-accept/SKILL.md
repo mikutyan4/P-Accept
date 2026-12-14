@@ -45,12 +45,13 @@ Ensure the `p-accept` Python package is installed in the workspace (or run from 
 uv pip install -e .
 ```
 
-Pick one strict-offline evaluator backend (default `--model auto` prefers hard-isolated local CLIs/APIs in order: `codex:*` → `GEMINI_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY` → `claude:*` → local `ollama:*`, and **automatically falls back to `host:subagent`** using isolated subagents when none are available):
+Pick one strict-offline evaluator backend (default `--model auto` respects `P_ACCEPT_MODEL` first, then **respects active non-Codex agent hosts** such as Antigravity / Claude Code / Gemini CLI / Cursor / OpenCode by routing to isolated `host:<model>` subagents instead of silently spending another vendor's local CLI quota; in Codex or standalone terminals it probes `codex:*` → `GEMINI_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY` → `claude:*` → local `ollama:*` → `host:subagent`):
+- **Cross-vendor quota rule for agents:** Never switch to `--model codex:...` or another vendor's local CLI/API backend from a non-Codex host session without asking the user first.
 - **Recommended frontier evaluator models:** **GPT 6.3 Astra**, **GPT 6.2 Sol**, **Gemini 4 Neon**, **Gemini 4 Carbon**, **Opus 5.5**, and **Fable 5.2**.
-- `codex:<model>` — Codex CLI with your ChatGPT login (e.g., `codex:gpt-6.3-astra` or `codex:gpt-6.2-sol`; optional 2-model ensemble via `--ensemble-model`; runs in an empty read-only temp dir with `web_search="disabled"`)
+- `codex:<model>` — Codex CLI with your ChatGPT login (e.g., `codex:gpt-6.3-astra` or `codex:gpt-6.2-sol`; optional 2-model ensemble via `--ensemble-model`; runs in an empty read-only temp dir with `--ignore-user-config`, `web_search="disabled"`, and `model_reasoning_effort="medium"` by default—override via `--reasoning-effort` or `P_ACCEPT_CODEX_REASONING_EFFORT`)
 - `openai:<model>`, `gemini:<model>`, `deepseek:<model>` — set `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY`
 - `ollama:<model>` — local model
-- `host:<model>` — explicit host-subagent isolated mode (for GUI harnesses without CLI/API setup; warn the user if the host session uses a lightweight/fast model rather than a frontier model)
+- `host:<model>` — isolated host-subagent mode (automatic default inside Antigravity / Claude Code / Gemini CLI / Cursor / OpenCode sessions, or pass `--model host:<current_model>` explicitly; warn the user if the host session uses a lightweight/fast model rather than a frontier model)
 
 The shipped v2.7 calibrators (`references/calibration_weights.json` Dawes equal-weight Core6 listwise calibrator fitted on $N=200$ topic-matched ICLR 2023 papers + `references/calibration_weights_v25_pairwise_sol.json` equal-weight pairwise calibrator fitted on $N=120$ ICLR 2023 pairwise matchups) were fitted on GPT-6.2-Sol features and transfer zero-shot across models and venues.
 
