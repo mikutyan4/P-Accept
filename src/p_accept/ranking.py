@@ -241,6 +241,12 @@ MY MANUSCRIPT:
 """
 
 
+def damped_min_core(novelty: float, methodology: float, experiments: float) -> float:
+    """Average the two lowest core percentiles so a single weak dimension has limited influence."""
+    low, second, _ = sorted((novelty, methodology, experiments))
+    return 0.5 * low + 0.5 * second
+
+
 @dataclass
 class ComparativeRankResult:
     """Aggregated Stage B peer-anchored comparative ranking outputs for one candidate."""
@@ -286,11 +292,7 @@ class ComparativeRankResult:
         r_nov = self.dim_percentiles["novelty"]
         r_meth = self.dim_percentiles["methodology"]
         r_exp = self.dim_percentiles["experiments"]
-        # Damped weakest-link across core dimensions: prevents a single localized weak axis
-        # (e.g. empirical experiments on a pure-theory paper) from double-crushing a standout paper,
-        # while still strongly penalizing papers weak on 2+ core axes.
-        core_sorted = sorted((r_nov, r_meth, r_exp))
-        r_min_core = 0.5 * core_sorted[0] + 0.5 * core_sorted[1]
+        r_min_core = damped_min_core(r_nov, r_meth, r_exp)
         r_veto = self.dim_percentiles.get("veto_resistance", r_min_core)
         return {
             "r_overall": self.dim_percentiles["overall"],
