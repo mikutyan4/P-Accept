@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -99,6 +99,10 @@ class IterationRecord:
     weakest_aspect: str
     stage2_score: float | None = None
     notes: str = ""
+    stage2_status: str | None = None
+    sanity_status: str | None = None
+    diagnostics: list[str] = field(default_factory=list)
+    comparison_key: str | None = None
 
     def __post_init__(self) -> None:
         if self.iteration < 1:
@@ -127,6 +131,10 @@ class IterationRecord:
                 else None
             ),
             notes=str(data.get("notes", "")),
+            stage2_status=data.get("stage2_status"),
+            sanity_status=data.get("sanity_status"),
+            diagnostics=data.get("diagnostics", []),
+            comparison_key=data.get("comparison_key"),
         )
 
 

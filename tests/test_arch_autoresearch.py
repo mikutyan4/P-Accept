@@ -1,11 +1,16 @@
-"""Offline deterministic unit tests for the architecture autoresearch scaffold."""
+"""Offline deterministic tests for architecture autoresearch."""
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from p_accept.cli import build_parser
+from p_accept.protocol import validate_protocol_args
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -16,9 +21,12 @@ from experiments.arch_autoresearch import (
     AutoresearchSession,
     IterationRecord,
     compute_iteration_delta,
+    diagnose,
     load_arch_venues,
+    runner,
     should_stop_loop,
 )
+from experiments.arch_autoresearch.__main__ import main
 
 
 def _make_record(iteration: int, p_accept: float, stage2_score: float | None = None) -> IterationRecord:
@@ -149,3 +157,181 @@ def test_validation_errors() -> None:
     session.record_iteration(_make_record(1, 0.4))
     with pytest.raises(ValueError, match="Expected sequential iteration 2"):
         session.record_iteration(_make_record(3, 0.5))
+
+
+@pytest.fixture
+def report() -> dict:
+    return {
+        "venue": "ISCA",
+        "year": 2027,
+        "calibration": {"p_accept": 0.58, "positioning": {"label": "Accept"}},
+        "oral_comparison": {"status": "scored", "accepted_score": 0.42, "overall_percentile": 0.67},
+        "sanity_check": {"status": "warn"},
+        "ranking": {
+            "model": "host-subagent:subagent",
+            "dim_percentiles": {
+                "overall": 0.10,
+                "novelty": 0.80,
+                "methodology": 0.60,
+                "experiments": 0.25,
+                "clarity": 0.50,
+                "veto_resistance": 0.70,
+            },
+        },
+        "dossier": {
+            "key_strengths": ["Strong RTL synthesis results"],
+            "key_weaknesses_and_gaps": ["PRIVATE_REVIEW: narrow workload coverage"],
+        },
+        "protocol_audit": {
+            "pipeline": "v2.5",
+            "permutations": 3,
+            "vision": True,
+            "references": [{"sha256_short": f"{i:012x}", "title": "PRIVATE_PEER"} for i in range(10)],
+        },
+    }
+
+
+def test_diagnostics_prioritize_veto_then_ranked_gaps(report) -> None:
+    percentiles = report["ranking"]["dim_percentiles"]
+    dossier = {
+        "fatal_flaw_severity": "major",
+        "fatal_flaw_reason": "Unvalidated gem5 timings",
+        "key_weaknesses_and_gaps": [
+            "Missing RTL area, power and thermal data",
+            "Weak baselines",
+            "Too few traces",
+            "No simulator validation",
+        ],
+    }
+    assert diagnose(percentiles, dossier) == (
+        "experiments",
+        ["simulator_validity", "hardware_cost", "baseline_fairness", "workload_coverage"],
+    )
+    assert diagnose(percentiles, {"key_weaknesses_and_gaps": ["Missing ablation"]}) == (
+        "experiments",
+        ["experiments"],
+    )
+
+
+@pytest.fixture
+def session_args(tmp_path: Path) -> tuple[Path, list[str]]:
+    path = tmp_path / "session.json"
+    draft = tmp_path / "private-draft.pdf"
+    draft.write_bytes(b"synthetic manuscript")
+    assert main(["init", str(path), "--venue", "ISCA", "--year", "2027", "--topic", "private-topic"]) == 0
+    return path, [
+        "run",
+        str(path),
+        "--candidate",
+        str(draft),
+        "--refs-dir",
+        "peers",
+        "--oral-refs-dir",
+        "top",
+        "--model",
+        "host:subagent",
+        "--hypothesis",
+        "private-hypothesis",
+        "--revision-summary",
+        "private-summary",
+    ]
+
+
+def test_runner_uses_standard_protocol_and_saves_only_metadata(
+    session_args, report, monkeypatch, capsys
+) -> None:
+    path, args = session_args
+    outputs = []
+
+    def evaluate(command, **kwargs):
+        assert command[:4] == [sys.executable, "-m", "p_accept.cli", "evaluate"]
+        private = ("private-topic", "private-hypothesis", "private-summary", "private-draft.pdf")
+        assert all(value not in " ".join(command) for value in private)
+        options = build_parser().parse_args(command[3:])
+        assert Path(options.candidate).name == "paper.pdf"
+        assert Path(options.candidate).read_bytes() == b"synthetic manuscript"
+        assert validate_protocol_args(options) == []
+        assert not options.no_oral and not options.no_cache
+        assert (options.venue, options.year) == ("ISCA", 2027)
+        assert (options.refs_dir, options.oral_refs_dir) == ("peers", "top")
+        assert kwargs["check"] and kwargs["stdout"] == subprocess.PIPE
+        outputs.append(Path(options.out))
+        outputs[-1].write_text(json.dumps(report), encoding="utf-8")
+
+    monkeypatch.setattr(subprocess, "run", evaluate)
+    assert main(args) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["suggestions"]["workload_coverage"]["test"]
+    assert summary["delta"] is None
+    assert not outputs[0].parent.exists()
+    saved = path.read_text(encoding="utf-8")
+    assert all(marker not in saved for marker in ("PRIVATE_REVIEW", "PRIVATE_PEER", "private-draft.pdf"))
+    record = AutoresearchSession.load_json(path).iterations[0]
+    assert record.p_accept == 0.58 and record.positioning_tier == "Accept"
+    assert record.stage2_score == 0.42 and record.stage2_status == "scored"
+    assert record.sanity_status == "warn" and record.diagnostics == ["workload_coverage"]
+
+
+@pytest.mark.parametrize("status", ["below_threshold", "unavailable", "failed"])
+def test_unscored_stage2_preserves_stage1(session_args, report, status, monkeypatch) -> None:
+    path, args = session_args
+    report["oral_comparison"] = {"status": status}
+    monkeypatch.setattr(runner, "_evaluate", lambda *args: report)
+    assert main(args) == 0
+    record = AutoresearchSession.load_json(path).iterations[0]
+    assert record.stage2_score is None and record.stage2_status == status
+    assert record.p_accept == 0.58
+
+
+def test_resume_phase1_session(session_args, report, monkeypatch) -> None:
+    path, args = session_args
+    legacy = json.loads(path.read_text(encoding="utf-8"))
+    first = _make_record(1, 0.35).to_dict()
+    for key in ("stage2_status", "sanity_status", "diagnostics", "comparison_key"):
+        first.pop(key)
+    legacy["iterations"].append(first)
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    monkeypatch.setattr(runner, "_evaluate", lambda *args: report)
+    assert main(args) == 0
+    original, revision = AutoresearchSession.load_json(path).iterations
+    assert original == _make_record(1, 0.35)
+    assert revision.iteration == 2 and revision.comparison_key
+
+
+def test_resume_comparison_and_stop(session_args, report, monkeypatch, capsys) -> None:
+    path, args = session_args
+    monkeypatch.setattr(runner, "_evaluate", lambda *args: report)
+    assert main(args) == 0
+    capsys.readouterr()
+    before = path.read_bytes()
+    peers = report["protocol_audit"]["references"]
+    peers[0]["sha256_short"] = "changed"
+    assert main(args) == 1 and path.read_bytes() == before
+    peers[0]["sha256_short"] = "000000000000"
+    peers.reverse()
+    report["calibration"]["p_accept"] = 0.67
+    assert main(args) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["best_iteration"] == 2
+    assert summary["delta"] == pytest.approx(0.09)
+    assert summary["stop_reason"] == "target_p_accept_reached"
+    monkeypatch.setattr(runner, "_evaluate", lambda *args: pytest.fail("evaluated a stopped session"))
+    assert main(args) == 1
+    assert len(AutoresearchSession.load_json(path).iterations) == 2
+
+
+@pytest.mark.parametrize("code", [2, 3])
+def test_nonzero_exit_preserves_session_and_host_instructions(
+    session_args, code, monkeypatch, capsys
+) -> None:
+    path, args = session_args
+    before = path.read_bytes()
+
+    def blocked(command, **kwargs):
+        raise subprocess.CalledProcessError(code, command, output="tasks.json")
+
+    monkeypatch.setattr(subprocess, "run", blocked)
+    assert main(args) == code
+    assert path.read_bytes() == before
+    if code == 3:
+        assert "tasks.json" in capsys.readouterr().err
