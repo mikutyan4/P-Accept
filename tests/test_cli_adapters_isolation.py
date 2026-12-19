@@ -8,6 +8,8 @@ import stat
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from p_accept.evaluators import cli_adapters
 from p_accept.evaluators.cli_adapters import ClaudeCLIOfflineEvaluator, CodexCLIOfflineEvaluator
 
@@ -196,3 +198,191 @@ def test_claude_adapter_blocks_user_settings_slash_commands_and_auto_memory(monk
     assert observed["env"]["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
     assert observed["cwd_entries"] == []
     assert not Path(observed["cwd"]).exists()
+
+
+def test_codex_adapter_persists_oauth_refresh_across_calls(monkeypatch, tmp_path):
+    user_home = tmp_path / "user_codex"
+    user_home.mkdir()
+    auth_path = user_home / "auth.json"
+    auth_path.write_text(
+        json.dumps({"tokens": {"refresh_token": "rt_v1"}, "last_refresh": "2026-12-19T10:00:00Z"}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("CODEX_HOME", str(user_home))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("CODEX_API_KEY", raising=False)
+
+    consumed: set[str] = set()
+    seen_tokens: list[str] = []
+
+    def fake_run(cmd, **kw):
+        isolated_home = Path(kw["env"]["CODEX_HOME"])
+        isolated_auth = isolated_home / "auth.json"
+        data = json.loads(isolated_auth.read_text(encoding="utf-8"))
+        token = data["tokens"]["refresh_token"]
+        seen_tokens.append(token)
+        assert token not in consumed, "refresh token was already used"
+        if token == "rt_v1":
+            consumed.add("rt_v1")
+            isolated_auth.write_text(
+                json.dumps({"tokens": {"refresh_token": "rt_v2"}, "last_refresh": "2026-12-19T12:00:00.123456Z"}),
+                encoding="utf-8",
+            )
+            # Stray files created by Codex inside the isolated home must not leak back.
+            (isolated_home / "history.jsonl").write_text('{"prompt": "ephemeral"}\n', encoding="utf-8")
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run)
+    ev = CodexCLIOfflineEvaluator(model="gpt-6.2-sol")
+    assert ev.complete_json("s", "u1").parsed == {"ok": 1}
+    assert ev.complete_json("s", "u2").parsed == {"ok": 1}
+
+    assert seen_tokens == ["rt_v1", "rt_v2"]
+    persisted = json.loads(auth_path.read_text(encoding="utf-8"))
+    assert persisted["tokens"]["refresh_token"] == "rt_v2"
+    if os.name != "nt":
+        assert stat.S_IMODE(auth_path.stat().st_mode) == 0o600
+    assert not (user_home / "history.jsonl").exists()
+
+
+def test_codex_adapter_persists_oauth_refresh_even_when_attempt_fails(monkeypatch, tmp_path):
+    user_home = tmp_path / "user_codex"
+    user_home.mkdir()
+    auth_path = user_home / "auth.json"
+    auth_path.write_text(
+        json.dumps({"tokens": {"refresh_token": "rt_old"}, "last_refresh": "2026-12-19T10:00:00Z"}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("CODEX_HOME", str(user_home))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("CODEX_API_KEY", raising=False)
+    monkeypatch.setattr(cli_adapters.time, "sleep", lambda _: None)
+
+    seen_tokens: list[str] = []
+
+    def fake_run(cmd, **kw):
+        isolated_auth = Path(kw["env"]["CODEX_HOME"]) / "auth.json"
+        token = json.loads(isolated_auth.read_text(encoding="utf-8"))["tokens"]["refresh_token"]
+        seen_tokens.append(token)
+        if len(seen_tokens) == 1:
+            # Codex refreshes credentials early, then the request times out.
+            isolated_auth.write_text(
+                json.dumps({"tokens": {"refresh_token": "rt_new"}, "last_refresh": "2026-12-19T12:00:00Z"}),
+                encoding="utf-8",
+            )
+            raise cli_adapters.subprocess.TimeoutExpired(cmd, kw["timeout"])
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run)
+    resp = CodexCLIOfflineEvaluator(model="gpt-6.2-sol").complete_json("s", "u", retries=2)
+
+    assert resp.parsed == {"ok": 1}
+    assert seen_tokens == ["rt_old", "rt_new"]
+    assert json.loads(auth_path.read_text(encoding="utf-8"))["tokens"]["refresh_token"] == "rt_new"
+
+
+def test_codex_adapter_ignores_corrupted_isolated_auth_json(monkeypatch, tmp_path):
+    user_home = tmp_path / "user_codex"
+    user_home.mkdir()
+    auth_path = user_home / "auth.json"
+    original = json.dumps({"tokens": {"refresh_token": "rt_good"}})
+    auth_path.write_text(original, encoding="utf-8")
+
+    monkeypatch.setenv("CODEX_HOME", str(user_home))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("CODEX_API_KEY", raising=False)
+
+    def fake_run(cmd, **kw):
+        (Path(kw["env"]["CODEX_HOME"]) / "auth.json").write_text("{truncated", encoding="utf-8")
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run)
+    assert CodexCLIOfflineEvaluator(model="gpt-6.2-sol").complete_json("s", "u").parsed == {"ok": 1}
+    assert auth_path.read_text(encoding="utf-8") == original
+
+
+def test_codex_adapter_does_not_clobber_newer_concurrent_auth_refresh(monkeypatch, tmp_path):
+    user_home = tmp_path / "user_codex"
+    user_home.mkdir()
+    auth_path = user_home / "auth.json"
+    auth_path.write_text(
+        json.dumps({"tokens": {"refresh_token": "rt_v1"}, "last_refresh": "2026-12-19T10:00:00Z"}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("CODEX_HOME", str(user_home))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("CODEX_API_KEY", raising=False)
+
+    def fake_run_older(cmd, **kw):
+        # Concurrent process finishes with a newer refresh before this worker exits.
+        auth_path.write_text(
+            json.dumps({"tokens": {"refresh_token": "rt_v3"}, "last_refresh": "2026-12-19T12:05:00.999999999Z"}),
+            encoding="utf-8",
+        )
+        (Path(kw["env"]["CODEX_HOME"]) / "auth.json").write_text(
+            json.dumps({"tokens": {"refresh_token": "rt_v2"}, "last_refresh": "2026-12-19T12:00:00Z"}),
+            encoding="utf-8",
+        )
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run_older)
+    assert CodexCLIOfflineEvaluator(model="gpt-6.2-sol").complete_json("s", "u").parsed == {"ok": 1}
+    assert json.loads(auth_path.read_text(encoding="utf-8"))["tokens"]["refresh_token"] == "rt_v3"
+
+    # Conversely, a strictly newer refresh from this worker does advance auth.json.
+    def fake_run_newer(cmd, **kw):
+        auth_path.write_text(
+            json.dumps({"tokens": {"refresh_token": "rt_v4"}, "last_refresh": "2026-12-19T12:06:00Z"}),
+            encoding="utf-8",
+        )
+        (Path(kw["env"]["CODEX_HOME"]) / "auth.json").write_text(
+            json.dumps({"tokens": {"refresh_token": "rt_v5"}, "last_refresh": "2026-12-19T12:10:00Z"}),
+            encoding="utf-8",
+        )
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run_newer)
+    assert CodexCLIOfflineEvaluator(model="gpt-6.2-sol").complete_json("s", "u").parsed == {"ok": 1}
+    assert json.loads(auth_path.read_text(encoding="utf-8"))["tokens"]["refresh_token"] == "rt_v5"
+
+
+def test_codex_adapter_preserves_symlink_when_persisting_auth_refresh(monkeypatch, tmp_path):
+    real_dir = tmp_path / "vault"
+    real_dir.mkdir()
+    real_auth = real_dir / "real_auth.json"
+    real_auth.write_text(
+        json.dumps({"tokens": {"refresh_token": "rt_sym_1"}, "last_refresh": "2026-12-19T10:00:00Z"}),
+        encoding="utf-8",
+    )
+    user_home = tmp_path / "user_codex"
+    user_home.mkdir()
+    link_auth = user_home / "auth.json"
+    try:
+        link_auth.symlink_to(real_auth)
+    except OSError:
+        pytest.skip("symlinks unavailable on this platform")
+
+    monkeypatch.setenv("CODEX_HOME", str(user_home))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("CODEX_API_KEY", raising=False)
+
+    def fake_run(cmd, **kw):
+        (Path(kw["env"]["CODEX_HOME"]) / "auth.json").write_text(
+            json.dumps({"tokens": {"refresh_token": "rt_sym_2"}, "last_refresh": "2026-12-19T12:00:00Z"}),
+            encoding="utf-8",
+        )
+        Path(cmd[cmd.index("-o") + 1]).write_text('{"ok": 1}', encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_adapters.subprocess, "run", fake_run)
+    assert CodexCLIOfflineEvaluator(model="gpt-6.2-sol").complete_json("s", "u").parsed == {"ok": 1}
+    assert link_auth.is_symlink()
+    assert json.loads(real_auth.read_text(encoding="utf-8"))["tokens"]["refresh_token"] == "rt_sym_2"

@@ -8,32 +8,153 @@ instructions into blind reviews.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
-import shutil
+import re
 import subprocess
 import tempfile
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract_json_object
 
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None  # type: ignore[assignment]
+
 DEFAULT_CODEX_EFFORT = "medium"
 CODEX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+_CODEX_AUTH_SYNC_LOCK = threading.Lock()
 
 
-def _prepare_isolated_codex_env(tmpdir: Path) -> dict[str, str]:
-    """Build an isolated ``CODEX_HOME`` environment for blind evaluation.
+def _parse_iso_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO-8601 timestamp into UTC (compatible with Python 3.10+)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    text = re.sub(r"\.(\d+)", lambda m: "." + m.group(1)[:6].ljust(6, "0"), text, count=1)
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _write_private_bytes(path: Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` with ``0o600`` permissions on POSIX."""
+    if os.name != "nt":
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+    else:
+        path.write_bytes(data)
+
+
+@contextmanager
+def _codex_auth_lock(auth_dir: Path) -> Iterator[None]:
+    """Serialize ``auth.json`` updates across threads and POSIX processes."""
+    with _CODEX_AUTH_SYNC_LOCK:
+        if fcntl is None:
+            yield
+            return
+        lock_path = auth_dir / "auth.lock"
+        fd: int | None = None
+        locked = False
+        try:
+            fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                locked = True
+            except OSError as exc:
+                if exc.errno not in (errno.ENOSYS, errno.EOPNOTSUPP, errno.ENOLCK):
+                    raise
+            yield
+        finally:
+            if fd is not None:
+                try:
+                    if locked:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                finally:
+                    os.close(fd)
+
+
+def _persist_refreshed_codex_auth(
+    target_auth: Path,
+    isolated_auth: Path,
+    original_bytes: bytes,
+) -> None:
+    """Atomically sync OAuth token rotations back from the isolated ``CODEX_HOME``."""
+    if not isolated_auth.is_file() or isolated_auth.is_symlink():
+        return
+    try:
+        updated_bytes = isolated_auth.read_bytes()
+    except OSError:
+        return
+    if updated_bytes == original_bytes or not updated_bytes.strip():
+        return
+    try:
+        updated_obj = json.loads(updated_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return
+    if not isinstance(updated_obj, dict):
+        return
+
+    try:
+        with _codex_auth_lock(target_auth.parent):
+            current_bytes = target_auth.read_bytes() if target_auth.is_file() else b""
+            if current_bytes != original_bytes:
+                try:
+                    current_obj = json.loads(current_bytes.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    current_obj = None
+                if isinstance(current_obj, dict):
+                    updated_ts = _parse_iso_timestamp(updated_obj.get("last_refresh"))
+                    current_ts = _parse_iso_timestamp(current_obj.get("last_refresh"))
+                    if updated_ts is None or (current_ts is not None and updated_ts <= current_ts):
+                        return
+
+            fd, tmp_name = tempfile.mkstemp(prefix=".auth.", suffix=".tmp", dir=str(target_auth.parent))
+            tmp_path = Path(tmp_name)
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(updated_bytes)
+                    fh.flush()
+                if os.name != "nt":
+                    os.chmod(tmp_path, 0o600)
+                os.replace(tmp_path, target_auth)
+            except BaseException:
+                tmp_path.unlink(missing_ok=True)
+                raise
+    except OSError:
+        # Read-only credential mounts must not fail an otherwise completed call.
+        return
+
+
+@contextmanager
+def _isolated_codex_env(tmpdir: Path) -> Iterator[dict[str, str]]:
+    """Provide an isolated ``CODEX_HOME`` and persist OAuth token rotations on exit.
 
     ``codex exec --ignore-user-config`` only skips ``$CODEX_HOME/config.toml``;
     Codex still loads ``$CODEX_HOME/AGENTS.md``, ``AGENTS.override.md``, hooks,
     rules, skills, and memories from ``CODEX_HOME``. Copying only ``auth.json``
     into a private per-call directory strips personal instructions and state
-    while preserving file-based and API-key authentication. When an existing
-    ``CODEX_HOME`` has neither ``auth.json`` nor an API-key env var, preserve
-    ``CODEX_HOME`` so OS-keyring credentials (keyed by ``CODEX_HOME`` path)
-    continue to work.
+    while preserving file-based and API-key authentication. If Codex rotates
+    single-use OAuth refresh tokens during the call, the updated ``auth.json``
+    is atomically synced back before cleanup. When an existing ``CODEX_HOME``
+    has neither ``auth.json`` nor an API-key env var, ``CODEX_HOME`` is left
+    unchanged so OS-keyring credentials (keyed by ``CODEX_HOME`` path) keep
+    working.
     """
     env = dict(os.environ)
     raw_home = env.get("CODEX_HOME")
@@ -41,25 +162,28 @@ def _prepare_isolated_codex_env(tmpdir: Path) -> dict[str, str]:
     auth_file = source_home / "auth.json"
     has_api_key = bool(env.get("OPENAI_API_KEY") or env.get("CODEX_API_KEY"))
 
+    target_auth: Path | None = None
+    isolated_auth: Path | None = None
+    original_bytes: bytes | None = None
+
     if auth_file.is_file():
         isolated_home = tmpdir / "codex_home"
         isolated_home.mkdir(mode=0o700, exist_ok=True)
-        dst_auth = isolated_home / "auth.json"
-        with auth_file.open("rb") as src_fh:
-            if os.name != "nt":
-                fd = os.open(dst_auth, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-                with os.fdopen(fd, "wb") as dst_fh:
-                    shutil.copyfileobj(src_fh, dst_fh)
-            else:
-                with dst_auth.open("wb") as dst_fh:
-                    shutil.copyfileobj(src_fh, dst_fh)
+        target_auth = auth_file.resolve()
+        original_bytes = target_auth.read_bytes()
+        isolated_auth = isolated_home / "auth.json"
+        _write_private_bytes(isolated_auth, original_bytes)
         env["CODEX_HOME"] = str(isolated_home)
     elif has_api_key or not source_home.exists():
         isolated_home = tmpdir / "codex_home"
         isolated_home.mkdir(mode=0o700, exist_ok=True)
         env["CODEX_HOME"] = str(isolated_home)
 
-    return env
+    try:
+        yield env
+    finally:
+        if target_auth is not None and isolated_auth is not None and original_bytes is not None:
+            _persist_refreshed_codex_auth(target_auth, isolated_auth, original_bytes)
 
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
@@ -135,19 +259,19 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                         if img_p.exists():
                             cmd.extend(["-i", str(img_p.resolve())])
                 cmd.append("-")
-                env = _prepare_isolated_codex_env(tmp_root)
                 try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=str(workdir),
-                        env=env,
-                        input=full_prompt,
-                        capture_output=True,
-                        encoding="utf-8",
-                        errors="replace",
-                        timeout=self.timeout,
-                        check=False,
-                    )
+                    with _isolated_codex_env(tmp_root) as env:
+                        proc = subprocess.run(
+                            cmd,
+                            cwd=str(workdir),
+                            env=env,
+                            input=full_prompt,
+                            capture_output=True,
+                            encoding="utf-8",
+                            errors="replace",
+                            timeout=self.timeout,
+                            check=False,
+                        )
                     latency = time.perf_counter() - t0
                     raw_text = out_file.read_text(encoding="utf-8") if out_file.exists() else proc.stdout
                     if proc.returncode != 0 and not raw_text.strip():
