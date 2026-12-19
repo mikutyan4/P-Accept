@@ -1,13 +1,16 @@
 """Strict-offline CLI evaluator adapters (Codex CLI, Claude Code CLI).
 
-Runs CLI tools inside a fresh empty temporary working directory with web search
-and external tools explicitly disabled so the evaluator cannot read local files
-or browse the internet.
+Runs CLI tools inside a fresh empty temporary working directory with web search,
+external tools, and user-level instruction/memory/settings layers disabled so
+the evaluator cannot read local files, browse the internet, or leak personal
+instructions into blind reviews.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -18,6 +21,45 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract
 
 DEFAULT_CODEX_EFFORT = "medium"
 CODEX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+
+
+def _prepare_isolated_codex_env(tmpdir: Path) -> dict[str, str]:
+    """Build an isolated ``CODEX_HOME`` environment for blind evaluation.
+
+    ``codex exec --ignore-user-config`` only skips ``$CODEX_HOME/config.toml``;
+    Codex still loads ``$CODEX_HOME/AGENTS.md``, ``AGENTS.override.md``, hooks,
+    rules, skills, and memories from ``CODEX_HOME``. Copying only ``auth.json``
+    into a private per-call directory strips personal instructions and state
+    while preserving file-based and API-key authentication. When an existing
+    ``CODEX_HOME`` has neither ``auth.json`` nor an API-key env var, preserve
+    ``CODEX_HOME`` so OS-keyring credentials (keyed by ``CODEX_HOME`` path)
+    continue to work.
+    """
+    env = dict(os.environ)
+    raw_home = env.get("CODEX_HOME")
+    source_home = Path(raw_home).expanduser() if raw_home else (Path.home() / ".codex")
+    auth_file = source_home / "auth.json"
+    has_api_key = bool(env.get("OPENAI_API_KEY") or env.get("CODEX_API_KEY"))
+
+    if auth_file.is_file():
+        isolated_home = tmpdir / "codex_home"
+        isolated_home.mkdir(mode=0o700, exist_ok=True)
+        dst_auth = isolated_home / "auth.json"
+        with auth_file.open("rb") as src_fh:
+            if os.name != "nt":
+                fd = os.open(dst_auth, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "wb") as dst_fh:
+                    shutil.copyfileobj(src_fh, dst_fh)
+            else:
+                with dst_auth.open("wb") as dst_fh:
+                    shutil.copyfileobj(src_fh, dst_fh)
+        env["CODEX_HOME"] = str(isolated_home)
+    elif has_api_key or not source_home.exists():
+        isolated_home = tmpdir / "codex_home"
+        isolated_home.mkdir(mode=0o700, exist_ok=True)
+        env["CODEX_HOME"] = str(isolated_home)
+
+    return env
 
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
@@ -64,7 +106,10 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
         for attempt in range(retries):
             t0 = time.perf_counter()
             with tempfile.TemporaryDirectory(prefix="p_accept_codex_") as tmpdir:
-                out_file = Path(tmpdir) / "last_msg.txt"
+                tmp_root = Path(tmpdir)
+                workdir = tmp_root / "work"
+                workdir.mkdir(mode=0o700)
+                out_file = tmp_root / "last_msg.txt"
                 cmd = [
                     "codex",
                     "exec",
@@ -90,10 +135,12 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                         if img_p.exists():
                             cmd.extend(["-i", str(img_p.resolve())])
                 cmd.append("-")
+                env = _prepare_isolated_codex_env(tmp_root)
                 try:
                     proc = subprocess.run(
                         cmd,
-                        cwd=tmpdir,
+                        cwd=str(workdir),
+                        env=env,
                         input=full_prompt,
                         capture_output=True,
                         encoding="utf-8",
@@ -158,6 +205,9 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
                     "--tools",
                     "",
                     "--strict-mcp-config",
+                    "--setting-sources",
+                    "local",
+                    "--disable-slash-commands",
                     "--no-session-persistence",
                     "--system-prompt",
                     system_prompt,
@@ -167,10 +217,12 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
                 if self.model != "default":
                     cmd.extend(["--model", self.model])
                 cmd.append(user_prompt + "\n\nReturn ONLY a single valid JSON object.")
+                env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
                 try:
                     proc = subprocess.run(
                         cmd,
                         cwd=tmpdir,
+                        env=env,
                         stdin=subprocess.DEVNULL,
                         capture_output=True,
                         text=True,
