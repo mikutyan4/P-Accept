@@ -1,0 +1,22 @@
+policy_version: "cbe.gate_policy.v1"
+mode: "cbe_gate"
+peer_cohort:
+  k_fixed: 10
+  j_nearest: 2
+  residual_partition_indices:
+    low_anchor_idx: 1
+    mid_anchor_idx: 3
+    high_anchor_idx: 6
+  require_both_orders: true
+gate_1_5:
+  max_draft_revisions: 2
+  max_contract_forks_per_cluster: 2
+  tiebreak_votes_on_low_split: 3
+  low_cost_split_passes: true
+  allow_consequential_diagnostic_bypass: true
+  require_fatality_witness_for_kill: true
+gate_4_5:
+  regime_b_upside_multiplier: 1.5
+  require_nearest_peer_distinction: true
+  enforce_scale_up_necessity: true
+  enforce_mdl_toy_guard: true

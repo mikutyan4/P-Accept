@@ -155,6 +155,21 @@ In an [earlier test](results/gemini_reduced_analysis.json), GPT-6.2-Sol and Gemi
 
 [Results and confidence intervals](RESULTS.md) · [Mathematical details](PROOF.md) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
 
+## Early ideas and the CBE research loop
+
+Before writing a full manuscript, this repository also includes two tools built around the frozen `v4.1` engine without altering calibrated `p-accept evaluate` or its weights:
+
+- **Idea-stage check (`p-accept proposal-check`):** Compares a short 6-heading proposal (`p-accept proposal-check --init proposal.md`) against ten frozen accepted peers on conditional scientific value (`V | H=1`) only. It reports the strongest surviving objection even if planned experiments succeed, the cheapest discriminating probe, and a two-pass `planned -> measured` delta check (`--previous`). Output is advisory and uncalibrated (`calibrated: false`) and is rejected by `p-accept calibrate`.
+- **CBE outer research loop (`cbe/`):** An optional, standalone control-plane package (`p-accept-cbe`) and Agent Skill (`.agents/skills/cbe-research-loop/SKILL.md`) that chains literature anomaly extraction (`Extract`), comparative gates (`Gate 1.5` / `Gate 4.5`), pre-registered probes (`S0` flight-check, Gate A/B, Bits-per-Sample MDL, `Y_new`), method-to-mechanism locking (`S9_5`), a `v4.1` evidence-gap router, and a single-shot sealed `p-accept evaluate`. Downstream large-scale execution can optionally pair with an unmodified external MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) checkout under a strict 6-skill allowlist and `research_contract.sha256` drift lock (`P-Accept` core stays zero-ARIS-dependency).
+
+```bash
+python -m pip install --no-deps -e ./cbe
+cbe check-compat
+cbe init --run-dir ./runs/my_run --run-id my_run --venue ICLR --year 2027 --topic "your topic"
+```
+
+[CBE Agent Skill](.agents/skills/cbe-research-loop/SKILL.md)
+
 ## What counts as novelty in your field?
 
 Does a new hardware design change what fits within a power budget? Does a shorter proof remove an assumption everyone thought was necessary?
@@ -177,4 +192,4 @@ Only the project owner reviews submissions. We use them to improve P-Accept and 
 
 We welcome new venues, model adapters, reproducible tests, and ways to reduce token use. See the [contributing guide](CONTRIBUTING.md), [prompt library](prompts/README.md), and [data sources](DATA_SOURCES.md).
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Optional external upstream **ARIS** integration notices are documented in [cbe/THIRD_PARTY_NOTICES.md](cbe/THIRD_PARTY_NOTICES.md).

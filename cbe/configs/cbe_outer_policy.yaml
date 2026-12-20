@@ -1,0 +1,26 @@
+policy_version: "cbe.outer_policy.v1"
+mode: "interactive_scientist"
+budgets:
+  llm_cost_usd_probe: 30.0
+  llm_cost_usd_full: 100.0
+  max_extract_rounds: 2
+  max_clusters_tried: 5
+  max_draft_revisions: 2
+  max_test_expansion_forks: 2
+  max_scope_retreat_forks: 1
+  max_cohort_expansions: 1
+  max_setup_env_swaps: 2
+  s0_wall_clock_minutes: 25
+  max_sci_debug_retries: 2
+  max_debug_gpu_seconds: 600
+  max_power_topups: 1
+  max_split_probes: 1
+  probe_gpu_hours_cap: 4.0
+  cluster_wall_clock_hours: 3.0
+  full_scale_gpu_hours_cap: 40.0
+  max_router_rounds: 2
+  max_visibility_recoveries: 2
+  max_reopen_gate_4_5: 1
+  sealed_eval_invocations: 1
+confounder_promotion_min_high_tier_papers: 3
+min_required_mdl_gain_bps: 0.05

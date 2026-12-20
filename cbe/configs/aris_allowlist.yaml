@@ -1,0 +1,45 @@
+policy_version: "cbe.aris_allowlist.v1"
+allowlist:
+  - experiment-bridge
+  - result-to-claim
+  - paper-compile
+  - paper-claim-audit
+  - citation-audit
+  - integrity-forensics
+explicit_denylist:
+  - research-pipeline
+  - idea-discovery
+  - idea-discovery-robot
+  - idea-creator
+  - research-refine
+  - research-refine-pipeline
+  - novelty-check
+  - research-review
+  - kill-argument
+  - auto-review-loop
+  - auto-review-loop-llm
+  - auto-review-loop-minimax
+  - auto-paper-improvement-loop
+  - paper-writing
+  - paper-plan
+  - paper-write
+  - paper-figure
+  - resubmit-pipeline
+  - rebuttal
+  - experiment-plan
+  - ablation-planner
+  - dse-loop
+  - experiment-audit
+  - run-experiment
+  - experiment-queue
+  - monitor-experiment
+  - serverless-modal
+  - vast-gpu
+  - qzcli
+  - overleaf-sync
+  - feishu-notify
+  - meta-apply
+  - meta-optimize
+standalone_non_aris_skills:
+  - bestpaper-writing
+  - anti-defensive-writing

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p-accept-cbe"
+version = "0.1.0"
+description = "Outer-loop orchestrator for Consensus-Breaking Experiments built around frozen P-Accept v4.1/v4.1p"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "p-accept>=4.1.0,<5.0",
+    "pyyaml>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+cbe = "cbe.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src", "cbe.configs" = "configs"}
+packages = ["cbe", "cbe.adapters", "cbe.configs", "cbe.manuscript", "cbe.primitives", "cbe.state"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"cbe.configs" = ["*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
