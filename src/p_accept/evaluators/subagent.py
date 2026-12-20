@@ -34,6 +34,11 @@ STAGE_DESCRIPTIONS: dict[str, str] = {
     "stage_c_prosecutor": "Stage C1 blind isolated auto-slop / triviality prosecutor",
     "stage_c_defender": "Stage C2 evidence-bound defender resolution",
     "stage_c_isolated_pd": "Stage C isolated Prosecutor -> Defender verification",
+    "proposal_stage_a": "Idea-Stage blind factual skeleton & riskiest-assumption extraction (v4_1p)",
+    "proposal_rank": "Idea-Stage isolated (K+1) conditional value ranking (v4_1p)",
+    "proposal_duel": "Idea-Stage swapped A/B conditional value duel (v4_1p)",
+    "proposal_prosecutor": "Idea-Stage conditional value prosecutor (V | H=1, v4_1p)",
+    "proposal_crosscheck": "Idea-Stage conceptual value cross-checker (v4_1p)",
 }
 
 
@@ -283,6 +288,35 @@ def _validate_subagent_payload(task: dict[str, Any], parsed: dict[str, Any]) -> 
         expected_cids = tpl.get("expected_charge_ids")
         if isinstance(expected_cids, list):
             validate_v41_defender_charge_coverage(def_parsed, expected_cids)
+        return
+    if stage == "proposal_stage_a":
+        from p_accept.proposal import validate_v41p_stage_a_with_sidecar
+
+        validate_v41p_stage_a_with_sidecar(parsed)
+        return
+    if stage == "proposal_rank":
+        expected_ids = tpl.get("expected_ids")
+        if isinstance(expected_ids, list) and expected_ids:
+            from p_accept.ranking import _sanitize_ranking_list
+
+            _sanitize_ranking_list(parsed.get("ranking"), [str(x) for x in expected_ids], strict=True)
+        elif not isinstance(parsed.get("ranking"), list):
+            raise ValueError("proposal_rank response missing 'ranking' list.")
+        return
+    if stage == "proposal_duel":
+        winner = str(parsed.get("winner") or "").strip().upper()
+        if winner not in ("A", "B"):
+            raise ValueError("proposal_duel 'winner' must be 'A' or 'B'.")
+        return
+    if stage == "proposal_prosecutor":
+        from p_accept.proposal import validate_v41p_prosecutor_payload
+
+        validate_v41p_prosecutor_payload(parsed)
+        return
+    if stage == "proposal_crosscheck":
+        from p_accept.proposal import validate_v41p_crosscheck_payload
+
+        validate_v41p_crosscheck_payload(parsed)
         return
     if stage == "stage_b":
         expected_ids = tpl.get("expected_ids")

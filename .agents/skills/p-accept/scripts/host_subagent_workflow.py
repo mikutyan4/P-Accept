@@ -61,7 +61,7 @@ def _normalize_eval_args(raw_args: dict[str, Any]) -> list[str]:
         raise ValueError("'evaluate_args' must not be empty.")
     if tokens[0] in ("p-accept", "p_accept"):
         tokens = tokens[1:]
-    if tokens and tokens[0] != "evaluate":
+    if tokens and tokens[0] not in ("evaluate", "proposal-check"):
         tokens = ["evaluate", *tokens]
     return tokens
 

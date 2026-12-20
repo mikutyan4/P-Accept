@@ -6,7 +6,8 @@ description: >-
   CVPR, ACL, OSDI, SOSP, MICCAI, etc.) using blind, offline, peer-anchored comparative
   ranking against ~10 prior-year accepted papers. Trigger whenever the user asks
   to estimate acceptance probability, predict whether a paper will get accepted,
-  benchmark a draft against a venue's bar, or run a blind peer-anchored review.
+  benchmark a draft against a venue's bar, run a blind peer-anchored review,
+  or review an early research idea / pre-experiment proposal (`proposal-check`).
 ---
 
 # P-Accept v4.1: Calibrated Paper Acceptance Verification
@@ -149,3 +150,27 @@ Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_rep
 - On held-out ICLR 2023 out-of-fold validation (`results/v41/v41_cv_summary.json`), `v4_1` achieves `ROC-AUC = 0.824` (`95% CI [0.743, 0.897]`) fused ($N=120$) and `0.778` listwise ($N=200$, `ECE = 0.042`). On clean held-out ICLR 2025 ($N=60$ ensemble), `v4_1` separates tiers monotonically from `Withdrawn 6.7%` and `Desk-Rej 20.8%` through `Reject 30.4%`, `Poster 33.7%`, `Spotlight 38.4%`, up to `Oral 72.5%` (Spearman rating $\rho = 0.494$, $p = 6.0 \times 10^{-5}$ for `sol_1shot`; inter-model Spearman $\rho = 0.937$), with `0%` inversions (`0/243`) on the Safe-Toy stress test.
 - On zero-shot Computer Architecture (`ISCA/ASPLOS/MICRO/HPCA`, $N=45$), `v4_1` separates Best Papers from regular accepted papers at **`ROC-AUC 0.778`** (`95% CI [0.611, 0.912]`, Mann-Whitney $p = 0.00136$; `0.707` on 2026 post-cutoff papers, $n=20$) with zero architecture retraining.
 - Treat the output as a calibrated, peer-anchored second opinion with a 90% confidence interval—not an oracle verdict.
+
+---
+
+## Early Idea / Proposal Check (`p-accept proposal-check` — Advisory, Uncalibrated)
+
+Separate from the calibrated manuscript `evaluate` Standard Protocol above, `p-accept proposal-check` (`engine="v4_1p"`, `calibrated: false`) reviews an early research idea or `ProposalLedger` YAML against `K=10` frozen same-field accepted peers on conditional value (`V | H=1`) only. It NEVER outputs `P(Accept)`, NEVER enters `cmd_calibrate`, and in interactive mode NEVER kills an idea (`advisory_only`).
+
+```bash
+# 1. Generate the strict 6-heading starter proposal Markdown template:
+p-accept proposal-check --init proposal.md
+
+# 2. Pass 1 (in non-Codex hosts use --model host; omit --refs-dir to auto-fetch via search-peers, or point --refs-dir at accepted .pdf files):
+p-accept proposal-check --proposal proposal.md --venue ICLR --year 2026 \
+  --refs-dir ./refs_ICLR_2025 --model auto --out ./idea_pass1.json
+
+# 3. Pass 2 (after running pilot/probe, reuse frozen peers & emit delta_report):
+p-accept proposal-check --proposal proposal_measured.md --venue ICLR --year 2026 \
+  --refs-dir ./refs_ICLR_2025 --previous ./idea_pass1.json --model auto --out ./idea_pass2.json
+```
+
+- **Markdown Pass 2 fields:** In `## Measured Pilot Results` (optional parenthetical `(Optional)` is accepted), reuse the same experiment ID (e.g. `E1`) with `[MEASURED]`, `artifact_sha256: <sha>`, `measured_effect: <num>`, and `gate_b_state: <INVALID|UNDERPOWERED|DISCONFIRMED|RESOLVED|PERSISTENT|AMBIGUOUS>` (plus optional `Closes Objections: <id>` and `Replication Passed: true|false`). In `## Target Metric & Min Worthwhile Gain`, fill `Decision if H2:` and `Decision if null:` so diagnostic bypass criteria are grounded in user input rather than defaults.
+- **What it reports:** (1) dual-point sensitivity span `[π_null_diagnostic <--> π_min_success(delta)]` vs. `low/mid/high` residual anchors (`[UPSIDE-REQUIRED]` if hitting `delta` clears only `low` and not `mid`; `[UNANCHORED DELTA]` if `anchor_type == unanchored`), nearest-peer duels, and `CLOSED: measured X vs delta` on Pass 2, (2) the strongest surviving `V | H=1` objection even if planned experiments succeed (7 orthogonal charge classes verified by conceptual cross-checker; dismissed objections are never shown), (3) the cheapest discriminating probe and reconsider criteria (`H0/H1/H2`), plus `delta_report` on Pass 2.
+- **Host-subagent / `run_workflow`:** Runs through the same exit-code-3 wave loop (`proposal_stage_a -> proposal_rank -> proposal_duel -> proposal_prosecutor -> proposal_crosscheck`, plus measured-only `C1/C2` at Gate 4.5). Use `.agents/skills/p-accept/scripts/host_subagent_workflow.py` with `Args={"evaluate_args": ["proposal-check", ...], "concurrency": 3}` when `run_workflow` is available.
+- **Hard separation:** Never substitute `proposal-check` for `p-accept evaluate` on a finished manuscript, and never feed `proposal-check` JSON into `p-accept calibrate`.

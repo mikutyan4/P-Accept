@@ -1956,9 +1956,27 @@ def cmd_rubric(args: argparse.Namespace) -> int:
     return 2
 
 
+def _reject_uncalibrated_proposal_rows(rows: list[dict[str, Any]]) -> None:
+    """Block uncalibrated v4_1p proposal rows across every entry regardless of --pipeline/--calibrator."""
+    for idx, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
+        pv = str(row.get("prompt_version") or "")
+        if row.get("calibrated") is False or row.get("engine") == "v4_1p" or pv.startswith("v4_1p"):
+            raise ValueError(
+                f"Calibration firewall blocked row {idx}: uncalibrated v4_1p proposal output "
+                "cannot enter cmd_calibrate (only frozen v4_1/legacy manuscript rows are allowed)."
+            )
+
+
 def cmd_calibrate(args: argparse.Namespace) -> int:
     data = json.loads(Path(args.features_json).read_text(encoding="utf-8"))
     rows = data["rows"] if isinstance(data, dict) and "rows" in data else data
+    try:
+        _reject_uncalibrated_proposal_rows(rows)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     y = np.array([int(r["y_accept"]) for r in rows], dtype=int)
 
     if getattr(args, "calibrator", "prior_adjusted") == "borda":
@@ -2014,6 +2032,208 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     cal = PriorAdjustedCalibrator.fit(X, y, cols, metadata={"source": args.features_json})
     cal.save(args.out)
     print(f"Fitted PriorAdjustedCalibrator (N={len(y)}, d={len(cols)}, prev={cal.train_prevalence:.3f}, C={cal.c_reg}) -> {args.out}")
+    return 0
+
+
+def _load_proposal_peer_records(
+    args: argparse.Namespace,
+    ledger: Any,
+    evaluator: Any,
+    ckpt: CheckpointStore | None,
+    k_fixed: int,
+    previous_record: dict[str, Any] | None = None,
+) -> list[Any]:
+    from p_accept.proposal import PeerCardRecord
+    from p_accept.proposal_gate import canonical_json_sha256
+
+    prior_yr = int(getattr(args, "ref_year", None) or (ledger.year - 1))
+    query_text = str(ledger.problem_and_hypothesis.get("research_question") or "")
+    cand_stub = RawPaper(
+        paper_id=ledger.cluster_id,
+        title=query_text[:120],
+        abstract=query_text,
+        raw_text=query_text,
+        source_path=None,
+    )
+    if args.refs_dir:
+        refs_dir = Path(args.refs_dir)
+        auto_fetched = False
+    else:
+        auto_fetched = True
+        catalog_yr = _auto_fetch_ref_year(ledger.venue, prior_yr)
+        safe_v = "".join(ch if ch.isalnum() else "_" for ch in ledger.venue.strip()) or "venue"
+        refs_dir = Path(f"./refs_{safe_v}_{catalog_yr}")
+        fetch_venue_references(
+            venue=ledger.venue,
+            year=catalog_yr,
+            out_dir=refs_dir,
+            count=k_fixed,
+            topic=extract_candidate_topic_query(cand_stub, max_terms=5),
+            candidate_text=query_text,
+            candidate_title=cand_stub.title,
+            seed=args.seed,
+        )
+    pool_audit = _load_stage1_pool(
+        cand_stub,
+        refs_dir,
+        venue=ledger.venue,
+        k=max(k_fixed, len(((previous_record or {}).get("peer_set") or {}).get("peer_ids") or ())),
+        ref_selection="topic_matched",
+        seed=args.seed,
+        auto_fetched=auto_fetched,
+    )
+    selected_refs = pool_audit.valid_refs
+    if args.refs_dir and not selected_refs:
+        raise ValueError(
+            f"No valid prior-year accepted PDFs found in --refs-dir {refs_dir}. "
+            "Provide accepted peer .pdf files in --refs-dir, or omit --refs-dir to auto-fetch via search-peers."
+        )
+    if previous_record:
+        prev_ps = previous_record.get("peer_set") or {}
+        expected_ids = [str(pid) for pid in (prev_ps.get("peer_ids") or ())]
+        if expected_ids:
+            by_id = {ref.paper_id: ref for ref in selected_refs}
+            missing = [pid for pid in expected_ids if pid not in by_id]
+            if missing:
+                raise ValueError(f"Frozen --previous peer(s) missing from {refs_dir}: {missing}")
+            selected_refs = [by_id[pid] for pid in expected_ids]
+            actual_digest = canonical_json_sha256(sorted(expected_ids))
+            if prev_ps.get("peer_set_digest") and actual_digest != prev_ps["peer_set_digest"]:
+                raise ValueError("Frozen --previous peer_set_digest mismatch.")
+    records: list[PeerCardRecord] = []
+    pending_tasks: list[dict[str, Any]] = []
+    for ref in selected_refs:
+        try:
+            dossier = extract_dossier(
+                ref.paper_id,
+                ref.raw_text,
+                evaluator,
+                checkpoint=ckpt,
+                prompt_version=V41_PROMPT_VERSION,
+            )
+            records.append(PeerCardRecord(paper_id=ref.paper_id, title=ref.title or ref.paper_id, dossier=dossier))
+        except SubagentTasksPending as exc:
+            pending_tasks.extend(exc.tasks)
+    if pending_tasks:
+        raise SubagentTasksPending("stage_a_v41", pending_tasks)
+    return records
+
+
+def cmd_proposal_check(args: argparse.Namespace) -> int:
+    """Run scoreless comparative Idea-Stage check (v4_1p) — advisory & uncalibrated."""
+    from p_accept.proposal import (
+        INIT_PROPOSAL_TEMPLATE,
+        ProposalRunRequest,
+        load_proposal_ledger_yaml,
+        parse_proposal_markdown,
+        run_proposal_check,
+    )
+    from p_accept.proposal_gate import load_gate_policy
+    from p_accept.proposal_views import render_proposal_markdown_report
+
+    if getattr(args, "init", None) is not None:
+        out_init = Path(args.init or args.out or "proposal.md")
+        out_init.parent.mkdir(parents=True, exist_ok=True)
+        out_init.write_text(INIT_PROPOSAL_TEMPLATE, encoding="utf-8")
+        print(f"Wrote 6-heading proposal template -> {out_init}")
+        return 0
+
+    has_md = bool(getattr(args, "proposal", None))
+    has_yaml = bool(getattr(args, "ledger", None))
+    if has_md == has_yaml:
+        print("Error: specify exactly one of --proposal <md> or --ledger <yaml> (or --init <md>).", file=sys.stderr)
+        return 2
+    try:
+        if has_md:
+            if not args.venue or args.year is None:
+                print("Error: --venue and --year are required with --proposal.", file=sys.stderr)
+                return 2
+            ledger = parse_proposal_markdown(
+                Path(args.proposal).read_text(encoding="utf-8"),
+                venue=str(args.venue),
+                year=int(args.year),
+                cluster_id=getattr(args, "cluster_id", None),
+            )
+        else:
+            ledger = load_proposal_ledger_yaml(Path(args.ledger))
+        policy = load_gate_policy(Path(args.policy) if getattr(args, "policy", None) else None)
+        previous_record = (
+            json.loads(Path(args.previous).read_text(encoding="utf-8"))
+            if getattr(args, "previous", None)
+            else None
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    out_path = Path(args.out) if getattr(args, "out", None) else None
+    subagent_dir = (
+        Path(args.subagent_dir)
+        if getattr(args, "subagent_dir", None)
+        else ((out_path.parent / ".p_accept_subagent") if out_path else Path(".p_accept_subagent"))
+    )
+    primary_spec, _reason = resolve_evaluator_spec(getattr(args, "model", "auto"))
+    is_host = _is_host_subagent_spec(primary_spec)
+    ckpt = _resolve_checkpoint(
+        no_cache=bool(getattr(args, "no_cache", False)),
+        checkpoint_arg=getattr(args, "checkpoint", None),
+        is_host_subagent=is_host,
+        subagent_dir=subagent_dir,
+    )
+    effort = getattr(args, "codex_reasoning_effort", None)
+    evaluator = (
+        create_evaluator(primary_spec, reasoning_effort=effort)
+        if effort and primary_spec.startswith("codex:")
+        else create_evaluator(primary_spec)
+    )
+    try:
+        peers = _load_proposal_peer_records(args, ledger, evaluator, ckpt, policy.k_fixed, previous_record=previous_record)
+        has_measured = any(exp.evidence_status == "measured" for exp in ledger.experiments)
+        gate_stage = (
+            "Gate_4_5_Post_Probe_ScaleUp"
+            if (previous_record and has_measured and ledger.mode == "cbe_gate")
+            else "Gate_1_5_Pre_Probe"
+        )
+        record = run_proposal_check(
+            ProposalRunRequest(
+                ledger=ledger,
+                peers=peers,
+                evaluator=evaluator,
+                checkpoint=ckpt,
+                policy=policy,
+                previous_record=previous_record,
+                profile=str(getattr(args, "profile", "interactive")),
+                seed=int(getattr(args, "seed", 42)),
+                gate_stage=gate_stage,
+            )
+        )
+    except SubagentTasksPending as pending:
+        if ckpt is None:
+            raise RuntimeError("Host-subagent mode requires an active CheckpointStore.") from pending
+        import shlex
+
+        return _emit_pending_subagent_instructions(
+            pending,
+            subagent_dir=subagent_dir,
+            checkpoint_path=ckpt.path,
+            model_spec=primary_spec,
+            resume_cmd=shlex.join(["p-accept", *sys.argv[1:]]),
+        )
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    md_report = render_proposal_markdown_report(record)
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_json = out_path.with_suffix(".json")
+        out_md = out_path.with_suffix(".md")
+        out_json.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        out_md.write_text(md_report, encoding="utf-8")
+    if getattr(args, "json", False):
+        print(json.dumps(record, indent=2, ensure_ascii=False))
+    else:
+        print(md_report)
     return 0
 
 
@@ -2276,6 +2496,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_eval.add_argument("--out", default=None, help="Output report path (.md or .pdf; writes .md, .json, and dashboard .pdf)")
     p_eval.set_defaults(func=cmd_evaluate)
+
+    p_prop = sub.add_parser(
+        "proposal-check",
+        help="Run scoreless comparative Idea-Stage check (v4_1p, advisory & uncalibrated)",
+    )
+    p_prop.add_argument("--init", nargs="?", const="", default=None, help="Write the 6-heading starter proposal Markdown template (defaults to --out or proposal.md)")
+    p_prop.add_argument("--proposal", default=None, help="Path to 6-heading proposal Markdown")
+    p_prop.add_argument("--ledger", default=None, help="Path to ProposalLedger YAML")
+    p_prop.add_argument("--cluster-id", default=None, help="Optional stable cluster ID override for --proposal (defaults to content hash)")
+    p_prop.add_argument("--venue", default=None, help="Target venue acronym (required with --proposal)")
+    p_prop.add_argument("--year", type=int, default=None, help="Target submission year (required with --proposal)")
+    p_prop.add_argument("--refs-dir", default=None, help="Optional directory of prior-year accepted PDFs")
+    p_prop.add_argument("--ref-year", type=int, default=None, help="Optional reference year override (default: year - 1)")
+    p_prop.add_argument("--profile", choices=["interactive", "economy", "robust"], default="interactive")
+    p_prop.add_argument("--previous", default=None, help="Optional prior ProposalRecord JSON for Pass 2 replay/delta")
+    p_prop.add_argument("--policy", default=None, help="Optional external cbe_gate_policy.yaml")
+    p_prop.add_argument("--model", default="auto", help="Offline evaluator spec (default: auto)")
+    p_prop.add_argument("--codex-reasoning-effort", choices=CODEX_REASONING_EFFORTS, default=None)
+    p_prop.add_argument("--subagent-dir", default=None, help="Directory for isolated host-subagent tasks/assets")
+    p_prop.add_argument("--checkpoint", default=None, help="Optional JSONL CheckpointStore override")
+    p_prop.add_argument("--no-cache", action="store_true", help="Disable persistent CheckpointStore cache")
+    p_prop.add_argument("--seed", type=int, default=42)
+    p_prop.add_argument("--out", default=None, help="Optional output path prefix (writes .json and .md)")
+    p_prop.add_argument("--json", action="store_true", help="Print JSON record to stdout")
+    p_prop.set_defaults(func=cmd_proposal_check)
 
     p_pdf = sub.add_parser("render-pdf", help="Render an existing P-Accept evaluation JSON into a dashboard PDF report")
     p_pdf.add_argument("input_json", help="Path to an evaluation .json report")
