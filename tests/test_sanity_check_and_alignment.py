@@ -693,3 +693,47 @@ def test_oral_local_refs_without_provenance_matches_awards_cleanly(tmp_path: Pat
     by_id = {r.paper_id: r for r in pool.valid_refs}
     assert by_id["award_paper"].label == "award"
     assert by_id["reg_paper"].metadata.get("tier_unverified") is True
+
+
+@pytest.mark.parametrize(
+    "spec, explicit_checkpoint, reuse",
+    [
+        ("claude:default", False, False),
+        ("claude:default", True, True),
+        ("claude:claude-sonnet-4-20250514", False, True),
+    ],
+)
+def test_evaluate_score_cache_model_identity(tmp_path, monkeypatch, spec, explicit_checkpoint, reuse):
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    draft, refs, _ = _make_10_peer_pool(tmp_path, with_oral_markers=True)
+    argv = [
+        "evaluate", "--candidate", str(draft), "--refs-dir", str(refs),
+        "--venue", "ICLR", "--year", "2026", "--token-mode", "save",
+        "--model", spec, "--no-oral", "--no-pdf", "--workers", "1",
+        "--out", str(tmp_path / "report.json"),
+    ]
+    global_cache = home / ".cache" / "p-accept" / "eval_cache.jsonl"
+    checkpoint = tmp_path / "explicit.jsonl"
+    if explicit_checkpoint:
+        argv.extend(["--checkpoint", str(checkpoint)])
+
+    from unittest.mock import Mock
+
+    for invert in (False, True):
+        evaluator = _ScriptedSanityEvaluator("claude-cli", spec.split(":")[1], invert_tiers=invert)
+        evaluator.complete_json = Mock(wraps=evaluator.complete_json)
+        monkeypatch.setattr(cli, "create_evaluator", lambda _spec, **_kw: evaluator)
+        rc = main(argv)
+        calls = evaluator.complete_json.call_count
+        print(f"cache probe {spec}: inverted={invert}, calls={calls}, rc={rc}")
+        if not invert:
+            assert rc == 0 and calls
+        elif reuse:
+            assert rc == 0 and not calls
+        else:
+            assert calls, "Opaque alias reused stale global scores"
+            assert rc == 2
+
+    assert global_cache.exists() == (reuse and not explicit_checkpoint)
+    assert checkpoint.exists() == explicit_checkpoint

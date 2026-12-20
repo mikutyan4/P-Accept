@@ -1547,6 +1547,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         no_cache=bool(getattr(args, "no_cache", False)),
         checkpoint_arg=getattr(args, "checkpoint", None),
         is_host_subagent=is_host_subagent_run,
+        has_opaque_alias=any(_is_claude_default_spec(m) for m in models_to_run),
         subagent_dir=subagent_dir,
     )
 
@@ -1900,19 +1901,27 @@ def _is_host_subagent_spec(spec: str) -> bool:
     return low.startswith(("host:", "host-subagent:", "subagent:")) or low in ("host", "subagent")
 
 
+def _is_claude_default_spec(spec: str) -> bool:
+    provider, separator, model = spec.partition(":")
+    return bool(separator) and provider.strip().lower() in ("claude", "claude-cli") and model.strip() in ("", "default")
+
+
 def _resolve_checkpoint(
     *,
     no_cache: bool,
     checkpoint_arg: str | Path | None,
     is_host_subagent: bool,
+    has_opaque_alias: bool,
     subagent_dir: Path,
 ) -> CheckpointStore | None:
     if no_cache and not is_host_subagent:
         return None
     if checkpoint_arg:
         return CheckpointStore(checkpoint_arg)
-    if is_host_subagent and no_cache:
+    if is_host_subagent:
         return CheckpointStore(subagent_dir / "eval_cache.jsonl")
+    if has_opaque_alias:
+        return None
     return CheckpointStore(Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl")
 
 
@@ -2258,7 +2267,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--max-chars", type=int, default=None, help="Max body chars (default: 70000)")
     p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A/B/C calls (default: 6)")
     p_eval.add_argument("--seed", type=int, default=42)
-    p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL cache file (default: ~/.cache/p-accept/eval_cache.jsonl)")
+    p_eval.add_argument(
+        "--checkpoint", default=None,
+        help="Optional JSONL cache file (default: global cache for named models, "
+        "no cache for Claude default, or eval_cache.jsonl in the host task directory)",
+    )
     p_eval.add_argument("--no-cache", action="store_true", help="Disable persistent content-hashed dossier/ranking cache")
     p_eval.add_argument("--no-pdf", action="store_true", help="Skip automatic PDF report generation alongside Markdown/JSON")
     p_eval.add_argument("--lang", choices=["en", "zh"], default="en", help="PDF report language: en (English, default) or zh (Simplified Chinese)")

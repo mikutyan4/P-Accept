@@ -353,7 +353,7 @@ def test_end_to_end_cli_v4_ruler_stage_b_c_decoupling_and_host_subagent(tmp_path
 
     # 1) Host-subagent 3-wave test under default active v4_1 CLI
     sub_dir = tmp_path / "sub_waves"
-    ckpt_sub = tmp_path / "sub_ckpt.jsonl"
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     out_sub = tmp_path / "sub_out.md"
     sub_argv = [
         "evaluate",
@@ -368,12 +368,13 @@ def test_end_to_end_cli_v4_ruler_stage_b_c_decoupling_and_host_subagent(tmp_path
         "--token-mode", "standard",
         "--model", "host:subagent",
         "--subagent-dir", str(sub_dir),
-        "--checkpoint", str(ckpt_sub),
         "--no-pdf",
         "--out", str(out_sub),
     ]
     assert cli_mod.cmd_evaluate(parser.parse_args(sub_argv)) == EXIT_SUBAGENT_PENDING
     bundle1 = json.loads((sub_dir / "tasks.json").read_text(encoding="utf-8"))
+    assert Path(bundle1["checkpoint_path"]) == sub_dir / "eval_cache.jsonl"
+    assert not (Path.home() / ".cache" / "p-accept" / "eval_cache.jsonl").exists()
     assert bundle1["stage"] == "stage_a_v41"
     assert len(bundle1["tasks"]) == 11
     resp1 = {}
