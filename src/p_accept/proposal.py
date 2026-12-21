@@ -1786,7 +1786,7 @@ def _assemble_proposal_record(
     delta = request.ledger.success_contract.min_effect_delta
     replaying = is_gate_45 and outcome.regime_label == "A_exact_replay"
     record: dict[str, Any] = {
-        "schema_version": "cbe.novelty_gate_record.v2",
+        "schema_version": "cbe.novelty_gate_record.v1",
         "engine": ENGINE_TAG,
         "calibrated": False,
         "mode": request.ledger.mode,

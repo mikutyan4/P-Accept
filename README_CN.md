@@ -153,20 +153,21 @@ ROC-AUC 衡量系统对两组论文的排序能力。随机排序为 0.5，完�
 
 [实验结果与置信区间](RESULTS.md) · [数学原理](PROOF.md) · [v3.0 技术报告](docs/P_Accept_Technical_Report.pdf)
 
-## 早期想法检查与 CBE 自动科研闭环
+## 早期想法与 CBE 自动科研闭环（v1）
 
-在写出完整稿件之前，本仓库还在不改动已冻结 `v4.1` 引擎与标定权重的前提下，提供两项面向研究早期的配套工具：
+本分支在 P-Accept v4.1 之外新增两套 `v1` 工具：
 
-- **早期想法检查（`p-accept proposal-check`）**：将 6 标题简短提案（`p-accept proposal-check --init proposal.md`）与十篇冻结的同领域录用论文放在同一条件科学价值（`V | H=1`）尺子上比较。它会指出即使计划实验全部成功依然成立的最强反对意见、最低成本的判别探针，并支持 `planned -> measured` 两轮对比（`--previous`）。该模式仅作参考、未经标定（`calibrated: false`），且禁止进入 `p-accept calibrate`。
-- **CBE 外层科研闭环（`cbe/`）**：可选的独立外层控制包（`p-accept-cbe`）与 Agent Skill（`.agents/skills/cbe-research-loop/SKILL.md`），串联文献异常提取（`Extract`）、`Gate 1.5 / 4.5` 双门控、预注册探针（`S0` 基准复现、Gate A/B、样本归一化 MDL、`Y_new`）、`S9_5` 极简算子锁、`v4.1` 证据缺口路由，以及终稿唯一一次密封的 `p-accept evaluate`。下游全尺寸实验与核查可按需挂载外部未修改的 MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 仓库，并通过 6 技能白名单与 `research_contract.sha256` 契约锁硬隔离（`P-Accept` 核心保持零 ARIS 依赖）。
+- **早期想法检查（`p-accept proposal-check`，v1）**：将 6 标题简短提案（`p-accept proposal-check --init proposal.md`）与十篇同领域录用论文放在同一条件科学价值（`V | H=1`）尺子上比较，列出即使计划实验全部成功依然成立的最强反对意见与低成本判别探针，并支持 `planned -> measured` 两轮对比（`--previous`）。该模式输出序关系，未经标定（`calibrated: false`）。
+- **CBE 外层科研闭环（`cbe/`，v1）**：独立包（`p-accept-cbe` `1.0.0`）与 Agent Skill（`.agents/skills/cbe-research-loop/SKILL.md`），串联文献对比提取（`Extract` v1）、`Gate 1.5 / 4.5` 双门控、预注册探针与压缩契约、证据缺口路由，以及单次密封的 `p-accept evaluate`。下游实验与核查可按需挂载外部未修改的 MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 仓库，并通过 6 技能白名单与契约摘要校验运行。
 
 ```bash
+# CBE 外层闭环（v1）
 python -m pip install --no-deps -e ./cbe
 cbe check-compat
 cbe init --run-dir ./runs/my_run --run-id my_run --venue ICLR --year 2027 --topic "你的研究主题"
 ```
 
-[CBE Agent Skill](.agents/skills/cbe-research-loop/SKILL.md)
+[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md)
 
 ## 你的领域如何判断创新性？
 

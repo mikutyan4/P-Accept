@@ -1,4 +1,4 @@
-"""Consensus-Breaking Experiments (CBE) outer-loop package."""
+"""Consensus-Breaking Experiments (CBE) v1 outer-loop package."""
 
 from cbe.enums import (
     EvidenceGapImpact,
@@ -11,7 +11,10 @@ from cbe.enums import (
     VerificationStatus,
 )
 
+__version__ = "1.0.0"
+
 __all__ = [
+    "__version__",
     "EvidenceGapImpact",
     "EvidenceGapStatus",
     "ExecutionPurpose",

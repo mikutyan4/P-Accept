@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p-accept-cbe"
-version = "0.1.0"
+version = "1.0.0"
 description = "Outer-loop orchestrator for Consensus-Breaking Experiments built around frozen P-Accept v4.1/v4.1p"
 license = "MIT"
 requires-python = ">=3.10"

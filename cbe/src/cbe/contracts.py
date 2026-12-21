@@ -72,7 +72,7 @@ class GateExecutionContext:
     peer_manifest_sha256: str
     native_policy_digest: str
     full_policy_sha256: str
-    adapter_version: str = "cbe-0.1.0"
+    adapter_version: str = "cbe-1.0.0"
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ description: >-
   resuming an anomaly-anchored, pre-registered discovery run with `cbe`.
 ---
 
-# CBE Research Loop (`p-accept-cbe` + Frozen `P-Accept` `0790a18`)
+# CBE Research Loop v1 (`p-accept-cbe` + Frozen `P-Accept v4.1`)
 
 Execute a pre-registered, falsification-first scientific discovery loop while preserving zero modifications to `P-Accept` (`src/p_accept/*`, `prompts/*`, calibration weights) and zero vendoring/forking of upstream MIT ARIS.
 
@@ -100,3 +100,4 @@ cbe check-drift --run-dir /abs/run --cluster CL-1 --expected-sha <64_hex_sha256>
 `0` OK · `2` config/contract error · `3` awaiting worker · `4` contract drift halt · `5` budget/infra paused · `6` reconcile required · `7` isolation/firewall violation · `10` awaiting human PI decision.
 
 When ANY command returns exit code **`10` (`WAIT_HUMAN`)**: stop automated execution immediately, run `cbe brief --run-dir /abs/run` to inspect `pending_checkpoint` (`H1`/`H2`/`H3`/`H4`), present the brief to the human PI, and wait for a signed `cbe override --run-dir /abs/run --checkpoint <H*> --action <verb> --reason "..." --signed-by <id>` — never blindly retry or bypass a pending checkpoint.
+

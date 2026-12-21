@@ -155,20 +155,21 @@ In an [earlier test](results/gemini_reduced_analysis.json), GPT-6.2-Sol and Gemi
 
 [Results and confidence intervals](RESULTS.md) · [Mathematical details](PROOF.md) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
 
-## Early ideas and the CBE research loop
+## Early ideas and the CBE loop (v1)
 
-Before writing a full manuscript, this repository also includes two tools built around the frozen `v4.1` engine without altering calibrated `p-accept evaluate` or its weights:
+This branch adds two `v1` tools alongside P-Accept v4.1:
 
-- **Idea-stage check (`p-accept proposal-check`):** Compares a short 6-heading proposal (`p-accept proposal-check --init proposal.md`) against ten frozen accepted peers on conditional scientific value (`V | H=1`) only. It reports the strongest surviving objection even if planned experiments succeed, the cheapest discriminating probe, and a two-pass `planned -> measured` delta check (`--previous`). Output is advisory and uncalibrated (`calibrated: false`) and is rejected by `p-accept calibrate`.
-- **CBE outer research loop (`cbe/`):** An optional, standalone control-plane package (`p-accept-cbe`) and Agent Skill (`.agents/skills/cbe-research-loop/SKILL.md`) that chains literature anomaly extraction (`Extract`), comparative gates (`Gate 1.5` / `Gate 4.5`), pre-registered probes (`S0` flight-check, Gate A/B, Bits-per-Sample MDL, `Y_new`), method-to-mechanism locking (`S9_5`), a `v4.1` evidence-gap router, and a single-shot sealed `p-accept evaluate`. Downstream large-scale execution can optionally pair with an unmodified external MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) checkout under a strict 6-skill allowlist and `research_contract.sha256` drift lock (`P-Accept` core stays zero-ARIS-dependency).
+- **Idea-stage check (`p-accept proposal-check`, v1):** Compares a 6-heading proposal (`p-accept proposal-check --init proposal.md`) against ten accepted peers on conditional scientific value (`V | H=1`). It surfaces the strongest objection that still holds if planned experiments succeed, suggests a low-cost discriminating probe, and supports `planned -> measured` follow-ups (`--previous`). Output is ordinal and uncalibrated (`calibrated: false`).
+- **CBE outer research loop (`cbe/`, v1):** A standalone package (`p-accept-cbe` `1.0.0`) and Agent Skill (`.agents/skills/cbe-research-loop/SKILL.md`) that combines contrastive literature extraction (`Extract` v1), comparative value gates (`Gate 1.5` / `Gate 4.5`), pre-registered probe and compression contracts, an evidence-gap router, and a single sealed `p-accept evaluate` call. Downstream execution can optionally connect to an external unmodified MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) checkout under a six-skill allowlist and a contract digest check.
 
 ```bash
+# CBE outer loop (v1)
 python -m pip install --no-deps -e ./cbe
 cbe check-compat
 cbe init --run-dir ./runs/my_run --run-id my_run --venue ICLR --year 2027 --topic "your topic"
 ```
 
-[CBE Agent Skill](.agents/skills/cbe-research-loop/SKILL.md)
+[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md)
 
 ## What counts as novelty in your field?
 

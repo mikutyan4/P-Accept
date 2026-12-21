@@ -38,6 +38,11 @@ AGENTS.md
 CLAUDE.md
 scratch/
 *.tmp
+docs/*_design.md
+
+# Frozen local FrontierSci-Bench archive (untracked)
+bench_v1/
+.agents/skills/frontiersci-bench/
 
 # OS & editor junk
 .DS_Store
