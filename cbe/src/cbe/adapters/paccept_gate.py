@@ -68,17 +68,47 @@ class GateCallInput:
 class _ProsecutionCoverageEvaluator(BaseOfflineEvaluator):
     """Wraps an evaluator to capture rendered Prosecutor prompts for C-3 coverage audit."""
 
-    def __init__(self, inner: BaseOfflineEvaluator) -> None:
+    def __init__(
+        self,
+        inner: BaseOfflineEvaluator,
+        checkpoint: CheckpointStore | None = None,
+        stage_id: str = "",
+        operator_lock: M2MOperatorLock | None = None,
+    ) -> None:
         self._inner = inner
         self.provider = inner.provider
         self.model = inner.model
         self.supports_vision = getattr(inner, "supports_vision", True)
+        self._checkpoint = checkpoint
+        self._stage_id = stage_id
+        self._operator_lock = operator_lock
         self.prosecutor_prompts: list[str] = []
 
+    def _record_prosecutor_prompt(self, user_prompt: str) -> None:
+        if "COMPARATOR SET" not in user_prompt:
+            return
+        self.prosecutor_prompts.append(user_prompt)
+        if self._checkpoint is None or self._operator_lock is None or not self._stage_id:
+            return
+        op_token = self._operator_lock.operator_token
+        placebo_token = self._operator_lock.placebo_token
+        if op_token.strip() and placebo_token.strip() and op_token in user_prompt and placebo_token in user_prompt:
+            self._checkpoint.put(
+                f"cbe_pros_cov:{self._stage_id}",
+                {"lock_sha256": self._operator_lock.lock_sha256, "verified": True},
+            )
+
     def complete_json(self, system_prompt: str, user_prompt: str, **kwargs: Any) -> EvalResponse:
-        if "COMPARATOR SET" in user_prompt:
-            self.prosecutor_prompts.append(user_prompt)
+        self._record_prosecutor_prompt(user_prompt)
         return self._inner.complete_json(system_prompt, user_prompt, **kwargs)
+
+    def queue_task(self, *args: Any, **kwargs: Any) -> Any:
+        user_prompt = kwargs.get("user_prompt") if "user_prompt" in kwargs else (args[4] if len(args) > 4 else "")
+        self._record_prosecutor_prompt(str(user_prompt))
+        return self._inner.queue_task(*args, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
 
 
 def assert_zero_calibration_leak(payload: Any, path: str = "$") -> None:
@@ -93,9 +123,31 @@ def assert_zero_calibration_leak(payload: Any, path: str = "$") -> None:
             assert_zero_calibration_leak(entry, f"{path}[{idx}]")
 
 
+def _require_nonempty_operator_lock(operator_lock: M2MOperatorLock) -> None:
+    if not operator_lock.operator_token.strip() or not operator_lock.placebo_token.strip():
+        raise ContractError("M2MOperatorLock requires non-empty operator_token and placebo_token.")
+
+
+def _has_persisted_coverage(
+    checkpoint: CheckpointStore,
+    stage_id: str,
+    operator_lock: M2MOperatorLock | None,
+) -> bool:
+    if operator_lock is None:
+        return False
+    cov_entry = checkpoint.get(f"cbe_pros_cov:{stage_id}")
+    return (
+        isinstance(cov_entry, Mapping)
+        and cov_entry.get("verified") is True
+        and cov_entry.get("lock_sha256") == operator_lock.lock_sha256
+    )
+
+
 def _validate_stage_admission(call: GateCallInput) -> None:
     if call.gate_stage not in {GATE_1_5_STAGE, GATE_4_5_STAGE}:
         raise ContractError(f"Unsupported gate_stage: {call.gate_stage!r}")
+    if call.operator_lock is not None:
+        _require_nonempty_operator_lock(call.operator_lock)
     delta = call.ledger.success_contract.min_effect_delta
     if delta is None or delta <= 0:
         raise ContractError("Automated CBE gates require positive finite min_effect_delta.")
@@ -233,19 +285,7 @@ def _fsync_and_reopen_checkpoint(checkpoint: CheckpointStore) -> CheckpointStore
     return CheckpointStore(checkpoint.path)
 
 
-def _enforce_operator_and_objections(
-    record: dict[str, Any],
-    call: GateCallInput,
-    prosecutor_prompts: Sequence[str],
-) -> dict[str, Any]:
-    if call.gate_stage != GATE_4_5_STAGE:
-        return record
-    if call.operator_lock is not None:
-        combined = "\n".join(prosecutor_prompts)
-        if call.operator_lock.operator_token not in combined or call.operator_lock.placebo_token not in combined:
-            raise ContractError(
-                "C-3 vetting failed: rendered Prosecutor prompt omitted operator_token or placebo_token."
-            )
+def _collect_non_addressable_vetoes(record: Mapping[str, Any]) -> list[str]:
     blocked_reasons: list[str] = []
     for objection in record.get("all_objections") or ():
         if objection.get("verdict") != "sustained":
@@ -254,11 +294,36 @@ def _enforce_operator_and_objections(
             blocked_reasons.append("sustained_non_addressable_cost_disproportion")
         if objection.get("fatality_witness") and not objection.get("addressable_by_experiment", True):
             blocked_reasons.append("sustained_non_addressable_fatality_witness")
+    return blocked_reasons
+
+
+def enforce_operator_and_objections(
+    record: dict[str, Any],
+    call: GateCallInput,
+    prosecutor_prompts: Sequence[str],
+    *,
+    coverage_verified: bool = False,
+) -> dict[str, Any]:
+    """Enforce C-3 Prosecutor operator/placebo coverage and non-addressable CBE vetoes."""
+    if call.gate_stage != GATE_4_5_STAGE:
+        return record
+    if call.operator_lock is not None:
+        _require_nonempty_operator_lock(call.operator_lock)
+        if not coverage_verified:
+            combined = "\n".join(prosecutor_prompts)
+            if call.operator_lock.operator_token not in combined or call.operator_lock.placebo_token not in combined:
+                raise ContractError(
+                    "C-3 vetting failed: rendered Prosecutor prompt omitted operator_token or placebo_token."
+                )
+    blocked_reasons = _collect_non_addressable_vetoes(record)
     if blocked_reasons:
         record["native_routing_decision"] = record["routing_decision"]
         record["routing_decision"] = "stop_as_diagnostic_note"
         record["cbe_blocked_reasons"] = sorted(set(blocked_reasons))
     return record
+
+
+_enforce_operator_and_objections = enforce_operator_and_objections
 
 
 def recover_gate_45_from_checkpoint(call: GateCallInput) -> dict[str, Any] | None:
@@ -279,6 +344,12 @@ def recover_gate_45_from_checkpoint(call: GateCallInput) -> dict[str, Any] | Non
     if recovered.get("attempt_key") != expected_key:
         return None
     _verify_gate_record(recovered, call)
+    recovered = enforce_operator_and_objections(
+        recovered,
+        call,
+        (),
+        coverage_verified=bool(index_entry.get("prosecutor_coverage_verified")),
+    )
     recovered["cache_hit"] = True
     recovered["cache_reason"] = "cbe_stage_id_exact_match"
     recovered["stage_id"] = stage_id
@@ -294,9 +365,21 @@ def _append_gate_event(store: RunStore, stage_id: str, gate_record: Mapping[str,
     )
 
 
+def _write_stage_index(call: GateCallInput, stage_id: str, gate_record: Mapping[str, Any], native_sha: str) -> None:
+    call.checkpoint.put(
+        f"cbe_stage_index:{stage_id}",
+        {
+            "stage_id": stage_id, "attempt_key": gate_record["attempt_key"],
+            "native_record_sha256": native_sha, "prosecutor_coverage_verified": call.operator_lock is not None,
+        },
+    )
+
+
 def _execute_and_index_gate(call: GateCallInput, stage_id: str) -> dict[str, Any]:
     wrapped_eval: BaseOfflineEvaluator = (
-        _ProsecutionCoverageEvaluator(call.evaluator) if call.operator_lock is not None else call.evaluator
+        _ProsecutionCoverageEvaluator(call.evaluator, call.checkpoint, stage_id, call.operator_lock)
+        if call.operator_lock is not None
+        else call.evaluator
     )
     request = ProposalRunRequest(
         ledger=call.ledger, peers=call.peers, evaluator=wrapped_eval, checkpoint=call.checkpoint,
@@ -309,12 +392,10 @@ def _execute_and_index_gate(call: GateCallInput, stage_id: str) -> dict[str, Any
         {k: v for k, v in gate_record.items() if k not in {"stage_id", "cbe_blocked_reasons", "native_routing_decision"}}
     )
     captured = wrapped_eval.prosecutor_prompts if isinstance(wrapped_eval, _ProsecutionCoverageEvaluator) else ()
-    gate_record = _enforce_operator_and_objections(gate_record, call, captured)
+    persisted_cov = _has_persisted_coverage(call.checkpoint, stage_id, call.operator_lock)
+    gate_record = enforce_operator_and_objections(gate_record, call, captured, coverage_verified=persisted_cov)
     gate_record["stage_id"] = stage_id
-    call.checkpoint.put(
-        f"cbe_stage_index:{stage_id}",
-        {"stage_id": stage_id, "attempt_key": gate_record["attempt_key"], "native_record_sha256": native_sha},
-    )
+    _write_stage_index(call, stage_id, gate_record, native_sha)
     _fsync_and_reopen_checkpoint(call.checkpoint)
     return gate_record
 

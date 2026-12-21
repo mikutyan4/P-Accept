@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -62,6 +63,8 @@ class VerifiedArisCheckout:
     skill_sha256: Mapping[str, str]
     helper_sha256: Mapping[str, str]
     anti_autoresearch_commit: str | None = None
+    anti_autoresearch_root: Path | None = None
+    anti_autoresearch_script: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -123,46 +126,92 @@ def _resolve_skill_markdown(aris_root: Path, skill_name: str) -> Path:
     raise ContractError(f"Allowlisted ARIS skill not found under {aris_root}: {skill_name}")
 
 
-def _verify_git_head_if_present(aris_root: Path, expected_commit: str) -> None:
-    if not (aris_root / ".git").exists():
+def _verify_git_head_if_present(root: Path, expected_commit: str, *, require_clean_git: bool = False) -> None:
+    if not (root / ".git").exists():
+        if require_clean_git:
+            raise ContractError(f"Missing .git provenance under {root} (require_clean_git=True).")
         return
     proc = subprocess.run(
-        ["git", "-C", str(aris_root), "rev-parse", "HEAD"],
+        ["git", "--no-optional-locks", "-C", str(root), "rev-parse", "HEAD"],
         capture_output=True, text=True, check=False, shell=False, timeout=15,
     )
     actual_head = proc.stdout.strip()
     if proc.returncode != 0 or actual_head != expected_commit:
-        raise ContractError(f"ARIS Git HEAD mismatch: {actual_head!r} != {expected_commit!r}.")
+        raise ContractError(f"Git HEAD mismatch under {root}: {actual_head!r} != {expected_commit!r}.")
+    if require_clean_git:
+        status_proc = subprocess.run(
+            ["git", "--no-optional-locks", "-C", str(root), "status", "--porcelain"],
+            capture_output=True, text=True, check=False, shell=False, timeout=15,
+        )
+        if status_proc.returncode != 0 or status_proc.stdout.strip() != "":
+            raise ContractError(f"Dirty git working tree under {root}; clean checkout required.")
 
 
-def _verify_anti_autoresearch(lock_doc: Mapping[str, Any], aris_root: Path) -> str:
+def _verify_aa_tools_map(aa_root: Path, tools_lock: Any) -> None:
+    if tools_lock is None:
+        return
+    if not isinstance(tools_lock, Mapping):
+        raise ContractError("anti_autoresearch.tools_sha256 must be a mapping of rel_path -> sha256.")
+    for rel_path, expected_file_sha in sorted(tools_lock.items()):
+        expected_hex = str(expected_file_sha or "")
+        if not rel_path or not _HEX64_RE.match(expected_hex):
+            raise ContractError(f"Invalid tools_sha256 entry for {rel_path!r}.")
+        tool_path = _assert_contained_non_symlink(aa_root, aa_root / str(rel_path), f"anti_autoresearch:{rel_path}")
+        if not tool_path.is_file() or hashlib.sha256(tool_path.read_bytes()).hexdigest() != expected_hex:
+            raise ContractError(f"anti_autoresearch tool hash mismatch: {rel_path}.")
+
+
+def _verify_aa_license(aa_doc: Mapping[str, Any], aa_root: Path, *, required: bool) -> None:
+    expected_license_sha = aa_doc.get("license_sha256")
+    if expected_license_sha is None and not required:
+        return
+    if not expected_license_sha or not _HEX64_RE.match(str(expected_license_sha)):
+        raise ContractError("Missing or invalid Anti-Autoresearch LICENSE SHA-256.")
+    aa_license = _assert_contained_non_symlink(aa_root, aa_root / "LICENSE", "anti_autoresearch:LICENSE")
+    if not aa_license.is_file() or hashlib.sha256(aa_license.read_bytes()).hexdigest() != expected_license_sha:
+        raise ContractError("Missing or mismatched Anti-Autoresearch LICENSE SHA-256.")
+
+
+def _verify_anti_autoresearch(
+    lock_doc: Mapping[str, Any],
+    aa_root: Path,
+    *,
+    require_clean_git: bool = False,
+    is_external: bool = False,
+) -> tuple[str, Path]:
     aa_doc = lock_doc.get("anti_autoresearch")
     if not isinstance(aa_doc, Mapping):
         raise ContractError("integrity-forensics requires pinned anti_autoresearch lock entry.")
     aa_commit = str(aa_doc.get("commit") or "")
     if not _HEX40_RE.match(aa_commit):
         raise ContractError(f"anti_autoresearch commit must be 40-hex SHA, got {aa_commit!r}.")
+    _verify_git_head_if_present(aa_root, aa_commit, require_clean_git=require_clean_git)
+    _verify_aa_license(aa_doc, aa_root, required=(is_external or require_clean_git))
     script_rel = str(aa_doc.get("script") or "")
     expected_sha = str(aa_doc.get("sha256") or "")
     if not script_rel or not _HEX64_RE.match(expected_sha):
         raise ContractError("anti_autoresearch lock requires script path and 64-hex sha256.")
-    script_path = _assert_contained_non_symlink(aris_root, aris_root / script_rel, "anti_autoresearch")
+    script_path = _assert_contained_non_symlink(aa_root, aa_root / script_rel, "anti_autoresearch")
     if not script_path.is_file() or hashlib.sha256(script_path.read_bytes()).hexdigest() != expected_sha:
         raise ContractError(f"anti_autoresearch script hash mismatch: {script_rel}.")
-    return aa_commit
+    _verify_aa_tools_map(aa_root, aa_doc.get("tools_sha256"))
+    return aa_commit, script_path
 
 
 def verify_aris_lock(
     lock_path: Path,
     aris_root: Path,
     allowlist: frozenset[str] = _FIXED_DEFAULT_ALLOWLIST,
+    *,
+    anti_autoresearch_root: Path | None = None,
+    require_clean_git: bool = False,
 ) -> VerifiedArisCheckout:
     """Validate commit/HEAD, LICENSE, helpers, every allowlisted SKILL.md, and Anti-Autoresearch."""
     lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
     commit = str(lock_doc.get("commit") or "")
     if not _HEX40_RE.match(commit):
         raise ContractError(f"ARIS lock commit must be a pinned 40-hex SHA, got {commit!r}.")
-    _verify_git_head_if_present(aris_root, commit)
+    _verify_git_head_if_present(aris_root, commit, require_clean_git=require_clean_git)
     license_file = _assert_contained_non_symlink(aris_root, aris_root / "LICENSE", "LICENSE")
     if not license_file.is_file() or hashlib.sha256(license_file.read_bytes()).hexdigest() != lock_doc.get("license_sha256"):
         raise ContractError("Missing or mismatched upstream ARIS LICENSE SHA-256.")
@@ -187,8 +236,27 @@ def verify_aris_lock(
         if actual_sha != expected_sha:
             raise ContractError(f"ARIS SKILL.md SHA-256 mismatch for {skill_name!r}.")
         verified_skills[skill_name] = actual_sha
-    aa_commit = _verify_anti_autoresearch(lock_doc, aris_root) if "integrity-forensics" in allowlist else None
-    return VerifiedArisCheckout(aris_root.resolve(), commit, verified_skills, verified_helpers, aa_commit)
+    if "integrity-forensics" in allowlist:
+        aa_target_root = (anti_autoresearch_root if anti_autoresearch_root is not None else aris_root).resolve()
+        aa_commit, aa_script = _verify_anti_autoresearch(
+            lock_doc,
+            aa_target_root,
+            require_clean_git=require_clean_git,
+            is_external=(anti_autoresearch_root is not None),
+        )
+    else:
+        aa_target_root = None
+        aa_commit = None
+        aa_script = None
+    return VerifiedArisCheckout(
+        aris_root.resolve(),
+        commit,
+        verified_skills,
+        verified_helpers,
+        aa_commit,
+        aa_target_root,
+        aa_script,
+    )
 
 
 def _write_exclusive_readonly(path: Path, raw_bytes: bytes) -> None:
@@ -224,7 +292,13 @@ def stage_isolated_skill(req: SkillStagingRequest) -> StagedSkillPayload:
     input_json = json.dumps(dict(req.redacted_input), indent=2, sort_keys=True, ensure_ascii=False)
     _write_exclusive_readonly(context_dir / "input.json", (input_json + "\n").encode("utf-8"))
     policy_path = context_dir / "runtime_policy.json"
-    policy_doc = {"auto_deploy": False, "skill_tool_enabled": False, "allowed_skill": req.skill_name, "aris_commit": req.verified_checkout.commit}
+    policy_doc = {
+        "auto_deploy": False,
+        "skill_tool_enabled": False,
+        "allowed_skill": req.skill_name,
+        "aris_commit": req.verified_checkout.commit,
+        "anti_autoresearch_commit": req.verified_checkout.anti_autoresearch_commit,
+    }
     _write_exclusive_readonly(policy_path, (json.dumps(policy_doc, sort_keys=True) + "\n").encode("utf-8"))
     parts = [
         f"SUPERVISOR_LOCK: AUTO_DEPLOY=false; SKILL_TOOL=disabled; SKILL={req.skill_name}",
@@ -270,6 +344,19 @@ def require_verified_host_isolation(capability_inventory: Mapping[str, Any] | No
         raise IsolationViolationError("Host subagent capability 'isolated_fs' must be explicitly True.")
 
 
+def _resolve_latexmk_binary() -> str:
+    discovered = shutil.which("latexmk")
+    if discovered:
+        return discovered
+    for candidate in (
+        Path.home() / "Library/TinyTeX/bin/universal-darwin/latexmk",
+        Path.home() / ".TinyTeX/bin/x86_64-linux/latexmk",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return "latexmk"
+
+
 def run_supervisor_latex_compile(
     tex_path: Path,
     out_dir: Path,
@@ -278,8 +365,12 @@ def run_supervisor_latex_compile(
 ) -> subprocess.CompletedProcess[str]:
     """Execute paper-compile deterministically with -no-shell-escape, clean env, and timeout."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    latexmk_bin = _resolve_latexmk_binary()
+    base_path = os.environ.get("PATH", "/usr/bin:/bin")
+    if os.path.isabs(latexmk_bin):
+        base_path = f"{Path(latexmk_bin).parent}{os.pathsep}{base_path}"
     sanitized_env = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "PATH": base_path,
         "HOME": str(out_dir.resolve()),
         "TMPDIR": str(out_dir.resolve()),
         "openout_any": "p",
@@ -287,7 +378,7 @@ def run_supervisor_latex_compile(
     }
     return subprocess.run(
         [
-            "latexmk",
+            latexmk_bin,
             "-pdf",
             "-pdflatex=pdflatex -interaction=nonstopmode -no-shell-escape %O %S",
             "-interaction=nonstopmode",

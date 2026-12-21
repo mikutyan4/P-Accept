@@ -13,5 +13,12 @@
 - **Integration Scope:** Default v1 allowlist is restricted to six atomic skills (`experiment-bridge`, `result-to-claim`, `paper-claim-audit`, `citation-audit`, `integrity-forensics`, `paper-compile`). This integration does not imply upstream endorsement.
 - **Transitive Dependency Note:** `integrity-forensics` references `Anti-Autoresearch`, which must be audited and pinned independently in `aris.lock.json` before live execution.
 
+## External Cache Acquisition (Zero Vendoring)
+- **Cache Location:** Optional external checkouts are fetched out-of-tree under `~/.cache/cbe/external/` (XDG cache root; never vendored into this repository).
+- **Pinned MIT Commits (`cbe/configs/aris.lock.json`):**
+  - ARIS (`Auto-claude-code-research-in-sleep`): `cc50a8d9471dc39dbda1c6487ffcb65deeda3e96`
+  - Anti-Autoresearch (`Anti-Autoresearch`): `b47af6f983b38347b6d2110379e266400597cf66`
+- **License Retention:** Each cached checkout retains its unmodified upstream `LICENSE` file, verified by SHA-256 against `aris.lock.json` prior to staging or execution.
+
 ## Standalone Optional Writing Skills (Non-ARIS)
 - `bestpaper-writing` and `anti-defensive-writing` are independent user-installed skills outside the ARIS tree. They are NOT attributed to ARIS, NOT bundled with `p-accept-cbe`, and NOT mounted automatically inside CBE workers.

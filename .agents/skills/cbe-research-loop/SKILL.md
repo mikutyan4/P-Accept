@@ -12,7 +12,7 @@ description: >-
 
 Execute a pre-registered, falsification-first scientific discovery loop while preserving zero modifications to `P-Accept` (`src/p_accept/*`, `prompts/*`, calibration weights) and zero vendoring/forking of upstream MIT ARIS.
 
-> **Runtime scope:** `cbe` provides a crash-safe, event-sourced CLI control plane (`check-compat`, `init`, `extract`, `step`, `override`, `check-drift`, `brief`, `status`, `inspect`, `export-note`, `resume`) plus verified Python API adapters (`paccept_gate`, `aris_wrapper`, `evidence_gap_router`, `sealed_evaluate`). Live GPU execution and unattended ARIS orchestration (`cbe run` / `cbe gate`) intentionally exit `2` until wired to an external sandboxed runner and pinned ARIS checkout.
+> **Runtime scope:** `cbe` provides a crash-safe, event-sourced CLI control plane (`check-compat`, `init`, `extract`, `step`, `override`, `check-drift`, `brief`, `status`, `inspect`, `export-note`, `resume`), live runtime commands (`aris check|install|pin-local`, `run`, `gate`, `router`, `pause`, `inject`, `campaign`), and verified Python API adapters (`paccept_gate`, `aris_wrapper`, `evidence_gap_router`, `sealed_evaluate`). `cbe resume` performs WAL-only recovery and never starts paid execution. `cbe run` executes the **full unattended pure-CLI autonomous loop across all states `S0 -> S17 -> T_COMPLETED_SEALED` (and `S0 -> S13 -> WORKSPACE_DELIVERED`)** via `autonomous_stages.py` with zero manual `stage_handlers`: preflight OT5/model/ARIS checks at `S0_INIT`, discovery & peer extraction (`S1`–`S2`), pre-method ledger synthesis & Gate 1.5 (`S3`–`S4`), probe synthesis, sandboxed execution, Bits-per-Sample MDL & blind Commit-Reveal `Y_new` (`S5`–`S9`, executed in Supervisor-owned `python3 -I` + `sys.addaudithook` harnesses via `--executor {local,oci,ssh}`), M2M operator lock & Gate 4.5 (`S9_5`–`S10`), zero-GPU diagnostic notes (`S11A`), 3-epoch Merkle contract lock & full-scale/workspace delivery (`S12`–`S13`), manuscript build/audits & Domain 2 Evidence-Gap Router (`S14`–`S15`), Science Freeze (`S16`), and single-shot sealed evaluation (`S17`). Explicit Python `stage_handlers` still override individual stages if provided. Under `--unattended`, `H3` defaults to `hold_park` (`rc=10`) on router/scope escalations rather than silently archiving. `exit_status.json` is synchronized with `event_seq` on exits and CLI transitions (`cbe brief` marks stale entries as superseded).
 
 ## Non-Negotiable Rules
 
@@ -23,30 +23,55 @@ Execute a pre-registered, falsification-first scientific discovery loop while pr
 5. **Supervisor vs Zero-Tool LLM Split & 6 Host Capability Booleans:** Run `latexmk` (`-no-shell-escape`, clean `env`, `timeout=120`), pinned `Anti-Autoresearch`, deterministic plotting, and SHA-256 artifact-claim binding in the Supervisor. Pass single hash-verified `skill.md` + redacted `input.json` + structured `runtime_policy.json` (`auto_deploy: false`) into zero-tool `claude`/`codex` workers. Host subagents (Antigravity, Claude Code, Codex) fail closed (`rc=7`) unless **ALL 6 exact capability booleans** are attested to `require_verified_host_isolation()`:
    - `skills_mounted: False`, `shell_enabled: False`, `network_enabled: False`, `skill_dispatch_enabled: False`, `host_home_mounted: False`, `isolated_fs: True`.
    - **Three-Host Blinding Rule:** Execute every host subagent as a pure-text single-task prompt with file/shell tools disabled — never let a worker read `<abs_run_dir>/`, `tasks.json` metadata, peer mappings, or `M2MOperatorLock`.
-6. **Single-Shot Sealed Evaluation — NEVER Call Raw `p-accept evaluate` Directly:** **FORBIDDEN:** running bare `p-accept evaluate ...` in shell bypasses `O_CREAT|O_EXCL` lineage locking and Science Freeze binding. Always go through `cbe.adapters.sealed_evaluate`: `claim_one_shot_evaluation(EvaluationClaimRequest(...))` (with `registry_dir` **strictly outside** `<abs_run_dir>`, e.g., `~/.cache/cbe/lineage_registry/`) + `build_sealed_evaluate_command(FinalEvaluationSpec(...))` (real vision-capable model — never `claude:*` — and configured `--main-page-limit` unless reviewed exception) + `transition_claim_status(..., "STARTED"|"COMPLETED"|"RECONCILE")` + `verify_sealed_evaluation_receipt(...)` (`status_label == "STANDARD PROTOCOL VERIFIED"`, `len(references) == 10`, finite non-bool `p_accept`).
+6. **Single-Shot Sealed Evaluation — NEVER Call Raw `p-accept evaluate` Directly:** **FORBIDDEN:** running bare `p-accept evaluate ...` in shell bypasses `O_CREAT|O_EXCL` lineage locking and Science Freeze binding. Always go through `cbe.adapters.sealed_evaluate`: `claim_one_shot_evaluation(EvaluationClaimRequest(...))` (with `registry_dir` **strictly outside** `<abs_run_dir>`, defaulting to permanent `~/.local/state/cbe/lineage_registry/`) + `build_sealed_evaluate_command(FinalEvaluationSpec(...))` (real vision-capable model — never `claude:*` — and configured `--main-page-limit` unless reviewed exception) + `transition_claim_status(..., "STARTED"|"COMPLETED"|"RECONCILE")` + `verify_sealed_evaluation_receipt(...)` (`status_label == "STANDARD PROTOCOL VERIFIED"`, `len(references) == 10`, finite non-bool `p_accept`).
+7. **4-Zone HITL Epistemic Firewall & Asymmetric `H4`:** In non-benchmark runs, `cbe inject` enqueues closed-schema envelopes (`inbox/incoming/`; free-form keys like `instructions`/`prompt` rejected `rc=2`). At safe points, `operator_proposal` and method-leaking payloads before `S9_5_M2M_PREP` are quarantined into `runtime/vault/deferred_method_vault.jsonl` with **zero plaintext** in `events.jsonl` (only `vault_sha256` inside `AUDIT_NOTE`). Under `--unattended`, `H4` defaults to asymmetric `hold_park` (`rc=10`) unless all 5 conditions hold: `--auto-seal`, `H4.on_timeout: "approve_sealed_evaluate"`, `require_explicit_sealed_authorization: true`, verified Science Freeze, and a standard (non-custom) ARIS pin. `--benchmark-mode` seals `benchmark_sealed.flag`, blocks `override`/`inject`/`campaign`/network ARIS bootstrap (`rc=7`).
 
 ## Host-Subagent Wave Loop (Domain 1 & Domain 2)
 
-Whenever `cbe.adapters.paccept_gate.evaluate_gate()` (Domain 1) or `extract_router_dossier()` / `run_manuscript_c1_c2()` (Domain 2) raises `SubagentTasksPending(stage, tasks)` (exit `3`):
-1. Write `exc.tasks` to an absolute wave file `<abs_run_dir>/caches/domain{1|2}_*/tasks.json` (never include parent run state).
+Whenever `cbe gate ... --model subagent` (Domain 1), `cbe router ... --model subagent` (Domain 2), or `cbe run ... --model subagent` exits **`3` (`AWAITING_WORKER`)**:
+1. The CLI/controller automatically exports blinded `tasks.json` under `<abs_run_dir>/caches/domain1_proposal_check/tasks.json` (Domain 1) or `<abs_run_dir>/caches/domain2_evidence_router/tasks.json` (Domain 2) and records `stage`, `tasks_path`, `checkpoint_path`, `task_count`, and `event_seq` in `<abs_run_dir>/runtime/exit_status.json` (never including parent run state).
 2. Dispatch each task in `tasks.json` as an isolated, tool-free, pure-text single-task subagent prompt (Antigravity / Claude Code / Codex) and collect exact JSON outputs into `responses.json` keyed by `cache_key`.
 3. Submit into the domain-isolated checkpoint store:
    ```bash
    p-accept submit-subagent-results --tasks /abs/run/caches/domain1_proposal_check/tasks.json --responses /abs/run/caches/domain1_proposal_check/responses.json --checkpoint /abs/run/caches/domain1_proposal_check/d1.jsonl
+   # Domain 2 uses domain2_evidence_router/tasks.json, responses.json, and d2.jsonl
    ```
-4. Reopen `CheckpointStore(path)` and re-invoke the exact same Python call until it completes without raising `SubagentTasksPending`.
+4. Re-invoke the exact same `cbe gate` / `cbe router` / `cbe run` command until it completes without exit `3`.
 
 ## Copy-Pasteable CLI Workflow
 
-### 0. Compatibility, Initialization & Recovery
+### 0. Compatibility, Initialization, ARIS Bootstrap & Recovery
 ```bash
 cbe check-compat
+cbe aris check --offline --json
+cbe aris install --auto-install-aris   # TTY consent prompt if omitted; fails closed on non-TTY
+cbe aris pin-local --aris-root /abs/aris --anti-autoresearch-root /abs/anti-auto --out /abs/aris.local.lock.json
 cbe init --run-dir /abs/run --run-id my_run --mode interactive_scientist --venue ICLR --year 2026 --topic "robustness"
+cbe init --run-dir /abs/auto_run --run-id auto1 --mode bounded_autonomous --allow-human-inbox --venue ICLR --year 2026 --topic "robustness"
+cbe init --run-dir /abs/bench_run --run-id bench1 --benchmark-mode --venue ICLR --year 2026 --topic "robustness"   # forces bounded_autonomous + seals HITL (forbids --allow-human-inbox)
 cbe status --run-dir /abs/run --json
 cbe brief --run-dir /abs/run
 cbe resume --run-dir /abs/run
 ```
-Repeat `cbe init` on an existing run directory is rejected (`exit 2`). `cbe resume` replays all unapplied `events.jsonl` entries (including pre-snapshot recovery from `RUN_INITIALIZED`).
+`cbe init` validates and copies all 5 bundled configs (`cbe_outer_policy.yaml`, `cbe_gate_policy.yaml`, `aris_allowlist.yaml`, `cbe_runtime.yaml`, `aris.lock.json`) into `<run_dir>/configs/`. Repeat `cbe init` is rejected (`exit 2`). `cbe resume` replays unapplied `events.jsonl` entries only (never starting paid execution).
+
+### 0b. Autonomous Runtime, Cooperative Interrupts, HITL Inject & Campaigns
+```bash
+cbe run --run-dir /abs/run --unattended --model gpt-4.1 --sealed-model codex:gpt-6.3-astra --sealed-refs-dir /abs/refs_d3 [--research-model codex-sanitized:gpt-6.3-astra] [--refs-dir /abs/refs_d1] [--require-aris] [--auto-seal] [--target-p-accept 0.75]
+cbe run --run-dir /abs/bench_run --workspace /abs/ws --deliverable workspace --benchmark-mode --model gpt-4.1 [--research-model codex-sanitized:gpt-6.3-astra] [--executor local|oci|ssh] [--offline] [--cache-dir /abs/cache]
+cbe gate --run-dir /abs/run --ledger-file /abs/ledger.yaml --peers-file /abs/peers.json --model subagent   # or openai:gpt-4.1
+cbe router --run-dir /abs/run --projection-file /abs/proj.json --manuscript-excerpt-file /abs/excerpt.txt --pdf-sha256 <64hex> --model subagent
+cbe pause --run-dir /abs/run --reason "inspect_probe" [--now]
+cbe inject --run-dir /abs/run --kind domain_prior --payload-json '{"observation_O": "variance shift"}'
+cbe campaign --campaign-dir /abs/camp --spec-file /abs/campaign.json --model <spec> [--research-model <spec>] [--sealed-refs-dir /abs/refs_d3] [--dry-run]
+```
+- **Pure-CLI full-loop flags (`cbe run` & `cbe campaign`):** `--research-model`, `--sealed-model`, `--refs-dir`, `--sealed-refs-dir`, `--executor {local,oci,ssh}` (`--oci-image`, `--ssh-host`, `--ssh-remote-dir`), and `--codex-config`.
+- **OT5 Disjoint Reference Isolation:** `--refs-dir` (Domain 1 peer extraction) and `--sealed-refs-dir` (Domain 3 sealed evaluation, >= 10 peer PDFs) must be strictly disjoint directories with zero PDF stem or SHA-256 overlap; overlap fails fast at `S0_INIT` (`rc=7`).
+- **Sandboxed Supervisor Harnesses & `H3` Safety:** Generated probe, MDL, `Y_new`, and scale modules execute inside isolated Supervisor-owned harnesses (`python3 -I` + `sys.addaudithook`) under `--executor {local,oci,ssh}` with scrubbed secrets. `unattended.checkpoints.H3.on_timeout` defaults to `hold_park` (`rc=10`) so router/scope escalations never silently archive.
+- **Valid `cbe inject --kind` values (11):** `control_command`, `environment_fix`, `domain_prior`, `literature_hint`, `search_focus`, `hypothesis_hint`, `diagnostic_hint`, `operator_proposal`, `scope_change_request`, `checkpoint_decision`, `editorial_hint`.
+- `cbe aris check|install` accept `--aris-lock` (via `--lock`), `--cache-dir`, and `--offline`.
+- While `cbe run` holds `.runner.lock`, concurrent `step`/`extract --run-dir`/`gate`/`router` exit `2`, while `status`, `brief`, `inspect`, `pause`, and `inject` remain responsive. `cbe pause` writes `runtime/pause.request` so the controller parks safely (`rc=5`, `USER_PAUSED`, `runtime/parked.json`, `runtime/exit_status.json`, `fsm_state` intact).
+- Manual `cbe step` is blocked (`rc=7`) in `--benchmark-mode` and should not bypass `cbe gate` in live runs.
 
 ### 1. Discovery & Gate 1.5 (`S1`–`S4`)
 ```bash
@@ -55,16 +80,15 @@ cbe step --run-dir /abs/run --event CLUSTER_SELECTED --payload-json '{"cluster_i
 cbe step --run-dir /abs/run --event LEDGER_READY
 ```
 - `cbe extract --run-dir` requires `S0_INIT` or `S1_EXTRACT` (`rc=2` otherwise). To re-extract from `S2_PORTFOLIO_SELECT`, first emit `cbe step --run-dir /abs/run --event QUEUE_EMPTY`.
-- Call `cbe.adapters.paccept_gate.evaluate_gate(GateCallInput(...), store=RunStore(...))` for automated Gate 1.5 (`mode="cbe_gate"`, `method_state="locked_pre_method"`). Convert the native record via `native_gate15_to_event(record)` (reading nested `value_bracket.upside_required` and `gate_checks.null_diagnostic_passed_gate15`).
-- Feed via `cbe step --run-dir /abs/run --event GATE_1_5_RESULT --payload-file /abs/run/gate15_event.json`.
+- Run `cbe gate --run-dir /abs/run --ledger-file /abs/clusters/CL-1/proposal_ledger.yaml --peers-file /abs/clusters/CL-1/peers.json --model subagent` (or a live API model) for automated Gate 1.5 (`mode="cbe_gate"`, `method_state="locked_pre_method"`). On `rc=3`, complete the exported `caches/domain1_proposal_check/tasks.json` wave and re-run `cbe gate` (never bypass `cbe gate` with raw `cbe step` in live runs). Python callers may also use `cbe.adapters.paccept_gate.evaluate_gate(...)` + `native_gate15_to_event(record)`.
 - **PI Breakpoint α (`H1` — auto-pauses exit `10` in `interactive_scientist`):** Legal verbs: `proceed`, `archive`, `switch_cluster`:
 ```bash
 cbe override --run-dir /abs/run --checkpoint H1 --action proceed --reason "Approved registered probe" --signed-by pi
 ```
 
 ### 2. Flight-Check, Observe, Compress, `Y_new`, `S9_5_M2M_PREP`, Gate 4.5 & `S11A` (`S5`–`S11A`)
-- Drive transitions via `cbe step --run-dir /abs/run --event <EVENT> --payload-json '<JSON>'`:
-  - `PROBE_SPEC_LOCKED` → `FLIGHT_OK` (or `ENV_ABORT`) → `OBSERVATION_RECORDED` (`{"gate_b_state": "PERSISTENT", "replication_passed": true}`) → `COMPRESS_VERIFIED` → `Y_NEW_VERIFIED` (`{"track_a_subset_ok": true}`) → `M2M_OPERATOR_LOCKED` (`{"m2m_lock_sha256": "<64hex>"}`, or `M2M_DIAGNOSTIC_ONLY`) → `GATE_4_5_RESULT` (from `native_gate45_to_event(record)`).
+- Drive transitions via `cbe step --run-dir /abs/run --event <EVENT> --payload-json '<JSON>'` (in non-benchmark runs; `S9_5_M2M_PREP` in `cbe run` auto-unseals any quarantined `operator_proposal` from `deferred_method_vault.jsonl` into `m2m_operator_lock.json`):
+  - `PROBE_SPEC_LOCKED` → `FLIGHT_OK` (or `ENV_ABORT`) → `OBSERVATION_RECORDED` (`{"gate_b_state": "PERSISTENT", "replication_passed": true}`) → `COMPRESS_VERIFIED` → `Y_NEW_VERIFIED` (`{"track_a_subset_ok": true}`) → `M2M_OPERATOR_LOCKED` (`{"m2m_lock_sha256": "<64hex>"}`, or `M2M_DIAGNOSTIC_ONLY`) → run `cbe gate ... --gate-stage Gate_4_5_Post_Probe_ScaleUp --previous-record ... --operator-lock-file ...`.
 - **PI Breakpoint β (`H2` — auto-pauses exit `10` in `interactive_scientist` and `shadow_autonomous`):** Legal verbs: `scale_up`, `scale_up_diagnostic_matrix`, `stop_as_diagnostic_note`, `archive`, `switch_cluster`.
 - Export a zero-GPU `S11A_DIAG_NOTE` diagnostic note (rejects operator/`T_*`/proposed-module leaks, mismatched `--gate-b`, and OT2 `DISCONFIRMED` in `ECL`), then explicitly exit `S11A`:
 ```bash
@@ -88,6 +112,7 @@ cbe check-drift --run-dir /abs/run --cluster CL-1 --expected-sha <64_hex_sha256>
   - `CONTRACT_LOCKED`: `{"research_contract_sha256": "<64hex>"}` (`S12 -> S13`)
   - `SCALE_BOUND`: `{}` (`S13 -> S14`; clears reopen state after `rebind_only`)
   - `AUDITS_EMITTED`: `{"receipt_digests": {"PAPER_CLAIM_AUDIT.json": "...", "CITATION_AUDIT.json": "...", "INTEGRITY_FORENSICS.json": "...", "PROOF_AUDIT.json": "..."}}` (`S14 -> S15`)
+  - Run `cbe router --run-dir /abs/run --projection-file /abs/proj.json --manuscript-excerpt-file /abs/excerpt.txt --pdf-sha256 <64hex> --model subagent` at `S15` (exports `caches/domain2_evidence_router/tasks.json` on `rc=3`, then commits `ROUTER_TICKETS`).
   - `ROUTER_TICKETS`: `{"route": "gap_free"|"writer_ticket"|"render_ticket"|"experiment_ticket"|"reopen_gate_4_5", "overflow_blocking": false}` (`S15`)
   - `FREEZE_APPROVED`: `{"science_freeze_sha256": "<64hex>"}` (`S16 -> S17`)
   - `SEALED_EVAL_CLAIMED`: `{"claim_sha256": "<64hex>"}` (consumes `1/1` slot immediately)
@@ -97,7 +122,16 @@ cbe check-drift --run-dir /abs/run --cluster CL-1 --expected-sha <64_hex_sha256>
 - **PI Breakpoint γ / Science Freeze (`H4` — auto-pauses exit `10` in `interactive_scientist` and `shadow_autonomous`):** Legal verbs: `approve_sealed_evaluate`, `abort`.
 
 ## Exit Codes & `WAIT_HUMAN` (`10`) Protocol
-`0` OK · `2` config/contract error · `3` awaiting worker · `4` contract drift halt · `5` budget/infra paused · `6` reconcile required · `7` isolation/firewall violation · `10` awaiting human PI decision.
+
+| Code | Meaning | Action |
+| ---: | :--- | :--- |
+| `0` | `OK` | Completed stage/command or reached terminal state / `MAX_TICKS_REACHED`. |
+| `2` | `CONFIG_OR_CONTRACT_ERROR` | Fix invalid config/flag/state/schema or wait for active `.runner.lock`. |
+| `3` | `AWAITING_WORKER` | Run isolated wave from `tasks_path` in `runtime/exit_status.json`, submit via `p-accept submit-subagent-results`, re-invoke command. |
+| `4` | `CONTRACT_DRIFT` | Halted (`CONTRACT_DRIFT_HALT`); inspect modified contract artifacts before proceeding. |
+| `5` | `BUDGET_OR_INFRA_PAUSED` | `USER_PAUSED` (cooperative `cbe pause`), `AUTH_EXPIRED` (refresh credentials), or budget paused; resume with `cbe run --continue`. |
+| `6` | `RECONCILE_REQUIRED` | Reconcile incomplete sealed claim or WAL/seq mismatch before resuming. |
+| `7` | `ISOLATION_OR_FIREWALL_VIOLATION` | Blocked by benchmark seal, missing human-inbox opt-in, or firewall rule. |
+| `10` | `AWAITING_HUMAN` | Parked at `WAIT_HUMAN` (`H1`–`H4`); follow protocol below. |
 
 When ANY command returns exit code **`10` (`WAIT_HUMAN`)**: stop automated execution immediately, run `cbe brief --run-dir /abs/run` to inspect `pending_checkpoint` (`H1`/`H2`/`H3`/`H4`), present the brief to the human PI, and wait for a signed `cbe override --run-dir /abs/run --checkpoint <H*> --action <verb> --reason "..." --signed-by <id>` — never blindly retry or bypass a pending checkpoint.
-

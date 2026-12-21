@@ -36,6 +36,16 @@ _TERMINAL_OR_DRIFT_STATES: frozenset[FsmState] = frozenset(
 _WAIT_STATES: frozenset[FsmState] = frozenset(
     {FsmState.WAIT_HUMAN, FsmState.WAIT_WORKER, FsmState.RECONCILE}
 )
+_FULL_SCALE_STATES: frozenset[FsmState] = frozenset(
+    {
+        FsmState.S12_CONTRACT_LOCK,
+        FsmState.S13_ARIS_SCALE,
+        FsmState.S14_DRAFT_AND_AUDIT,
+        FsmState.S15_GAP_ROUTER,
+        FsmState.S16_SCIENCE_FREEZE,
+        FsmState.S17_SEALED_EVAL,
+    }
+)
 CHECKPOINT_LEGAL_VERBS: dict[str, frozenset[str]] = {
     "H1": frozenset({"proceed", "archive", "switch_cluster"}),
     "H2": frozenset({"scale_up", "scale_up_diagnostic_matrix", "stop_as_diagnostic_note", "archive", "switch_cluster"}),
@@ -136,7 +146,19 @@ def _apply_expenditure(state: RunState, payload: Mapping[str, Any], policy: Oute
     state.budget_gpu_hours_spent += float(payload.get("delta_gpu_hours", 0.0))
     state.budget_debug_gpu_seconds_spent += float(payload.get("delta_debug_gpu_seconds", 0.0))
     state.budget_tokens_spent += int(payload.get("delta_tokens", 0))
-    is_full = state.fsm_state in {FsmState.S13_ARIS_SCALE, FsmState.S14_DRAFT_AND_AUDIT, FsmState.S15_GAP_ROUTER}
+    effective_state = (
+        state.return_state
+        if state.fsm_state in _WAIT_STATES and state.return_state
+        else state.fsm_state
+    )
+    is_full = (
+        (effective_state in _FULL_SCALE_STATES)
+        or (state.reopen_gate_4_5_used > 0)
+        or any(
+            bool(entry.get("contract_lock_sha256")) or bool(entry.get("reopen_gate_4_5_active"))
+            for entry in state.clusters.values()
+        )
+    )
     return check_resource_expenditure(
         ResourceSpend(state.budget_usd_spent, state.budget_gpu_hours_spent, state.budget_debug_gpu_seconds_spent),
         policy,

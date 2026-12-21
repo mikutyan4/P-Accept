@@ -1,0 +1,30 @@
+policy_version: "cbe.runtime.v1"
+accounting:
+  max_tokens_total: null
+  require_metered_execution: true
+  reserve_final_evaluation: true
+  reopen_probe_usd_subcap: 10.0
+  reopen_probe_gpu_hours_subcap: 1.0
+unattended:
+  enabled: false
+  authorization_id: "default-unattended"
+  checkpoint_timeout_seconds: 300
+  checkpoints:
+    H1:
+      on_timeout: "proceed"
+    H2:
+      on_timeout: "scale_up"
+    H3:
+      on_timeout: "hold_park"
+    H4:
+      on_timeout: "hold_park"
+      require_explicit_sealed_authorization: true
+aris:
+  auto_install: false
+  cache_dir: null
+campaign:
+  enabled: false
+  target_p_accept: 0.75
+  max_sealed_lineages: 1
+  max_lineages_started: 5
+sealed_registry_dir: "~/.local/state/cbe/lineage_registry"

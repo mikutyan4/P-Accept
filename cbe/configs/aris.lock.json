@@ -1,0 +1,26 @@
+{
+  "schema_version": "cbe.aris_lock.v1",
+  "upstream": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
+  "commit": "cc50a8d9471dc39dbda1c6487ffcb65deeda3e96",
+  "license_sha256": "e30cf5dd5f49b4f9b656590e23d782b4756c924a9f0ff0162b3e7b5d87006bf5",
+  "helpers": {
+    "tools/evidence_check.py": "2edbd901d760d22e7e43a14e8e88ab0e089303f489055cd9b5e9d1f4dce50382",
+    "tools/reviewer_route.py": "3df7598694b3ddc6c2b502d517e41e4b6b2e5489af83610d5f85fb5989eda4b9",
+    "tools/forensics_gate.py": "6b702cffb656aada0290b7d06f218a96c2cc47d2cef924838b4b53f79233f80b"
+  },
+  "skills": {
+    "experiment-bridge": "8afba310ad8a381b3cecfa4549780af30e1cbebaca37c45338ea3232bf188856",
+    "result-to-claim": "f201b620a2e1c8225872001f983c69141f16163e8321bc29130c91830cd02d4e",
+    "paper-compile": "ca064e9b7dffe80d9c3bcabb060f81c651e4926eb1c069a04c6416a8e58fed93",
+    "paper-claim-audit": "3cf3ecdf14899aa011c7f5baf5efcba7a67e940a65e7938170426f4af2b032ea",
+    "citation-audit": "7303e1d85b1d92c43ce624a235b793c55977808316f98f29848aec5ca5988a39",
+    "integrity-forensics": "33cdf3f4fd2a8dea073a73e2cba870576c576b1d201efa3d0a4bde2e7e7256ed"
+  },
+  "anti_autoresearch": {
+    "upstream": "https://github.com/wanshuiyin/Anti-Autoresearch",
+    "commit": "b47af6f983b38347b6d2110379e266400597cf66",
+    "license_sha256": "d7696d9a04b101369904390c57f6d48f2729b7f0da8e4e6397bb3ccf73f50011",
+    "script": "tools/build_manifest.py",
+    "sha256": "e3b8484ff9cdf9564ddd8d8a7f49b771f2fcd12a6e8e0bd9c2df188db7c9248e"
+  }
+}
