@@ -160,16 +160,65 @@ In an [earlier test](results/gemini_reduced_analysis.json), GPT-6.2-Sol and Gemi
 This branch adds two `v1` tools alongside P-Accept v4.1:
 
 - **Idea-stage check (`p-accept proposal-check`, v1):** Compares a 6-heading proposal (`p-accept proposal-check --init proposal.md`) against ten accepted peers on conditional scientific value (`V | H=1`). It surfaces the strongest objection that still holds if planned experiments succeed, suggests a low-cost discriminating probe, and supports `planned -> measured` follow-ups (`--previous`). Output is ordinal and uncalibrated (`calibrated: false`).
-- **CBE outer research loop (`cbe/`, v1):** A standalone package (`p-accept-cbe` `1.0.0`) and Agent Skill (`.agents/skills/cbe-research-loop/SKILL.md`) that combines contrastive literature extraction (`Extract` v1), comparative value gates (`Gate 1.5` / `Gate 4.5`), pre-registered probe and compression contracts, an evidence-gap router, and a single sealed `p-accept evaluate` call. Downstream execution can optionally connect to an external unmodified MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) checkout under a six-skill allowlist and a contract digest check.
+- **CBE outer research loop (`cbe/`, v1):** A standalone package (`p-accept-cbe` `1.0.0`) and Agent Skill (`.agents/skills/cbe-research-loop/SKILL.md`) with two execution tracks that share the same controller, lease, journal, and budget ledger:
+  - **Paper track (`--deliverable paper`, `S0–S17`):** Connects to frozen P-Accept (`Extract` v1 over 55,787 preset papers with local contrastive/diversity filtering, `Gate 1.5 / 4.5` via `proposal-check`, Domain 2 `Evidence-Gap Router`, and a single sealed `p-accept evaluate`). A fused `S5–S9` wave executes one cohesive `experiment_bundle.py` locally with optional prose-blind falsification before `S9_5` unseals cross-subfield hints and unlocks `method_bundle.py`; downstream manuscript/execution stages (`S14` combines `figure_gen` `/scientific-visualization`, a controlled LLM section writer, a zero-token pre-audit, and four audits) can optionally mount an external unmodified MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) checkout under a six-skill allowlist and contract digest checks.
+  - **Workspace track (`--deliverable workspace`):** Unified executable falsification engine for self-contained code/data workspaces (`task.json` + `src/method.py` + `dev_bundle.npz` + optional `data/lab.py`), reusing the same local deterministic Executable Falsification Gate (LORO boundary split, paired permutation test, scale-invariant MDL, active-dimension SVD coverage, Pinball CRPS/PIT calibration, and atomic promotion/rollback) plus the optional prose-blind Falsifier (`--falsifier-mode same-model|cross-model|off`).
+
+```mermaid
+flowchart LR
+    CLI["cbe run / cbe campaign"] --> CTRL["ResearchController\n(Lease · Journal · Budget · Seal)"]
+
+    subgraph PAPER["Paper Track (--deliverable paper, S0-S17)"]
+        direction LR
+        S1["S1 Extract (0 tok)\nTopical Twins · Dirichlet ζ-Score\nECL>=3 Inversion · ERL Veto\nS9_5-Sealed Cross-Subfield Vault"] --> S4["S4 P-Accept Gate 1.5\n(Early Idea Screening)"]
+        S4 --> S59["Fused S5-S9 Wave (0-tok S6-S9)\n1 experiment_bundle.py · LORO · MDL\nSVD Coverage · Target-Stripped Y_new\nCumulativeConfirmRegistry\nOptional Falsifier + early_accept"]
+        S59 --> S95["S9_5 Unseal & Lock\nCross-Subfield Operators + M2M Lock"]
+        S95 --> S10["S10 Gate 4.5 (3-Zone Policy)\nRegimeACache · 3-Band Score\nTruncated-Geometric α · Holm\nVerifiedClaimEnvelope Ratchet"]
+        S10 -->|"low != win (0 rounds)\nor rescue fail"| S11A["S11A Fast-Kill Diag Note\n(Strip Operator)"]
+        S10 -->|"low == win, mid != win (<=1 rescue)"| S59
+        S10 -->|"mid == win, high != win & budget < 70%\n(1-2 bounded compounding)"| S59
+        S59 -.->|"Compounding fail:\nlossless E_best stop-out"| S12
+        S10 -->|"high == win (take-profit)\nor budget >= 70% / no gain"| S12["S12-S13 Contract & Method\nmethod_bundle.py · EvidenceDigest"]
+        S12 --> S14["S14 Draft & Audits\nfigure_gen (/scientific-visualization)\nControlled LLM Writer · 0-tok Pre-Audit\n+ 4 ARIS Audits"]
+        S14 --> S15["S15 P-Accept Router"]
+        S15 --> S17["S16-S17 Science Freeze\nSingle-Shot Sealed p-accept evaluate"]
+    end
+
+    subgraph WS["Workspace Track (--deliverable workspace)"]
+        direction LR
+        SOLVER["Workspace Solver\n(task.json · Compact JSON State)"] --> STAGE["External Staged Eval\n(python3 -I · Holdout Vault · 0 tok)"]
+        STAGE --> WFALS["Optional Prose-Blind Falsifier\n(same-model | cross-model | off)"]
+        WFALS --> WGATE["Deterministic Falsification Gate\n(LORO · MDL · SVD · CRPS/PIT · Wave-3)"]
+        WGATE -->|"Pass (early_accept)"| PUB["Atomic Publish\n(publish_verified · dirty=0)"]
+        WGATE -->|"Fail / Null"| ROLL["Champion Ratchet / Abstain\n(dirty=0)"]
+    end
+
+    CTRL -->|"--deliverable paper"| S1
+    CTRL -->|"--deliverable workspace"| SOLVER
+```
+
+### Token-budget design in CBE (v1)
+
+- **Zero-token `S1 Extract`:** Topical twin pairing, Dirichlet log-odds $\zeta$-scores, MMR diversity selection, `ECL` confounder inversion, and `ERL` cosine veto run locally over preset venue JSON with zero LLM calls (`< 500 ms` in local preset tests).
+- **Zero-token `S6/S7/S8/S9` verification:** One cohesive `experiment_bundle.py` drives isolated `generate_split`, `fit_models`, and target-stripped `predict_models` runs locally for 5-slab LORO, scale-invariant MDL, SVD coverage, and `Y_new` confirmation (`CumulativeConfirmRegistry`, KS shift guard, `O_CREAT|O_EXCL` commitment).
+- **3-Zone asymmetric `Gate 4.5` policy & `RegimeACache` replay:** Weak candidates (`low != win`) fast-kill in **0 rounds** to `S11A`, mid-band failures (`low == win, mid != win`) receive **at most 1 rescue round**, mid-cleared winners (`mid == win, high != win`) compound for **1–2 bounded rounds only while probe USD/GPU spend stays below 70%** with lossless `E_best → S12` stop-out (never demoting a verified winner to `S11A` or burning retries), and `high == win` candidates take profit straight to `S12` in **0 extra rounds**; `RegimeACache` replays unchanged Regime A evaluations across forks.
+- **Compact JSON state and `EvidenceDigest`:** Paper downstream stages pass a compact `EvidenceDigest` JSON summary instead of full `S1–S11` prose logs; workspace prompts strip redundant fields (`decision_items`, `quantile_grid`), summarize numeric arrays instead of serializing raw matrices, fold long `lab.py` response lists, and cap Falsifier outputs (`max_tokens=1024`).
+- **Zero-token `S14` pre-audit:** Deterministic table/float consistency and citation checks run locally after `figure_gen` and controlled section drafting, before invoking the four ARIS manuscript audit skills.
+- **Configurable critic overhead:** `--falsifier-mode same-model` (default, 1 round) skips Round 2 on `early_accept` when zero falsifying tickets survive; `--falsifier-mode off` runs zero critic calls while keeping all deterministic checks active; `--falsifier-mode cross-model --critic-model <spec>` assigns a separate critic model explicitly.
+- **Per-task context isolation:** `cbe campaign` defaults to `--isolate-per-task`, spawning one subprocess per task so conversation history does not accumulate across tasks.
 
 ```bash
 # CBE outer loop (v1)
 python -m pip install --no-deps -e ./cbe
 cbe check-compat
 cbe init --run-dir ./runs/my_run --run-id my_run --venue ICLR --year 2027 --topic "your topic"
+
+# Workspace executable falsification track (v1)
+cbe run --run-dir ./runs/ws_run --workspace ./my_workspace --deliverable workspace \
+  --model openai:gpt-4.1 --falsifier-mode same-model --max-falsifier-rounds 1
 ```
 
-[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md)
+[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md) · [CBE v1 Falsification Architecture](docs/cbe_v1_falsification_architecture.md)
 
 ## What counts as novelty in your field?
 

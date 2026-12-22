@@ -57,6 +57,10 @@ def build_verified_bib_catalog(
             "year": entry.get("year"),
             "source_origin": str(entry.get("source_origin") or "verified_catalog"),
         }
+        for optional_key in ("author", "doi"):
+            raw_opt = str(entry.get(optional_key) or "").strip()
+            if raw_opt:
+                normalized[optional_key] = raw_opt
         if cite_key in catalog:
             existing = catalog[cite_key]
             if existing["title"] != normalized["title"] or existing["year"] != normalized["year"]:

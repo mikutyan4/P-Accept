@@ -20,5 +20,6 @@
   - Anti-Autoresearch (`Anti-Autoresearch`): `b47af6f983b38347b6d2110379e266400597cf66`
 - **License Retention:** Each cached checkout retains its unmodified upstream `LICENSE` file, verified by SHA-256 against `aris.lock.json` prior to staging or execution.
 
-## Standalone Optional Writing Skills (Non-ARIS)
-- `bestpaper-writing` and `anti-defensive-writing` are independent user-installed skills outside the ARIS tree. They are NOT attributed to ARIS, NOT bundled with `p-accept-cbe`, and NOT mounted automatically inside CBE workers.
+## Standalone Optional Skills (Non-ARIS, Zero Vendoring)
+- **`scientific-visualization`** (v1.2, MIT License, `K-Dense Inc.`, Scientific Agent Skills): Optional procedural visualization guidance read strictly inside the Supervisor process when installed locally; never bundled, vendored, attributed to ARIS, or mounted into workers. Citation: `Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv:2609.00065. https://doi.org/10.48550/arXiv.2609.00065`.
+- **`bestpaper-writing`** and **`anti-defensive-writing`**: Independent user-installed non-ARIS writing skills. They are NOT attributed to ARIS, NOT bundled or vendored with `p-accept-cbe`, and NOT mounted automatically inside CBE workers.

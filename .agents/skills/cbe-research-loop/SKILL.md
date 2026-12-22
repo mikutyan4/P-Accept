@@ -38,6 +38,81 @@ Whenever `cbe gate ... --model subagent` (Domain 1), `cbe router ... --model sub
    ```
 4. Re-invoke the exact same `cbe gate` / `cbe router` / `cbe run` command until it completes without exit `3`.
 
+## CBE v1 Executable Falsification Workspace Engine (`--deliverable workspace`)
+
+Full design spec: [cbe_v1_falsification_architecture.md](file:///Users/admin/Desktop/Mess/P-Accept/docs/cbe_v1_falsification_architecture.md). This engine is 100% domain-general over the blind POSIX workspace contract and coexists untouched with paper mode (`S0–S17`) and frozen `P-Accept`.
+
+- **Auto-routing & architectural shift:** When `--deliverable workspace` runs against a workspace, `resolve_workspace_route()` routes directly to `workspace_loop.py` (`workspace-falsify`) instead of the `S1–S12` paper-peer markdown ritual tax. The Solver freely prototypes, inspects `dev_bundle.npz` diagnostics, and iterates on residuals using minimal JSON state under `<abs_run_dir>/falsification/` (`solver_state.json`, `waves/wave_commitment.json`, `falsifier/tickets_k<r>.json`, `promotion_receipt.json`, `publication_receipt.json`, `query_trace.jsonl`), gated by a post-hoc **Executable Falsification Gate**.
+- **Wave-based Model <-> Probe Commit-Reveal loop:**
+  - `LabBroker` wraps `data/lab.py` with strict wave budgeting (`wave_max_explore_frac <= 0.75`, default `0.75`), keeping a proportional Wave-3 confirmation reserve (`compute_wave3_budget`: at least `max(min(4, remaining), ceil(0.25 * n_12))`).
+  - Before Wave-3 reveal, `create_wave_commitment()` writes a cryptographic commitment (`waves/wave_commitment.json`, `schema_version="cbe.v1.wave_commitment"`, domain-tagged SHA-256 over candidate digest + canonical `X_3` + nonce); post-commit tampering raises `IsolationViolationError` (`rc=7`).
+  - Every query and artifact is typed with `EvidenceScope` (`EXPLORE | CHALLENGE | CONFIRM`). `LabBroker.solver_visible_history()` and all prompt builders filter out `CONFIRM`-scoped rows.
+- **2-role attention split & Monotonic Champion Ratchet:**
+  - **`1 task = 1 isolated context`:** `cbe campaign` defaults to `--isolate-per-task`, spawning a fresh subprocess per lineage so zero cross-task state leaks.
+  - **Solver vs prose-blind read-only Falsifier:** The Falsifier receives only `program.md`, `task.json`, baseline/candidate `src/method.py`, numeric summary metrics, and the coverage report — zero Solver prose, zero `CONFIRM` data, zero lab credentials. It may emit only declarative executable tickets (`validate_falsifier_ticket` rejects `expected_y`, `expected_output`, shell/command keys, and prose-only complaints as `INVALID`).
+  - **Controller adjudication & early accept:** Each valid ticket runs deterministically against both champion and candidate. `filter_verified_tickets()` silently drops `INVALID`, `FLAKY`, `SHARED_FAILURE`, and `REFUTED` tickets. Zero surviving falsifying tickets sets `early_accept = True` and skips Round 2 on clean strong-model solutions.
+  - **Monotonic Champion Ratchet:** `evaluate_promotion_gate()` emits `PROMOTE_TO_CHAMPION` only when hygiene, active-dimension coverage, Pinball CRPS calibration, LORO/MDL/$\alpha$-spent significance (`alpha_total / 2**k`, max 3 attempts), and zero `BLOCK` tickets all pass. Otherwise it emits `ROLLBACK_TO_CHAMPION` / `RETAIN_CHAMPION` / `INSUFFICIENT_EVIDENCE`, keeping the prior verified champion (never regressing to a worse candidate or discarding an earlier promoted round).
+- **3 explicit critic modes (`--falsifier-mode`):**
+  - `same-model` (default): clean methodological attribution `CBE(M) vs Bare(M)`. Passing a differing `--critic-model` exits immediately with **`rc=2`** (`CONFIG_ATTRIBUTION_CONFLICT`).
+  - `cross-model`: opt-in second model via required `--critic-model <spec>` (missing `--critic-model` exits `rc=2`).
+  - `off`: zero critic LLM calls; the deterministic Executable Falsification Gate remains mandatory.
+- **Staged evaluation & transactional publication:**
+  - `evaluate_staged()` copies only `src/`, `data/dev_bundle.npz`, and `task.json` into a disposable external staging dir and executes in isolated `python3 -I` with scrubbed env. It **never** invokes `./run_dev.sh` during exploration so the official incumbent cannot be prematurely mutated.
+  - `publish_verified()` is the sole publisher when a champion passes Promotion Gate: writes `PREPARED` receipt -> invokes `run_dev(..., promote, strict_promotion=True, final)` -> verifies `dirty_count == 0` (`PUBLISHED`), or atomically restores `fallback_snapshot` (`ROLLED_BACK`, `dirty_count == 0`). When no candidate beats baseline, `publish_baseline_abstain()` retains baseline cleanly (`status="RETAIN_BASELINE_ABSTAIN"`, no synthetic `decisions.json`, no `--strict-promotion` call). Ambiguous timeout during `--final` writes `RECONCILE_REQUIRED` and raises `ReconcileRequiredError` (`rc=6`) without retrying `--final`.
+  - `derive_decisions()` enforces 4-step deterministic threshold polarity (`higher_than_threshold` / `lower_than_threshold`), Jeffreys/Laplace finite-sample shrinkage weighted by calibration `n`, PIT `p`-value, and OOD distance (neutral `0.50` prior when uncalibrated/rolled back; no magic `0.899999` cap), and re-parsed JSON `<= 4096` bytes.
+  - In `--benchmark-mode`, disabling rollback (`--no-rollback-on-fail`) fails closed (`rc=7`, `IsolationViolationError`).
+
+```bash
+# Default v1 workspace run: pure attribution (same-model Falsifier = solver model)
+cbe run --run-dir /abs/run --workspace /abs/ws --deliverable workspace \
+  --engine falsify --workspace-profile workspace-falsify \
+  --model openai:gpt-4.1 --falsifier-mode same-model \
+  --max-falsifier-rounds 1 --wave-budget 2 --wave-max-explore-frac 0.75 \
+  --holdout-fraction 0.20 --alpha 0.05
+
+# Opt-in cross-model Falsifier + final sealed workspace promotion
+cbe run --run-dir /abs/run --workspace /abs/ws --deliverable workspace \
+  --engine auto --workspace-profile workspace-falsify \
+  --model openai:gpt-4.1 --falsifier-mode cross-model --critic-model anthropic:claude-sonnet-4 \
+  --max-falsifier-rounds 2 --workspace-final
+
+# Deterministic gate only (zero critic LLM calls)
+cbe run --run-dir /abs/run --workspace /abs/ws --deliverable workspace \
+  --engine falsify --model openai:gpt-4.1 --falsifier-mode off
+
+# Process-isolated campaign (1 task = 1 clean context; --no-isolate-per-task to opt out)
+cbe campaign --campaign-dir /abs/camp --spec-file /abs/campaign.json \
+  --model openai:gpt-4.1 --isolate-per-task
+
+# Non-benchmark debugging only (blocked with rc=7 under --benchmark-mode)
+cbe run --run-dir /abs/debug_run --workspace /abs/ws --deliverable workspace \
+  --engine falsify --model openai:gpt-4.1 --no-rollback-on-fail
+```
+
+## CBE v1 Unified Paper-Mode Fusion Modules & Schemas
+
+Paper mode (`--deliverable paper`, `S0–S17`) integrates four v1 modules that reuse the deterministic falsification primitives above while keeping frozen `P-Accept` untouched:
+
+| Module | Role | Key Exports |
+| :--- | :--- | :--- |
+| `cbe/src/cbe/primitives/extract.py` | Zero-token `S1` contrastive extraction (legacy symbols preserved) | `pair_topical_twins` (cosine `[0.35, 0.92]`, title Jaccard `< 0.80`), `compute_dirichlet_log_odds` (2..3-gram $\zeta$-score, `dirichlet_alpha=0.5`), `promote_ecl_confounders_to_q1` (`min_count=3`, `min_absorption_ratio=0.50`), `select_diverse_extract_candidates` (`ERL` `DISCONFIRMED` cosine veto `0.80` + MMR `lambda=0.7`, `max_candidates=5`), `write_cross_subfield_operator_vault` / `unseal_cross_subfield_operator_vault` (raises `IsolationViolationError` before `S9_5_M2M_PREP`), `run_innovative_extract` |
+| `cbe/src/cbe/runtime/bundle_harness.py` | Stateless 3-function bundle runner (`generate_split`, `fit_models`, `predict_models` over `M0`/`M1`/`M2`) for `S5–S9` | `validate_bundle_source` (blocks `method_bundle.py` while `pre_method=True`; flags operator leaks with `cbe.v1.deferred_method_quarantine`), `CumulativeConfirmRegistry` (`1e-9` quantized `row_uid` SHA-256 disjointness), `preslice_static_holdout` / `unseal_static_confirm_slice` (60/20/10/10 `O_CREAT\|O_EXCL`), `compute_ks_shift_2sample` / `verify_confirm_shift` (`[0.10, 0.95]`), `run_bundle_explore` (5-slab LORO + state/AST effective param delta + scale-invariant MDL), `run_bundle_confirm_y_new` (target-stripped `x_only`, HMAC seed, `O_CREAT\|O_EXCL` commitment, `SIGN_REVERSAL` fail-closed) |
+| `cbe/src/cbe/runtime/claim_expansion.py` | Bounded adaptive claim expansion, Regime A replay cache, and OT2 routing | `round_alpha_budget` (truncated-geometric $\alpha$-spending across `max_forks=2`), `evaluate_holm_claims` (directional Holm-Bonferroni step-down), `build_verified_envelope` / `ratchet_claim_envelope` / `save_verified_envelope` / `load_verified_envelope` (monotonic ratchet; routes exhausted failures to `S11A_DIAG_NOTE`), `RegimeACache` (`caches/domain1_proposal_check/regime_a_cache.json`), `route_ot2_negative_outcome` (`DISCONFIRMED_ON_Y_NEW` -> `ERL` only) |
+| `cbe/src/cbe/runtime/paper_wave_bridge.py` | Orchestration bridge wiring the three modules into `S5–S14` (`autonomous_stages.py` / `controller.py`) | `quarantine_pre_method_leak`, `run_paper_explore_and_falsify`, `run_paper_confirm_y_new`, `evaluate_gate45_with_cache`, `run_paper_method_wave`, `run_s14_deterministic_pre_audit`, compact `EvidenceDigest` JSON |
+
+### Paper-Mode Fusion JSON Schemas
+
+| Schema (`schema_version`) | Path | Key Fields |
+| :--- | :--- | :--- |
+| `cbe.v1.cross_subfield_vault` | `runtime/vault/cross_subfield_operators.json` | `query_venue`, `cutoff_year`, `operator_count`, `operators` (`paper_id`, `title`, `venue`, `year`, `domain`, `tier`, `cos_topic`, `cos_mechanism`, `shared_mechanism_terms`); skipped when `benchmark_sealed` keeps `runtime/vault/` empty |
+| `cbe.v1.confirm_registry` | `<cluster_dir>/probe/confirm_registry.json` (`S5–S9`); `<cluster_dir>/scale/confirm_registry.json` (`S13`) | `explore_uids`, `confirm_by_round` (sorted `1e-9`-quantized SHA-256 `row_uid` lists enforcing explore/confirm and inter-round disjointness) |
+| `cbe.v1.static_vault` | Caller-specified (e.g., `<cluster_dir>/static_vault.json`) | `n_samples`, `seed`, `slices` (`explore`, `confirm_r0`, `confirm_r1`, `confirm_r2`), `consumed_rounds` (60/20/10/10 `O_CREAT\|O_EXCL` split with per-round `.unsealed` marker) |
+| `cbe.v1.regime_a_cache` | `caches/domain1_proposal_check/regime_a_cache.json` | `entries` keyed by `<cluster_id>:<anchor_sha256>` storing cached Regime A Gate 4.5 records |
+| `cbe.v1.verified_claim_envelope` | `<cluster_dir>/verified_envelope.json` | `cluster_id`, `primary_metric_sha256`, `round_r`, `claims` (`claim_id`, `effect`, `p_value`, `artifact_sha256`, `round_r`), `gate45_score`, `envelope_sha256` |
+| `cbe.v1.evidence_digest` | `<cluster_dir>/probe/evidence_digest.json` (`S5–S9`); `<cluster_dir>/scale/evidence_digest.json` (`S13`) | Bounded (`<= 4200` bytes) digest with `stage` plus stage summary fields (`gate_b_state`, `mdl_passed`, `mdl_gain_bps`, `mean_improvement`, `p_value`, `alpha_r`, `early_accept`, `claim_id`, `round_r`, `passed`, `directional_effect`, `ks_shift`, `metrics_sha256`, `commit_sha256`, `artifact_sha256`; sets `truncated: true` if trimmed) |
+
+Reused supporting schemas from the shared falsification layer: `cbe.v1.wave_commitment` (`O_CREAT|O_EXCL` per-round confirmation commitment) and `cbe.v1.deferred_method_quarantine` (pre-method operator-leak quarantine payload stored outside `events.jsonl`, which logs only `vault_sha256`). Opt-in Gate 4.5 expansion in `fsm.py` triggers only when `claim_expansion_enabled` is true and `test_expansion_forks_used < max_test_expansion_forks`.
+
 ## Copy-Pasteable CLI Workflow
 
 ### 0. Compatibility, Initialization, ARIS Bootstrap & Recovery

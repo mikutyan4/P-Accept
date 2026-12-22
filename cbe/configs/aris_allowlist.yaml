@@ -41,5 +41,6 @@ explicit_denylist:
   - meta-apply
   - meta-optimize
 standalone_non_aris_skills:
+  - scientific-visualization
   - bestpaper-writing
   - anti-defensive-writing

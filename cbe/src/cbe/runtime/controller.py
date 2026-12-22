@@ -26,11 +26,7 @@ from cbe.contracts import (
     verify_p_accept_prompt_bundle,
 )
 from cbe.enums import ExitCode, FsmState, OperatingMode
-from cbe.primitives.extract import (
-    ExtractQuery,
-    build_tier_a1_contrast_pairs,
-    is_engineering_noise,
-)
+from cbe.primitives.extract import ExtractQuery, is_engineering_noise
 from cbe.manuscript.catalog import REQUIRED_AUDIT_RECEIPTS
 from cbe.runtime.aris_bootstrap import ArisBootstrapOptions, resolve_or_bootstrap_aris
 from cbe.runtime.autonomous_stages import (
@@ -41,11 +37,14 @@ from cbe.runtime.autonomous_stages import (
 )
 from cbe.runtime.config import (
     RuntimeConfig,
+    FalsificationConfig,
     load_workspace_budget,
     write_exit_status,
 )
-from cbe.runtime.evaluators import AuthExpiredError
-from cbe.runtime.executors import PosixWorkspaceExecutor
+from cbe.runtime.evaluators import AuthExpiredError, build_runtime_evaluator
+from cbe.runtime.paper_wave_bridge import run_paper_s1_extract
+from cbe.runtime.workspace_env import resolve_workspace_route
+from cbe.runtime.workspace_loop import WorkspaceLoopRequest, run_workspace_falsification_loop
 from cbe.runtime.hitl import (
     CheckpointGuardEvidence,
     DrainOutcome,
@@ -96,16 +95,6 @@ _FULL_SCALE_STATES = frozenset(
         FsmState.S17_SEALED_EVAL,
     }
 )
-_POST_S12_STATES = frozenset(
-    {
-        FsmState.S13_ARIS_SCALE,
-        FsmState.S14_DRAFT_AND_AUDIT,
-        FsmState.S15_GAP_ROUTER,
-        FsmState.S16_SCIENCE_FREEZE,
-        FsmState.S17_SEALED_EVAL,
-        FsmState.T_COMPLETED_SEALED,
-    }
-)
 _HARD_MAX_SEALED_LINEAGES = 3
 _DWELL_SLICE_SECONDS = 0.25
 _HUMAN_OPTIN_FLAG_REL = Path("runtime") / "human_inbox_opt_in.flag"
@@ -131,7 +120,7 @@ class ControllerRunSpec:
     require_aris: bool = False
     workspace_dir: Path | None = None
     deliverable: str = "paper"
-    workspace_profile: str = "workspace-discovery"
+    workspace_profile: str = "workspace-falsify"
     auto_seal: bool = False
     unattended_enabled: bool | None = None
     no_dwell: bool = False
@@ -159,6 +148,9 @@ class ControllerRunSpec:
     domain2_evaluator: Any = None
     manuscript_hooks: Any = None
     sealed_eval_cmd_runner: Any = None
+    falsification_config: FalsificationConfig | None = None
+    critic_evaluator: Any = None
+    claim_expansion: bool = False
 
 
 @dataclass(frozen=True)
@@ -219,6 +211,7 @@ class CampaignSpec:
     global_budget_gpu_hours: float = 80.0
     switch_on_h4_park: bool = True
     benchmark_sealed: bool = False
+    isolate_per_task: bool = True
 
 
 @dataclass(frozen=True)
@@ -353,20 +346,6 @@ def _default_s0_init(_state: RunState, ctx: ControllerContext) -> StageOutcome:
     return StageOutcome("COMPAT_VERIFIED", {"prompt_bundle_sha256": bundle["prompt_bundle_sha256"]})
 
 
-def _contrast_pair_to_candidate(pair: Any) -> dict[str, Any]:
-    featured = pair.featured_paper
-    regular = pair.regular_peer
-    return {
-        "paper_id": str(featured.get("paper_id") or featured.get("openreview_id") or ""),
-        "title": str(featured.get("title") or ""),
-        "summary": str(featured.get("abstract") or featured.get("summary") or ""),
-        "peer_title": str(regular.get("title") or ""),
-        "shared_venue": pair.shared_venue,
-        "shared_year": pair.shared_year,
-        "evidence_status": "planned",
-    }
-
-
 def _candidate_signature(candidate: Mapping[str, Any]) -> str:
     return f"{candidate.get('title', '')} {candidate.get('summary', '')}".strip()
 
@@ -387,13 +366,16 @@ def _filter_extract_candidates(candidates: list[dict[str, Any]], run_dir: Path) 
 def _default_s1_extract(state: RunState, ctx: ControllerContext) -> StageOutcome:
     if ctx.workspace_dir is not None:
         raw_candidates = extract_workspace_candidates(ctx.workspace_dir)
+        admitted = _filter_extract_candidates(raw_candidates, ctx.run_dir)
+        payload: dict[str, Any] = {"candidates": admitted}
     else:
         cutoff = (state.year - 1) if state.year else 2025
         query = ExtractQuery(topic_text=state.topic or "", venue=state.venue or "", cutoff_year=cutoff)
-        raw_candidates = [_contrast_pair_to_candidate(pair) for pair in build_tier_a1_contrast_pairs(query)]
-    admitted = _filter_extract_candidates(raw_candidates, ctx.run_dir)
+        extracted = run_paper_s1_extract(query, ctx.run_dir, benchmark_sealed=is_benchmark_sealed(ctx.run_dir, state))
+        admitted = _filter_extract_candidates(list(extracted["candidates"]), ctx.run_dir)
+        payload = {**extracted, "candidates": admitted}
     out_path = ctx.run_dir / "workspace" / "extract_candidates.json"
-    atomic_write_json(out_path, {"candidates": admitted})
+    atomic_write_json(out_path, payload)
     return StageOutcome("EXTRACT_DONE", {"candidate_count": len(admitted)}, artifacts={"candidates": str(out_path)})
 
 
@@ -418,7 +400,7 @@ def _next_cluster_id(clusters: Mapping[str, Any]) -> str:
     return f"CL-{next_idx:03d}"
 
 
-def _default_s2_select(state: RunState, ctx: ControllerContext) -> StageOutcome:
+def _default_s2_select(state: RunState, ctx: ControllerContext, *, claim_expansion: bool = False) -> StageOutcome:
     candidates_path = ctx.run_dir / "workspace" / "extract_candidates.json"
     if not candidates_path.is_file():
         raise ContractError(f"Missing extracted candidates file: {candidates_path}")
@@ -436,7 +418,10 @@ def _default_s2_select(state: RunState, ctx: ControllerContext) -> StageOutcome:
         cluster_id = _next_cluster_id(state.clusters)
         selected_map[key] = cluster_id
         atomic_write_json(selected_path, selected_map)
-        return StageOutcome("CLUSTER_SELECTED", {"cluster_id": cluster_id})
+        payload: dict[str, Any] = {"cluster_id": cluster_id}
+        if claim_expansion:
+            payload["claim_expansion_enabled"] = True
+        return StageOutcome("CLUSTER_SELECTED", payload)
     return StageOutcome("QUEUE_EMPTY", {})
 
 
@@ -465,6 +450,8 @@ def _build_autonomous_config(spec: ControllerRunSpec) -> AutonomousStageConfig:
         domain2_evaluator=spec.domain2_evaluator,
         manuscript_hooks=spec.manuscript_hooks,
         sealed_eval_cmd_runner=spec.sealed_eval_cmd_runner,
+        falsification_config=spec.falsification_config,
+        critic_evaluator=spec.critic_evaluator,
     )
 
 
@@ -864,40 +851,6 @@ def _persist_stage_outcome(
     return next_state
 
 
-def _verify_workspace_full_ready(next_state: RunState, outcome: StageOutcome) -> None:
-    cluster = next_state.clusters.get(next_state.active_cluster_id) if next_state.active_cluster_id else None
-    has_unlock_or_contract = bool(
-        cluster and (cluster.get("operator_lock_sha256") or cluster.get("contract_lock_sha256"))
-    )
-    progressed = next_state.fsm_state in _POST_S12_STATES or outcome.artifacts.get("s13_completed") == "true"
-    if not (has_unlock_or_contract and progressed):
-        raise ContractError("workspace-full delivery requires post-S9_5 unlock and S13 completion.")
-
-
-def _workspace_delivery_result(
-    spec: ControllerRunSpec,
-    next_state: RunState,
-    ctx: ControllerContext,
-    outcome: StageOutcome,
-) -> ControllerResult:
-    if spec.workspace_dir is None:
-        raise ContractError("deliverable='workspace' requires workspace_dir to be configured.")
-    if spec.workspace_profile == "workspace-full":
-        _verify_workspace_full_ready(next_state, outcome)
-    receipt_path = PosixWorkspaceExecutor(spec.run_dir).write_workspace_delivery_receipt(
-        spec.run_dir,
-        spec.workspace_dir,
-        profile=spec.workspace_profile,
-        promoted=outcome.artifacts.get("promoted") == "true",
-        budget_summary=ctx.budget.summary(),
-    )
-    write_exit_status(
-        spec.run_dir, int(ExitCode.OK), "WORKSPACE_DELIVERED",
-        {"receipt_path": str(receipt_path)}, event_seq=next_state.last_seq,
-    )
-    return ControllerResult(int(ExitCode.OK), "WORKSPACE_DELIVERED", next_state.fsm_state, 0, receipt_path=receipt_path)
-
-
 def _build_reservation_spec(op_id: str, state: RunState, spec: ControllerRunSpec) -> ReservationSpec:
     cluster = state.clusters.get(state.active_cluster_id) if state.active_cluster_id else None
     is_reopen = bool(cluster and cluster.get("reopen_gate_4_5_active"))
@@ -994,6 +947,8 @@ def _select_stage_handler(spec: ControllerRunSpec, fsm_state: FsmState) -> Stage
             )
             return _BUILTIN_STAGE_HANDLERS[FsmState.S0_INIT](st, ctx)
         return _run_s0_with_preflight
+    if fsm_state is FsmState.S2_PORTFOLIO_SELECT:
+        return lambda st, ctx: _default_s2_select(st, ctx, claim_expansion=spec.claim_expansion)
     if fsm_state in _BUILTIN_STAGE_HANDLERS:
         return _BUILTIN_STAGE_HANDLERS[fsm_state]
     if fsm_state in AUTONOMOUS_STAGE_STATES:
@@ -1032,17 +987,6 @@ def _find_pending_prepared(journal: OperationJournal) -> OperationRecord | None:
     return None
 
 
-def _maybe_deliver_workspace(
-    spec: ControllerRunSpec,
-    next_state: RunState,
-    ctx: ControllerContext,
-    outcome: StageOutcome,
-) -> ControllerResult | None:
-    if spec.deliverable == "workspace" and outcome.artifacts.get("workspace_delivered") == "true":
-        return _workspace_delivery_result(spec, next_state, ctx, outcome)
-    return None
-
-
 def _run_active_stage(
     spec: ControllerRunSpec,
     state: RunState,
@@ -1051,10 +995,8 @@ def _run_active_stage(
 ) -> tuple[RunState, ControllerResult | None]:
     prepared_row = _find_pending_prepared(ctx.journal)
     if prepared_row is not None and prepared_row.prepared is not None:
-        next_state, artifacts = _replay_prepared_operation(prepared_row, ctx)
-        replayed = StageOutcome(str(prepared_row.prepared["kind"]), dict(prepared_row.prepared["payload"]), artifacts=artifacts)
-        delivered = _maybe_deliver_workspace(spec, next_state, ctx, replayed)
-        return next_state, (replace(delivered, ticks_executed=ticks + 1) if delivered else None)
+        next_state, _artifacts = _replay_prepared_operation(prepared_row, ctx)
+        return next_state, None
     op_id = _compute_stage_op_id(state, spec.deliverable)
     _select_stage_handler(spec, state.fsm_state)
     if ctx.journal.get_operation(op_id) is None:
@@ -1064,8 +1006,7 @@ def _run_active_stage(
         return state, replace(auth_pause, ticks_executed=ticks)
     assert outcome is not None
     next_state = _persist_stage_outcome(op_id, state, ctx, outcome)
-    delivered = _maybe_deliver_workspace(spec, next_state, ctx, outcome)
-    return next_state, (replace(delivered, ticks_executed=ticks + 1) if delivered else None)
+    return next_state, None
 
 
 def _check_non_active_state(
@@ -1183,6 +1124,64 @@ class ResearchController:
         write_exit_status(self.spec.run_dir, int(ExitCode.OK), "MAX_TICKS_REACHED", event_seq=state.last_seq)
         return ControllerResult(int(ExitCode.OK), "MAX_TICKS_REACHED", state.fsm_state, ticks)
 
+    def _make_falsification_evaluator_factory(self, journal: OperationJournal) -> Callable[[str, int, str], Any] | None:
+        if not (self.spec.research_model or self.spec.evaluator_model):
+            return None
+
+        def _factory(model_spec: str, domain: int, stage: str) -> Any:
+            return build_runtime_evaluator(
+                model_spec,
+                journal=journal,
+                domain=domain,
+                base_url=self.spec.evaluator_base_url,
+                api_key=self.spec.evaluator_api_key,
+                reasoning_effort=self.spec.evaluator_reasoning_effort,
+                custom_codex_config=self.spec.custom_codex_config,
+                stage=stage,
+            )
+
+        return _factory
+
+    def _run_workspace_falsification(self, services: _LoopServices, initial_state: RunState, run_id: str) -> ControllerResult:
+        if self.spec.workspace_dir is None:
+            raise ContractError("workspace-falsify route requires workspace_dir.")
+        f_cfg = self.spec.falsification_config or FalsificationConfig()
+        solver_model = self.spec.research_model or self.spec.evaluator_model
+        sealed = _is_sealed_mode(self.spec, initial_state)
+        req = WorkspaceLoopRequest(
+            run_dir=self.spec.run_dir,
+            workspace_dir=self.spec.workspace_dir,
+            run_id=run_id,
+            falsification_config=f_cfg,
+            solver_model=solver_model,
+            critic_model=f_cfg.critic_model,
+            solver_evaluator=self.spec.research_evaluator,
+            critic_evaluator=self.spec.critic_evaluator,
+            benchmark_sealed=sealed,
+            evaluator_factory=self._make_falsification_evaluator_factory(services.journal),
+            budget=services.budget,
+            interrupts=services.interrupts,
+            base_state_seq=initial_state.last_seq,
+            lease=services.lease,
+            store=services.store,
+        )
+        try:
+            res = run_workspace_falsification_loop(req)
+        except AuthExpiredError as exc:
+            write_exit_status(self.spec.run_dir, int(ExitCode.BUDGET_OR_INFRA_PAUSED), "AUTH_EXPIRED", {"error": str(exc)}, event_seq=initial_state.last_seq)
+            return ControllerResult(int(ExitCode.BUDGET_OR_INFRA_PAUSED), "AUTH_EXPIRED", initial_state.fsm_state, 0)
+        except ReconcileRequiredError as exc:
+            write_exit_status(self.spec.run_dir, int(ExitCode.RECONCILE_REQUIRED), "RECONCILE_REQUIRED", {"error": str(exc)}, event_seq=initial_state.last_seq)
+            return ControllerResult(int(ExitCode.RECONCILE_REQUIRED), "RECONCILE_REQUIRED", initial_state.fsm_state, 0)
+        write_exit_status(
+            self.spec.run_dir,
+            res.exit_code,
+            res.reason,
+            {"receipt_path": str(res.delivery_receipt_path) if res.delivery_receipt_path else None, "early_accept": res.early_accept, "promoted": res.promoted},
+            event_seq=initial_state.last_seq,
+        )
+        return ControllerResult(res.exit_code, res.reason, initial_state.fsm_state, res.round_index, receipt_path=res.delivery_receipt_path)
+
     def run(self) -> ControllerResult:
         """Acquire exclusive lease, recover WAL/journal state, and execute until stop condition."""
         store = RunStore(self.spec.run_dir)
@@ -1210,6 +1209,14 @@ class ResearchController:
                 verified_aris=verified_aris,
                 non_standard_pin=non_standard_pin,
             )
+            route = resolve_workspace_route(
+                self.spec.workspace_dir,
+                deliverable=self.spec.deliverable,
+                workspace_profile=self.spec.workspace_profile,
+                engine=(self.spec.falsification_config.engine if self.spec.falsification_config else "auto"),
+            )
+            if route == "workspace-falsify":
+                return self._run_workspace_falsification(services, initial_state, run_id)
             return self._run_loop(services)
 
 

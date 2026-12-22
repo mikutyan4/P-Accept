@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +30,7 @@ from cbe.manuscript.catalog import (
     verify_four_freeze_receipts,
     verify_offline_citations,
 )
+from cbe.manuscript.writer import DraftedManuscriptSections, sanitize_section_latex
 from cbe.state.store import atomic_write_json
 
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -69,6 +70,7 @@ class ManuscriptBuildSpec:
     render_tickets: Sequence[RenderTicket] = ()
     is_theory_cluster: bool = False
     non_theory_reason: str = "Empirical systems/ML study; no formal theorem proofs."
+    draft_sections: DraftedManuscriptSections | None = None
 
 
 @dataclass(frozen=True)
@@ -163,12 +165,18 @@ def _render_bibtex(catalog: Mapping[str, Mapping[str, Any]]) -> str:
         title = _escape_latex(str(entry.get("title") or ""))
         venue = _escape_latex(str(entry.get("venue") or "Unknown Venue"))
         year = entry.get("year")
+        author = str(entry.get("author") or "").strip()
+        doi = str(entry.get("doi") or "").strip()
+        author_line = f"  author = {{{_escape_latex(author)}}},\n" if author else ""
+        doi_line = f"  doi = {{{_escape_latex(doi)}}},\n" if doi else ""
         year_line = f"  year = {{{_escape_latex(str(year))}}},\n" if year is not None else ""
         entries.append(
             f"@article{{{cite_key},\n"
+            f"{author_line}"
             f"  title = {{{title}}},\n"
             f"  journal = {{{venue}}},\n"
             f"{year_line}"
+            f"{doi_line}"
             "}"
         )
     return "\n\n".join(entries) + ("\n" if entries else "")
@@ -289,6 +297,86 @@ def _validate_render_tickets_firewall(render_tickets: Sequence[RenderTicket]) ->
                 )
 
 
+def _render_claims_table(ctx: _RenderContext) -> list[str]:
+    text_by_id = {str(claim["id"]): str(claim.get("statement") or claim["id"]) for claim in ctx.spec.claims}
+    lines = [
+        r"\begin{table}[ht]",
+        r"\centering",
+        r"\begin{tabular}{lllp{0.48\linewidth}}",
+        r"\hline",
+        r"\textbf{Claim} & \textbf{Source} & \textbf{SHA-256} & \textbf{Statement} \\",
+        r"\hline",
+    ]
+    for bound_claim in ctx.binding["bound_claims"]:
+        claim_id = _escape_latex(str(bound_claim["claim_id"]))
+        source = _escape_latex(str(bound_claim["source"]))
+        digest = str(bound_claim["artifact_sha256"])[:12]
+        statement = _escape_latex(text_by_id.get(str(bound_claim["claim_id"]), str(bound_claim["claim_id"])))
+        lines.append(f"{claim_id} & \\texttt{{{source}}} & \\texttt{{{digest}}} & {statement} \\\\")
+    lines.extend([r"\hline", r"\end{tabular}", r"\caption{Sealed empirical claims bound to SHA-256 verified artifacts.}", r"\end{table}"])
+    return lines
+
+
+def _render_software_attribution(catalog: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    if "kassis2026scientific" not in catalog:
+        return []
+    return [
+        r"\paragraph{Visualization Attribution} Publication figures follow accessible colorblind-safe "
+        r"visualization standards from Scientific Agent Skills~\cite{kassis2026scientific} "
+        r"(MIT License, K-Dense Inc.)."
+    ]
+
+
+def _render_drafted_related_work(
+    catalog: Mapping[str, Mapping[str, Any]],
+    related_text: str,
+) -> list[str]:
+    lines = [r"\section{Related Work}", sanitize_section_latex(related_text)]
+    non_software_keys = sorted(key for key in catalog if key != "kassis2026scientific")
+    if non_software_keys:
+        lines.append("Verified references: " + ", ".join(f"\\cite{{{key}}}" for key in non_software_keys) + ".")
+    return lines
+
+
+def _render_drafted_article(
+    ctx: _RenderContext,
+    draft: DraftedManuscriptSections,
+) -> list[str]:
+    lines = [
+        r"\documentclass[11pt]{article}",
+        r"\usepackage{amsmath,amssymb}",
+        r"\usepackage{graphicx}",
+        r"\usepackage[margin=1in]{geometry}",
+        f"\\title{{{sanitize_section_latex(draft.title)}}}",
+        r"\author{}",
+        r"\date{}",
+        r"\begin{document}",
+        r"\maketitle",
+        r"\begin{abstract}",
+        sanitize_section_latex(draft.abstract),
+        r"\end{abstract}",
+        r"\section{Introduction}",
+        sanitize_section_latex(draft.introduction),
+        *_render_drafted_related_work(ctx.catalog, draft.related_work),
+        r"\section{Method}",
+        sanitize_section_latex(draft.method),
+        r"\section{Experiments}",
+        sanitize_section_latex(draft.experiments),
+        *_render_claims_table(ctx),
+        *_render_claims_section(ctx),
+        *_render_figures_section(ctx),
+        r"\section{Limitations and Scope}",
+        sanitize_section_latex(draft.limitations),
+        r"\section{Conclusion}",
+        sanitize_section_latex(draft.conclusion),
+        *_render_software_attribution(ctx.catalog),
+    ]
+    if draft.reproducibility_note:
+        lines.extend([r"\paragraph{Reproducibility}", sanitize_section_latex(draft.reproducibility_note)])
+    lines.extend([*_render_tickets_section(ctx.spec), r"\bibliographystyle{plain}", r"\bibliography{references}", r"\end{document}"])
+    return lines
+
+
 def render_constrained_latex(
     spec: ManuscriptBuildSpec,
     binding: Mapping[str, Any],
@@ -299,6 +387,8 @@ def render_constrained_latex(
     validate_ticket_kinds((*spec.writer_tickets, *spec.render_tickets))
     _validate_render_tickets_firewall(spec.render_tickets)
     ctx = _RenderContext(spec, binding, catalog, figure_manifest)
+    if spec.draft_sections is not None:
+        return "\n".join(_render_drafted_article(ctx, spec.draft_sections)) + "\n", _render_bibtex(catalog)
     lines = [
         r"\documentclass{article}",
         r"\usepackage{graphicx}",
@@ -396,14 +486,12 @@ def _compile_pdf(tex_path: Path, manuscript_dir: Path, compile_fn: CompileFn | N
     return _CompiledPdf(pdf_path, _sha256_file(pdf_path))
 
 
-def compile_and_emit_four_audits(
+def _emit_four_audits(
     ctx: _CompileAuditContext,
     audits_dir: Path,
-    hooks: AuditHooks | None = None,
+    compiled: _CompiledPdf,
+    active_hooks: AuditHooks,
 ) -> tuple[Path, str, dict[str, str]]:
-    """Compile manuscript PDF, write all four PDF+contract-bound audit receipts, and verify."""
-    active_hooks = hooks if hooks is not None else AuditHooks()
-    compiled = _compile_pdf(ctx.tex_path, ctx.manuscript_dir, active_hooks.compile_fn)
     audits_dir.mkdir(parents=True, exist_ok=True)
     _emit_claim_audit(audits_dir, ctx, compiled.sha256)
     _emit_citation_audit(audits_dir, ctx, compiled.sha256)
@@ -412,6 +500,17 @@ def compile_and_emit_four_audits(
     verify_four_freeze_receipts(audits_dir, compiled.sha256, research_contract_sha256=ctx.spec.research_contract_sha256)
     digests = {name: _sha256_file(audits_dir / name) for name in REQUIRED_AUDIT_RECEIPTS}
     return compiled.path, compiled.sha256, digests
+
+
+def compile_and_emit_four_audits(
+    ctx: _CompileAuditContext,
+    audits_dir: Path,
+    hooks: AuditHooks | None = None,
+) -> tuple[Path, str, dict[str, str]]:
+    """Compile manuscript PDF, write all four PDF+contract-bound audit receipts, and verify."""
+    active_hooks = hooks if hooks is not None else AuditHooks()
+    compiled = _compile_pdf(ctx.tex_path, ctx.manuscript_dir, active_hooks.compile_fn)
+    return _emit_four_audits(ctx, audits_dir, compiled, active_hooks)
 
 
 def _prepare_and_write_sources(
@@ -434,6 +533,11 @@ def _prepare_and_write_sources(
     return ctx, compute_tex_tree_sha256(manuscript_dir), bib_catalog_path, figure_manifest_path
 
 
+def _purge_stale_latex_outputs(manuscript_dir: Path) -> None:
+    for ext in ("aux", "bbl", "blg", "out", "toc", "log", "fls", "fdb_latexmk", "pdf"):
+        (manuscript_dir / f"manuscript.{ext}").unlink(missing_ok=True)
+
+
 def build_manuscript_and_audits(
     spec: ManuscriptBuildSpec,
     hooks: AuditHooks | None = None,
@@ -441,10 +545,21 @@ def build_manuscript_and_audits(
     """Execute the deterministic 5-step S14 build and four-audit verification pipeline."""
     if not _HEX64_RE.match(spec.research_contract_sha256):
         raise ContractError("ManuscriptBuildSpec requires a 64-hex research_contract_sha256.")
-    ctx, tex_tree_sha, bib_catalog_path, figure_manifest_path = _prepare_and_write_sources(
-        spec, spec.run_dir / "manuscript"
-    )
-    pdf_path, pdf_sha, digests = compile_and_emit_four_audits(ctx, spec.run_dir / "audits", hooks)
+    active_hooks = hooks if hooks is not None else AuditHooks()
+    manuscript_dir = spec.run_dir / "manuscript"
+    ctx, tex_tree_sha, bib_catalog_path, figure_manifest_path = _prepare_and_write_sources(spec, manuscript_dir)
+    try:
+        compiled = _compile_pdf(ctx.tex_path, ctx.manuscript_dir, active_hooks.compile_fn)
+    except ContractError:
+        if spec.draft_sections is None:
+            raise
+        _purge_stale_latex_outputs(manuscript_dir)
+        fallback_spec = replace(spec, draft_sections=None)
+        ctx, tex_tree_sha, bib_catalog_path, figure_manifest_path = _prepare_and_write_sources(
+            fallback_spec, manuscript_dir
+        )
+        compiled = _compile_pdf(ctx.tex_path, ctx.manuscript_dir, active_hooks.compile_fn)
+    pdf_path, pdf_sha, digests = _emit_four_audits(ctx, spec.run_dir / "audits", compiled, active_hooks)
     return ManuscriptBuildResult(
         tex_path=ctx.tex_path,
         pdf_path=pdf_path,

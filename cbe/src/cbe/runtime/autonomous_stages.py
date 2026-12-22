@@ -23,8 +23,10 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore
 from p_accept.presets import search_preset_peers
 from p_accept.proposal import load_proposal_ledger_yaml
 from p_accept.proposal_gate import (
+    RegimeBCheckInput,
     canonical_json_sha256,
     check_method_state_guard,
+    check_regime_b_invariants,
 )
 
 from cbe.adapters.aris_wrapper import (
@@ -61,19 +63,30 @@ from cbe.contracts import (
     write_contract_lock,
 )
 from cbe.enums import FsmState, GateB, TicketKind
+from cbe.manuscript.figure_gen import generate_manuscript_figures
 from cbe.manuscript.pipeline import (
     AuditHooks,
     ManuscriptBuildSpec,
     build_manuscript_and_audits,
 )
-from cbe.primitives.extract import resolve_preset_without_future_leak
+from cbe.manuscript.writer import (
+    DraftedManuscriptSections,
+    WriterRequest,
+    draft_manuscript_sections,
+)
+from cbe.primitives.extract import (
+    resolve_preset_without_future_leak,
+    unseal_cross_subfield_operator_vault,
+)
 from cbe.primitives.probe_engine import (
     _OPERATOR_LEAK_RE,
     M2MOperatorSpec,
     render_diagnostic_note_markdown,
     validate_m2m_operator,
 )
-from cbe.runtime.config import _resolve_config_resource
+from cbe.runtime.bundle_harness import validate_bundle_source
+from cbe.runtime.claim_expansion import RatchetDecision, VerifiedClaimReceipt, load_verified_envelope
+from cbe.runtime.config import FalsificationConfig, _resolve_config_resource
 from cbe.runtime.evaluators import (
     AuthExpiredError,
     MeteredConfig,
@@ -85,12 +98,26 @@ from cbe.runtime.executors import (
     LocalSandboxExecutor,
     OciConfig,
     OCIExecutor,
-    PosixWorkspaceExecutor,
     SSHExecutor,
     SshTargetConfig,
 )
 from cbe.runtime.hitl import is_benchmark_sealed, unlock_deferred_method_vault
 from cbe.runtime.journal import ActualUsage, MemoryIntent
+from cbe.runtime.paper_wave_bridge import (
+    Gate45CacheRequest,
+    MethodWaveSpec,
+    PaperBundleSpec,
+    PaperConfirmSpec,
+    S14PreAuditRequest,
+    compact_zeta_hints,
+    evaluate_gate45_with_cache,
+    run_bundle_flight_check,
+    run_paper_confirm_y_new,
+    run_paper_explore_and_falsify,
+    run_paper_method_wave,
+    run_s14_deterministic_pre_audit,
+    validate_or_quarantine_bundle,
+)
 from cbe.runtime.sandbox_harness import (
     _REQUIRED_MDL_MODELS,
     run_isolated_python_harness,
@@ -116,7 +143,8 @@ from cbe.runtime.stages import (
     load_operator_lock_file,
     load_peers_from_file,
 )
-from cbe.state.fsm import apply_event_dict
+from cbe.state.budgets import OuterPolicy
+from cbe.state.fsm import _FATAL_GATE45_CONDITIONS, _extract_anchor_duels, apply_event_dict
 from cbe.state.memory import EpistemicMemory
 from cbe.state.store import RunState, atomic_write_json
 
@@ -128,7 +156,6 @@ _SUBAGENT_PREFIXES = ("subagent:", "host-subagent:", "host:")
 _DISALLOWED_SEALED_PREFIXES = ("claude", "anthropic:", "codex-sanitized:", "subagent", "host")
 _ALLOWED_T3_HINT_KINDS = frozenset({"domain_prior", "literature_hint", "search_focus"})
 _ALLOWED_T4_HINT_KINDS = frozenset({"hypothesis_hint", "diagnostic_hint"})
-_QUANTILE_COUNT = 99
 _SAFE_BIB_KEY_RE = re.compile(r"[^A-Za-z0-9_.:-]+")
 _REQUIRED_MDL_MODEL_SET = frozenset(_REQUIRED_MDL_MODELS)
 
@@ -151,7 +178,7 @@ class AutonomousStageConfig:
     ssh_host: str | None = None
     ssh_remote_dir: str | None = None
     deliverable: str = "paper"
-    workspace_profile: str = "workspace-discovery"
+    workspace_profile: str = "workspace-falsify"
     auto_seal: bool = False
     offline: bool = False
     research_evaluator: BaseOfflineEvaluator | None = None
@@ -159,6 +186,8 @@ class AutonomousStageConfig:
     domain2_evaluator: BaseOfflineEvaluator | None = None
     manuscript_hooks: AuditHooks | None = None
     sealed_eval_cmd_runner: EvalCmdRunner | None = None
+    falsification_config: FalsificationConfig | None = None
+    critic_evaluator: BaseOfflineEvaluator | None = None
 
     def effective_research_model(self) -> str | None:
         """Return research synthesis model, falling back to non-subagent evaluator_model."""
@@ -461,6 +490,13 @@ def _find_previous_gate45_record(cluster_dir: Path) -> dict[str, Any] | None:
         if doc is not None:
             return doc
     return None
+
+
+def _load_accepted_gate45_record(cluster_dir: Path) -> dict[str, Any] | None:
+    accepted = _load_json_if_exists(cluster_dir / "gate45_accepted_record.json")
+    if accepted is not None:
+        return accepted
+    return _find_previous_gate45_record(cluster_dir)
 
 
 def _resolve_gate_policy_path(run_dir: Path) -> Path:
@@ -808,6 +844,7 @@ def _run_s3_prep(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> Stage
         "year": state.year or 2026,
         "topic": state.topic or "",
         "candidate": candidate,
+        "zeta_hints": compact_zeta_hints(candidate),
         "ecl_signatures": sorted(memory.ecl_signatures()),
         "erl_refutation_count": _count_erl_entries(ctx.run_dir),
         "accepted_t3_hints": hints,
@@ -838,6 +875,7 @@ def _run_s3_prep(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> Stage
             validator=lambda doc: _validate_synthesized_ledger(
                 doc, tmp_path, expected_cluster_id=str(state.active_cluster_id)
             ),
+            max_tokens=2048,
         )
     finally:
         tmp_path.unlink(missing_ok=True)
@@ -904,45 +942,330 @@ def _metered_usage_delta(evaluator: BaseOfflineEvaluator, start_in: int, start_o
     )
 
 
-def _run_gate_eval(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
-    gate_stage = GATE_1_5_STAGE if state.fsm_state is FsmState.S4_GATE_1_5_EVAL else GATE_4_5_STAGE
-    evaluator = _build_domain1_evaluator(ctx, cfg, gate_stage)
-    if evaluator is None:
-        raise UnverifiedExternalError(
-            f"{state.fsm_state.value} requires --model (evaluator_model) or domain1_evaluator."
-        )
+def _build_gate45_new_claims(cluster_dir: Path, round_r: int) -> tuple[VerifiedClaimReceipt, ...]:
+    y_new = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json") or {}
+    if round_r < 1 or int(y_new.get("round_r", -1)) != round_r or not y_new.get("passed"):
+        return ()
+    return (
+        VerifiedClaimReceipt(
+            claim_id=str(y_new.get("claim_id") or f"C{round_r + 1}"),
+            effect=float(y_new.get("directional_effect", 0.0)),
+            p_value=float(y_new.get("p_value", 1.0)),
+            artifact_sha256=str(y_new.get("artifact_sha256") or ""),
+            round_r=round_r,
+        ),
+    )
+
+
+def _derive_gate45_round_r(cluster_dir: Path, y_new: Mapping[str, Any]) -> int:
+    raw_round = y_new.get("round_r")
+    if isinstance(raw_round, int) and not isinstance(raw_round, bool):
+        return raw_round
+    env_path = cluster_dir / "verified_envelope.json"
+    return load_verified_envelope(env_path).round_r if env_path.is_file() else 0
+
+
+def _is_claim_expansion_active(state: RunState) -> bool:
+    if not state.active_cluster_id:
+        return False
+    return bool((state.clusters.get(state.active_cluster_id) or {}).get("claim_expansion_active", False))
+
+
+def _effective_bundle_round_r(state: RunState, cluster_dir: Path) -> int:
+    if _is_claim_expansion_active(state):
+        return int((state.clusters.get(str(state.active_cluster_id)) or {}).get("claim_attempt_r", 0))
+    return _next_bundle_round_r(cluster_dir)
+
+
+def _next_expansion_claim_id(cluster_dir: Path) -> str:
+    env_path = cluster_dir / "verified_envelope.json"
+    if not env_path.is_file():
+        return "C1"
+    return f"C{len(load_verified_envelope(env_path).claims) + 1}"
+
+
+def _expansion_dir(cluster_dir: Path, round_r: int) -> Path:
+    return cluster_dir / "expansion" / f"round_{round_r}"
+
+
+def _candidate_ledger_path(state: RunState, cluster_dir: Path) -> Path | None:
+    if not _is_claim_expansion_active(state):
+        return None
+    round_r = _effective_bundle_round_r(state, cluster_dir)
+    cand_path = _expansion_dir(cluster_dir, round_r) / "candidate_ledger.yaml"
+    return cand_path if cand_path.is_file() else None
+
+
+_ACCEPTED_PROBE_FILES = (
+    "observation_result.json",
+    "mdl_result.json",
+    "y_new_result.json",
+    "bundle_explore_result.json",
+)
+
+
+def _snapshot_accepted_probe_artifacts(cluster_dir: Path) -> None:
+    probe_dir = cluster_dir / "probe"
+    accepted_dir = probe_dir / "accepted"
+    accepted_dir.mkdir(parents=True, exist_ok=True)
+    for name in _ACCEPTED_PROBE_FILES:
+        src = probe_dir / name
+        if src.is_file():
+            _publish_candidate_ledger(src, accepted_dir / name)
+
+
+def _load_accepted_probe_json(cluster_dir: Path, filename: str) -> dict[str, Any] | None:
+    shadow = cluster_dir / "probe" / "accepted" / filename
+    if shadow.is_file():
+        return _load_json_if_exists(shadow)
+    return _load_json_if_exists(cluster_dir / "probe" / filename)
+
+
+def _verify_candidate_e1_immutable(cluster_dir: Path, round_r: int) -> None:
+    cand_path = _expansion_dir(cluster_dir, round_r) / "candidate_ledger.yaml"
+    accepted_path = _find_cluster_ledger(cluster_dir)
+    if not cand_path.is_file() or accepted_path is None or accepted_path.suffix.lower() not in {".yaml", ".yml"}:
+        return
+    acc_raw = yaml.safe_load(accepted_path.read_text(encoding="utf-8")) or {}
+    cand_raw = yaml.safe_load(cand_path.read_text(encoding="utf-8")) or {}
+    acc_e1 = next((e for e in (acc_raw.get("experiments") or ()) if isinstance(e, Mapping) and e.get("is_primary")), None)
+    cand_e1 = next((e for e in (cand_raw.get("experiments") or ()) if isinstance(e, Mapping) and e.get("is_primary")), None)
+    if acc_e1 is None:
+        return
+    if cand_e1 is None or cand_e1.get("artifact_sha256") != acc_e1.get("artifact_sha256") or cand_e1.get("measured_effect") != acc_e1.get("measured_effect"):
+        raise ContractError("Candidate ledger mutated or dropped immutable primary experiment E1.")
+
+
+def _resolve_parent_c1_effect(cluster_dir: Path, round_r: int) -> float | None:
+    env_path = cluster_dir / "verified_envelope.json"
+    if round_r < 1 or not env_path.is_file():
+        return None
+    env = load_verified_envelope(env_path)
+    parent_c1 = env.claims[0]
+    r0_path = cluster_dir / "probe" / "confirm_work_r0" / "confirm_artifact.json"
+    r0_confirm: dict[str, Any] | None = None
+    if r0_path.is_file():
+        if _sha256_file(r0_path) != parent_c1.artifact_sha256:
+            raise ContractError("Parent C1 confirm_artifact.json digest mismatch against verified_envelope.json.")
+        r0_confirm = _load_json_if_exists(r0_path)
+    _verify_candidate_e1_immutable(cluster_dir, round_r)
+    y_new = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json") or {}
+    if int(y_new.get("round_r", -1)) == round_r:
+        raw_reverified = y_new.get("parent_c1_reverified_effect")
+        if isinstance(raw_reverified, (int, float)) and not isinstance(raw_reverified, bool) and math.isfinite(float(raw_reverified)):
+            return float(raw_reverified)
+    if r0_confirm is not None and str(r0_confirm.get("claim_id") or "") == parent_c1.claim_id:
+        raw_eff = r0_confirm.get("directional_effect")
+        if isinstance(raw_eff, (int, float)) and not isinstance(raw_eff, bool) and math.isfinite(float(raw_eff)):
+            return float(raw_eff)
+    return float(parent_c1.effect)
+
+
+def _publish_candidate_ledger(cand_path: Path, accepted_ledger: Path) -> None:
+    content = cand_path.read_bytes()
+    tmp_path = accepted_ledger.with_name(f".{accepted_ledger.name}.{uuid.uuid4().hex[:8]}.tmp")
+    with tmp_path.open("wb") as handle:
+        handle.write(content)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp_path, accepted_ledger)
+
+
+def _build_gate_execution_request(
+    state: RunState, ctx: Any, evaluator: BaseOfflineEvaluator, gate_stage: str
+) -> GateExecutionRequest:
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, state.fsm_state.value)
-    ledger_path = _find_cluster_ledger(cluster_dir)
+    cand_ledger = _candidate_ledger_path(state, cluster_dir) if gate_stage == GATE_4_5_STAGE else None
+    ledger_path = cand_ledger if cand_ledger is not None else _find_cluster_ledger(cluster_dir)
     peers_path = cluster_dir / "peers.json"
-    if ledger_path is None or not peers_path.is_file():
-        raise UnverifiedExternalError(
-            f"{state.fsm_state.value} requires proposal_ledger.{{yaml,yml,md}} and peers.json in {cluster_dir}."
-        )
-    prev_record = _find_previous_gate15_record(cluster_dir) if gate_stage == GATE_4_5_STAGE else None
-    if gate_stage == GATE_4_5_STAGE and prev_record is None:
-        raise UnverifiedExternalError(f"S10_GATE_4_5_EVAL requires prior Gate 1.5 record in {cluster_dir}.")
     op_lock_path = cluster_dir / "m2m_operator_lock.json"
     op_lock = load_operator_lock_file(op_lock_path) if (gate_stage == GATE_4_5_STAGE and op_lock_path.is_file()) else None
     policy_path = _resolve_gate_policy_path(ctx.run_dir)
-    model_label = cfg.evaluator_model or getattr(evaluator, "model", "unknown")
+    prev_record = _find_previous_gate15_record(cluster_dir) if gate_stage == GATE_4_5_STAGE else None
+    model_label = str(getattr(evaluator, "model", "unknown"))
+    ledger = load_ledger_from_file(ledger_path, venue=state.venue or "ICLR", year=state.year or 2026, cluster_id=state.active_cluster_id)
+    cluster_meta = state.clusters.get(str(state.active_cluster_id)) or {}
+    ck_name = (
+        f"d1_{state.active_cluster_id}_r{int(cluster_meta.get('claim_attempt_r', 0))}.jsonl"
+        if (gate_stage == GATE_4_5_STAGE and cluster_meta.get("claim_expansion_enabled", False))
+        else "d1.jsonl"
+    )
+    return GateExecutionRequest(
+        ctx.run_dir, str(state.active_cluster_id), gate_stage, ledger,
+        load_peers_from_file(peers_path), evaluator, policy_path,
+        build_gate_execution_context(policy_path, peers_path, model_label),
+        previous_record=prev_record, operator_lock=op_lock,
+        checkpoint_filename=ck_name,
+    )
+
+
+def _invoke_domain1_gate(
+    state: RunState, ctx: Any, cfg: AutonomousStageConfig, gate_stage: str
+) -> tuple[dict[str, Any], StageOutcome]:
+    evaluator = _build_domain1_evaluator(ctx, cfg, gate_stage)
+    if evaluator is None:
+        raise UnverifiedExternalError(f"{state.fsm_state.value} requires --model (evaluator_model) or domain1_evaluator.")
     start_in = evaluator.input_tokens if isinstance(evaluator, MeteredEvaluator) else 0
     start_out = evaluator.output_tokens if isinstance(evaluator, MeteredEvaluator) else 0
     started = time.monotonic()
-    req = GateExecutionRequest(
-        run_dir=ctx.run_dir,
-        cluster_id=str(state.active_cluster_id),
-        gate_stage=gate_stage,
-        ledger=load_ledger_from_file(ledger_path, venue=state.venue or "ICLR", year=state.year or 2026, cluster_id=state.active_cluster_id),
-        peers=load_peers_from_file(peers_path),
-        evaluator=evaluator,
-        gate_policy_path=policy_path,
-        context=build_gate_execution_context(policy_path, peers_path, model_label),
-        previous_record=prev_record,
-        operator_lock=op_lock,
-    )
-    _vetted, ev = GateService.run_gate(req, ctx.journal)
+    req = _build_gate_execution_request(state, ctx, evaluator, gate_stage)
+    vetted, ev = GateService.run_gate(req, ctx.journal)
     usage = _metered_usage_delta(evaluator, start_in, start_out, time.monotonic() - started)
-    return StageOutcome(ev.kind, dict(ev.payload), usage=usage)
+    return vetted, StageOutcome(ev.kind, dict(ev.payload), usage=usage)
+
+
+def _build_gate45_cache_request(
+    state: RunState, ctx: Any, cluster_dir: Path, prev_record: Mapping[str, Any]
+) -> Gate45CacheRequest:
+    peers_path = cluster_dir / "peers.json"
+    cluster = _active_cluster(state, state.fsm_state.value)
+    y_new = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json") or {}
+    is_exp = _is_claim_expansion_active(state)
+    round_r = _effective_bundle_round_r(state, cluster_dir) if is_exp else _derive_gate45_round_r(cluster_dir, y_new)
+    forks_rem = max(0, int(ctx.outer_policy.max_test_expansion_forks) - int(cluster.get("test_expansion_forks_used", 0)))
+    cand_ledger = _candidate_ledger_path(state, cluster_dir)
+    ledger_for_hash = cand_ledger if cand_ledger is not None else _find_cluster_ledger(cluster_dir)
+    anchor_sha = canonical_json_sha256(
+        {
+            "cluster_id": str(state.active_cluster_id),
+            "peers_sha256": _sha256_file(peers_path),
+            "prev_gate15_sha256": canonical_json_sha256(prev_record),
+            "ledger_sha256": _sha256_file(ledger_for_hash) if ledger_for_hash is not None else "",
+            "round_r": round_r,
+            "operator_lock_sha256": str(cluster.get("operator_lock_sha256") or ""),
+        }
+    )
+    raw_b = y_new.get("regime_b_score")
+    b_score = float(raw_b) if isinstance(raw_b, (int, float)) and not isinstance(raw_b, bool) else None
+    parent_c1_eff = _resolve_parent_c1_effect(cluster_dir, round_r)
+    return Gate45CacheRequest(
+        ctx.run_dir, cluster_dir, str(state.active_cluster_id), anchor_sha,
+        str(y_new.get("primary_metric_sha256") or ""), round_r, forks_rem,
+        _build_gate45_new_claims(cluster_dir, round_r), parent_c1_eff, b_score,
+        mid_cleared_best=bool(cluster.get("mid_cleared_best", False)),
+    )
+
+
+def _probe_budget_headroom_ok(
+    state: RunState, policy: OuterPolicy, usage: ActualUsage | None = None
+) -> bool:
+    effective_usd = state.budget_usd_spent + float(getattr(usage, "usd", 0.0) or 0.0)
+    effective_gpu = state.budget_gpu_hours_spent + float(getattr(usage, "gpu_hours", 0.0) or 0.0)
+    return (
+        effective_usd < 0.70 * policy.llm_cost_usd_probe
+        and effective_gpu < 0.70 * policy.probe_gpu_hours_cap
+    )
+
+
+def _is_clean_gate45_pass(payload: Mapping[str, Any]) -> bool:
+    failed = {str(cond) for cond in (payload.get("failed_conditions") or ())}
+    return (
+        payload.get("routing_decision") == "pass_to_full_scale"
+        and not payload.get("cbe_blocked_reasons")
+        and not (failed & _FATAL_GATE45_CONDITIONS)
+    )
+
+
+def _apply_gate45_ratchet_outcome(outcome: StageOutcome, decision: RatchetDecision | None) -> StageOutcome:
+    if decision is None:
+        return outcome
+    env = decision.active_envelope
+    payload = {
+        **outcome.payload,
+        "envelope_sha256": env.envelope_sha256,
+        "envelope_round_r": env.round_r,
+        "gate45_score": env.gate45_score,
+        "ratchet_accepted": bool(decision.accepted),
+    }
+    failed = tuple(str(cond) for cond in (payload.get("failed_conditions") or ()))
+    if payload.get("cbe_blocked_reasons"):
+        payload["routing_decision"] = "stop_as_diagnostic_note"
+        if "cbe_blocked_fatal" not in failed:
+            payload["failed_conditions"] = (*failed, "cbe_blocked_fatal")
+        return StageOutcome(outcome.event_kind, payload, usage=outcome.usage, memory_intents=outcome.memory_intents, artifacts=outcome.artifacts)
+    if set(failed) & _FATAL_GATE45_CONDITIONS:
+        payload["routing_decision"] = "stop_as_diagnostic_note"
+        return StageOutcome(outcome.event_kind, payload, usage=outcome.usage, memory_intents=outcome.memory_intents, artifacts=outcome.artifacts)
+    if decision.accepted:
+        return StageOutcome(outcome.event_kind, payload, usage=outcome.usage, memory_intents=outcome.memory_intents, artifacts=outcome.artifacts)
+    if payload.get("routing_decision") == "pass_to_full_scale" or decision.fallback_route == "S11A_DIAG_NOTE":
+        payload["routing_decision"] = "stop_as_diagnostic_note"
+        stop_cond = "realized_did_not_clear_mid" if decision.fallback_route == "RETRY_EXPANSION" else "envelope_ratchet_fallback_s11a"
+        payload["failed_conditions"] = (stop_cond,)
+    return StageOutcome(outcome.event_kind, payload, usage=outcome.usage, memory_intents=outcome.memory_intents, artifacts=outcome.artifacts)
+
+
+def _sync_gate45_accepted_artifacts(
+    state: RunState,
+    cluster_dir: Path,
+    round_r: int,
+    payload: Mapping[str, Any],
+    decision: RatchetDecision | None,
+) -> None:
+    live_g45 = cluster_dir / f"{GATE_4_5_STAGE}_record.json"
+    accepted_g45 = cluster_dir / "gate45_accepted_record.json"
+    is_clean_pass = _is_clean_gate45_pass(payload)
+    cluster_meta = state.clusters.get(str(state.active_cluster_id)) or {}
+    if cluster_meta.get("reopen_gate_4_5_active", False):
+        if is_clean_pass and live_g45.is_file():
+            _publish_candidate_ledger(live_g45, accepted_g45)
+        return
+    mid_cleared_best = bool(cluster_meta.get("mid_cleared_best", False))
+    if round_r == 0:
+        if is_clean_pass:
+            _snapshot_accepted_probe_artifacts(cluster_dir)
+            if live_g45.is_file():
+                _publish_candidate_ledger(live_g45, accepted_g45)
+        elif (
+            bool(cluster_meta.get("claim_expansion_enabled", False))
+            and not payload.get("cbe_blocked_reasons")
+            and {str(c) for c in (payload.get("failed_conditions") or ())} == {"realized_did_not_clear_mid"}
+        ):
+            _snapshot_accepted_probe_artifacts(cluster_dir)
+        return
+    if decision is not None and decision.accepted and (is_clean_pass or not mid_cleared_best):
+        cand_ledger = _candidate_ledger_path(state, cluster_dir)
+        accepted_ledger = _find_cluster_ledger(cluster_dir)
+        if cand_ledger is not None and accepted_ledger is not None:
+            _publish_candidate_ledger(cand_ledger, accepted_ledger)
+            _snapshot_accepted_probe_artifacts(cluster_dir)
+        if is_clean_pass and live_g45.is_file():
+            _publish_candidate_ledger(live_g45, accepted_g45)
+    elif accepted_g45.is_file():
+        _publish_candidate_ledger(accepted_g45, live_g45)
+
+
+def _run_gate_eval(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
+    gate_stage = GATE_1_5_STAGE if state.fsm_state is FsmState.S4_GATE_1_5_EVAL else GATE_4_5_STAGE
+    cluster_dir = _active_cluster_dir(state, ctx.run_dir, state.fsm_state.value)
+    if _find_cluster_ledger(cluster_dir) is None or not (cluster_dir / "peers.json").is_file():
+        raise UnverifiedExternalError(f"{state.fsm_state.value} requires proposal_ledger.{{yaml,yml,md}} and peers.json in {cluster_dir}.")
+    if gate_stage != GATE_4_5_STAGE:
+        return _invoke_domain1_gate(state, ctx, cfg, gate_stage)[1]
+    prev_record = _find_previous_gate15_record(cluster_dir)
+    if prev_record is None:
+        raise UnverifiedExternalError(f"S10_GATE_4_5_EVAL requires prior Gate 1.5 record in {cluster_dir}.")
+    cluster_meta = state.clusters.get(str(state.active_cluster_id)) or {}
+    if cluster_meta.get("reopen_gate_4_5_active", False):
+        round_r = 0
+        _, outcome = _invoke_domain1_gate(state, ctx, cfg, gate_stage)
+        decision: RatchetDecision | None = None
+    else:
+        cache_req = _build_gate45_cache_request(state, ctx, cluster_dir, prev_record)
+        round_r = cache_req.round_r
+        outcome, decision = evaluate_gate45_with_cache(cache_req, lambda: _invoke_domain1_gate(state, ctx, cfg, gate_stage))
+    outcome = StageOutcome(
+        outcome.event_kind,
+        {
+            **outcome.payload,
+            "budget_headroom_ok": _probe_budget_headroom_ok(state, ctx.outer_policy, usage=outcome.usage),
+        },
+        usage=outcome.usage,
+        memory_intents=outcome.memory_intents,
+        artifacts=outcome.artifacts,
+    )
+    _sync_gate45_accepted_artifacts(state, cluster_dir, round_r, outcome.payload, decision)
+    return _apply_gate45_ratchet_outcome(outcome, decision)
 
 
 def _assert_ast_defines_functions(source: str, required_names: Sequence[str]) -> None:
@@ -974,9 +1297,17 @@ def _validate_interval_pair(raw: Any, label: str) -> None:
 
 def _validate_s5_output(doc: Mapping[str, Any]) -> None:
     spec = doc.get("probe_spec")
+    bundle_src = doc.get("bundle_source")
+    if isinstance(bundle_src, str) and bundle_src.strip():
+        if not isinstance(spec, Mapping):
+            raise ContractError("Unified S5 output requires dict 'probe_spec'.")
+        val = validate_bundle_source(bundle_src, pre_method=True, filename="experiment_bundle.py")
+        if not val.valid and not val.quarantined:
+            raise ContractError("Unified S5 'bundle_source' failed validation.")
+        return
     src = doc.get("probe_module_source")
     if not isinstance(spec, Mapping) or not isinstance(src, str) or not src.strip():
-        raise ContractError("S5 output must contain dict 'probe_spec' and non-empty string 'probe_module_source'.")
+        raise ContractError("S5 output must contain dict 'probe_spec' and non-empty string 'probe_module_source' or 'bundle_source'.")
     for key in ("baseline_target", "repro_tolerance"):
         val = spec.get(key)
         if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
@@ -991,35 +1322,150 @@ def _validate_s5_output(doc: Mapping[str, Any]) -> None:
     _assert_ast_defines_functions(src, ("run_baseline", "run_probe"))
 
 
+_CLAIM_REG_KEYS = frozenset({"statement", "scope", "depends_on", "intervention", "predictions", "reconsider_if"})
+
+
+def _validate_claim_registration(
+    raw_reg: Any, forbidden_tokens: Sequence[str] = ()
+) -> dict[str, Any]:
+    if raw_reg is None:
+        return {}
+    if not isinstance(raw_reg, Mapping):
+        raise ContractError("S5 'claim_registration' must be a JSON object when provided.")
+    filtered = {k: raw_reg[k] for k in raw_reg if k in _CLAIM_REG_KEYS}
+    serialized = json.dumps(filtered, ensure_ascii=False)
+    if _OPERATOR_LEAK_RE.search(serialized):
+        raise IsolationViolationError("S5 claim_registration contains forbidden method/operator leak token.")
+    lowered = serialized.lower()
+    for tok in forbidden_tokens:
+        cleaned = tok.strip()
+        if cleaned and cleaned.lower() in lowered:
+            raise IsolationViolationError("S5 claim_registration leaked locked operator or placebo token.")
+    return filtered
+
+
+def _load_locked_operator_tokens(cluster_dir: Path) -> tuple[str, ...]:
+    lock_path = cluster_dir / "m2m_operator_lock.json"
+    if not lock_path.is_file():
+        return ()
+    lock = load_operator_lock_file(lock_path)
+    return (lock.operator_token, lock.placebo_token) if lock is not None else ()
+
+
+def _load_accepted_expansion_claims(
+    cluster_dir: Path, accepted_claim_ids: Sequence[str]
+) -> list[dict[str, str]]:
+    accepted = {cid for cid in accepted_claim_ids if cid != "C1"}
+    if not accepted:
+        return []
+    by_id: dict[str, dict[str, str]] = {}
+    exp_root = cluster_dir / "expansion"
+    if exp_root.is_dir():
+        for reg_path in sorted(exp_root.glob("round_*/registration.json")):
+            reg = _load_json_if_exists(reg_path)
+            cid = str((reg or {}).get("claim_id") or "")
+            if cid in accepted:
+                by_id[cid] = {
+                    "claim_id": cid,
+                    "statement": str((reg or {}).get("statement") or ""),
+                    "scope": str((reg or {}).get("scope") or ""),
+                }
+    return [by_id[cid] for cid in accepted_claim_ids if cid in by_id]
+
+
+def _build_s5_expansion_payload(
+    state: RunState, ctx: Any, cluster_dir: Path, round_r: int, target_claim_id: str
+) -> dict[str, Any]:
+    pre_method_path = cluster_dir / "proposal_ledger.pre_method.yaml"
+    if not pre_method_path.is_file():
+        raise ContractError(f"Claim expansion S5 requires immutable pre-method snapshot at {pre_method_path}.")
+    env_path = cluster_dir / "verified_envelope.json"
+    env = load_verified_envelope(env_path) if env_path.is_file() else None
+    parent_ids = [c.claim_id for c in env.claims] if env else []
+    g45 = _find_previous_gate45_record(cluster_dir) or {}
+    cluster_meta = state.clusters.get(str(state.active_cluster_id)) or {}
+    return {
+        "cluster_id": state.active_cluster_id,
+        "mode": "expand_verified_claim",
+        "expansion_goal": "compound_to_high" if cluster_meta.get("mid_cleared_best") else "rescue_mid",
+        "round_r": round_r,
+        "target_claim_id": target_claim_id,
+        "parent_claim_ids": parent_ids,
+        "accepted_expansion_claims": _load_accepted_expansion_claims(cluster_dir, parent_ids),
+        "parent_envelope_sha256": env.envelope_sha256 if env else None,
+        "ledger": pre_method_path.read_text(encoding="utf-8"),
+        "gate45_feedback": {
+            "failed_conditions": [str(c) for c in (g45.get("failed_conditions") or ())],
+            "anchor_duels": _extract_anchor_duels(g45),
+        },
+        "accepted_t4_hints": _load_accepted_hints(ctx, _ALLOWED_T4_HINT_KINDS),
+    }
+
+
 def _run_s5_synthesize(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
     _require_research_backend(cfg, "S5_SYNTHESIZE")
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S5_SYNTHESIZE")
-    ledger_path = _find_cluster_ledger(cluster_dir)
-    if ledger_path is None:
-        raise UnverifiedExternalError(f"S5_SYNTHESIZE requires proposal ledger in {cluster_dir}.")
-    payload = {
-        "cluster_id": state.active_cluster_id,
-        "ledger": ledger_path.read_text(encoding="utf-8"),
-        "gate15_record": _find_previous_gate15_record(cluster_dir),
-        "prior_flight_result": _load_json_if_exists(cluster_dir / "probe" / "flight_result.json"),
-        "prior_observation_result": _load_json_if_exists(cluster_dir / "probe" / "observation_result.json"),
-        "accepted_t4_hints": _load_accepted_hints(ctx, _ALLOWED_T4_HINT_KINDS),
-    }
+    is_expansion = _is_claim_expansion_active(state)
+    round_r = _effective_bundle_round_r(state, cluster_dir)
+    target_claim_id = _next_expansion_claim_id(cluster_dir)
+    if is_expansion:
+        payload = _build_s5_expansion_payload(state, ctx, cluster_dir, round_r, target_claim_id)
+    else:
+        ledger_path = _find_cluster_ledger(cluster_dir)
+        if ledger_path is None:
+            raise UnverifiedExternalError(f"S5_SYNTHESIZE requires proposal ledger in {cluster_dir}.")
+        payload = {
+            "cluster_id": state.active_cluster_id,
+            "ledger": ledger_path.read_text(encoding="utf-8"),
+            "gate15_record": _find_previous_gate15_record(cluster_dir),
+            "prior_flight_result": _load_json_if_exists(cluster_dir / "probe" / "flight_result.json"),
+            "prior_observation_result": _load_json_if_exists(cluster_dir / "probe" / "observation_result.json"),
+            "accepted_t4_hints": _load_accepted_hints(ctx, _ALLOWED_T4_HINT_KINDS),
+        }
+
+    forbidden_tokens = _load_locked_operator_tokens(cluster_dir) if is_expansion else ()
+
+    def _validate(doc: Mapping[str, Any]) -> None:
+        _validate_s5_output(doc)
+        if is_expansion:
+            bundle_src = doc.get("bundle_source")
+            if not isinstance(bundle_src, str) or not bundle_src.strip():
+                raise ContractError("Claim expansion S5 requires unified 'bundle_source'.")
+            _validate_claim_registration(doc.get("claim_registration"), forbidden_tokens)
+
     doc, usage = _call_research_json(
         ctx,
         cfg,
         stage_name="s5_synthesize",
         system_prompt=(
             "Synthesize a pure-Python probe specification and executable module. "
-            "Return JSON with keys 'probe_spec' (baseline_target, repro_tolerance, wall_clock_cap_minutes, "
-            "contract_delta, gate15_h2_region:[low,high]) and 'probe_module_source' defining "
-            "run_baseline(seed: int) -> dict and run_probe(seed: int, split: str) -> dict. "
+            "Return JSON with 'probe_spec' and either unified 'bundle_source' defining "
+            "generate_split(split_tag, seed, regime_spec), fit_models(train_data), predict_models(fitted_state, x_only), "
+            "or legacy 'probe_module_source' defining run_baseline(seed) and run_probe(seed, split). "
             "No banned imports (socket/subprocess/urllib/etc) and no operator tokens."
         ),
         user_prompt=json.dumps(payload, ensure_ascii=False, indent=2),
-        validator=_validate_s5_output,
+        validator=_validate,
     )
     probe_dir = cluster_dir / "probe"
+    bundle_src = doc.get("bundle_source")
+    if isinstance(bundle_src, str) and bundle_src.strip():
+        validate_or_quarantine_bundle(ctx.run_dir, bundle_src, pre_method=True, filename="experiment_bundle.py")
+        probe_dir.mkdir(parents=True, exist_ok=True)
+        probe_spec = dict(doc["probe_spec"])
+        artifacts: dict[str, str] = {}
+        if is_expansion:
+            probe_spec["claim_id"] = target_claim_id
+            reg = _validate_claim_registration(doc.get("claim_registration"), forbidden_tokens)
+            reg_path = _expansion_dir(cluster_dir, round_r) / "registration.json"
+            atomic_write_json(reg_path, {"claim_id": target_claim_id, "round_r": round_r, **reg})
+            artifacts["claim_registration"] = str(reg_path)
+        spec_path = probe_dir / "probe_spec.json"
+        bundle_path = probe_dir / "experiment_bundle.py"
+        atomic_write_json(spec_path, probe_spec)
+        bundle_path.write_text(bundle_src, encoding="utf-8")
+        artifacts.update({"probe_spec": str(spec_path), "experiment_bundle": str(bundle_path)})
+        return StageOutcome("PROBE_SPEC_LOCKED", {}, usage=usage, artifacts=artifacts)
     probe_dir.mkdir(parents=True, exist_ok=True)
     spec_path = probe_dir / "probe_spec.json"
     module_path = probe_dir / "probe_module.py"
@@ -1038,19 +1484,25 @@ def _run_s6_flight_check(state: RunState, ctx: Any, cfg: AutonomousStageConfig) 
     cid = str(state.active_cluster_id)
     probe_dir = cluster_dir / "probe"
     spec_path = probe_dir / "probe_spec.json"
-    module_path = probe_dir / "probe_module.py"
-    if not spec_path.is_file() or not module_path.is_file():
-        raise UnverifiedExternalError(f"S6_S0_FLIGHT_CHECK requires {spec_path} and {module_path}.")
-    probe_spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    probe_source = module_path.read_text(encoding="utf-8")
-    res = run_s0_flight_harness(
-        probe_dir / "s6_work",
-        probe_source,
-        probe_spec,
-        operation_id=f"{cid}-s6-{uuid.uuid4().hex[:8]}",
-        executor=_build_sandbox_executor(cfg),
-        cancel_check=lambda: ctx.interrupts.should_force_cancel(ctx.run_dir),
-    )
+    bundle_path = probe_dir / "experiment_bundle.py"
+    if bundle_path.is_file() and spec_path.is_file():
+        bundle_src = bundle_path.read_text(encoding="utf-8")
+        validate_or_quarantine_bundle(ctx.run_dir, bundle_src, pre_method=True, filename="experiment_bundle.py")
+        res = run_bundle_flight_check(probe_dir, bundle_src, json.loads(spec_path.read_text(encoding="utf-8")), _build_sandbox_executor(cfg))
+    else:
+        module_path = probe_dir / "probe_module.py"
+        if not spec_path.is_file() or not module_path.is_file():
+            raise UnverifiedExternalError(f"S6_S0_FLIGHT_CHECK requires {spec_path} and {module_path}.")
+        probe_spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        probe_source = module_path.read_text(encoding="utf-8")
+        res = run_s0_flight_harness(
+            probe_dir / "s6_work",
+            probe_source,
+            probe_spec,
+            operation_id=f"{cid}-s6-{uuid.uuid4().hex[:8]}",
+            executor=_build_sandbox_executor(cfg),
+            cancel_check=lambda: ctx.interrupts.should_force_cancel(ctx.run_dir),
+        )
     flight_path = probe_dir / "flight_result.json"
     atomic_write_json(flight_path, res)
     if res["passed"]:
@@ -1132,13 +1584,52 @@ def _build_gate_b_memory_intents(cid: str, res: Mapping[str, Any]) -> tuple[Memo
     return (MemoryIntent(f"gate_b_neg:{cid}:{art_sha[:16]}", cid, "gate_b_negative", payload),)
 
 
+def _next_bundle_round_r(cluster_dir: Path) -> int:
+    env_path = cluster_dir / "verified_envelope.json"
+    return load_verified_envelope(env_path).round_r + 1 if env_path.is_file() else 0
+
+
+def _build_s7_bundle_spec(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> PaperBundleSpec:
+    cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S7_OBSERVE")
+    probe_dir = cluster_dir / "probe"
+    spec = json.loads((probe_dir / "probe_spec.json").read_text(encoding="utf-8"))
+    f_cfg = cfg.falsification_config
+    mode = f_cfg.falsifier_mode if f_cfg is not None else ("same-model" if cfg.critic_evaluator is not None else "off")
+    alpha = float(f_cfg.alpha) if f_cfg is not None else 0.05
+    dims = tuple(str(d) for d in (spec.get("dim_names") or ()))
+    return PaperBundleSpec(
+        cluster_dir, ctx.run_dir, (probe_dir / "experiment_bundle.py").read_text(encoding="utf-8"),
+        dict(spec.get("regime_spec") or {}), True, "experiment_bundle.py", int(spec.get("seed", 101)),
+        str(spec.get("loss_kind") or "mse"), _effective_bundle_round_r(state, cluster_dir),
+        int(ctx.outer_policy.max_test_expansion_forks), alpha, _build_sandbox_executor(cfg),
+        float(spec.get("contract_delta", 0.0)), dims, mode, cfg.critic_evaluator,
+    )
+
+
+def _run_s7_bundle_observe(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
+    cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S7_OBSERVE")
+    probe_dir = cluster_dir / "probe"
+    outcome = run_paper_explore_and_falsify(_build_s7_bundle_spec(state, ctx, cfg))
+    obs_path = probe_dir / "observation_result.json"
+    res = json.loads(obs_path.read_text(encoding="utf-8"))
+    if not _is_claim_expansion_active(state):
+        ledger_path = _find_cluster_ledger(cluster_dir)
+        if ledger_path is not None and ledger_path.suffix.lower() in {".yaml", ".yml"}:
+            _patch_ledger_primary_experiment(ledger_path, res)
+    payload = {"gate_b_state": str(res["gate_b_state"]), "sub_delta_positive": bool(res["sub_delta_positive"]), "replication_passed": bool(res["replication_passed"]), "h0_class": str(res.get("h0_class") or "")}
+    arts = {"observation_result": str(obs_path), "mdl_result": str(probe_dir / "mdl_result.json"), "evidence_digest": str(outcome.evidence_digest_path or "")}
+    return StageOutcome("OBSERVATION_RECORDED", payload, memory_intents=outcome.memory_intents, artifacts=arts)
+
+
 def _run_s7_observe(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S7_OBSERVE")
     cid = str(state.active_cluster_id)
     probe_dir = cluster_dir / "probe"
     spec_path = probe_dir / "probe_spec.json"
-    module_path = probe_dir / "probe_module.py"
     ledger_path = _find_cluster_ledger(cluster_dir)
+    if (probe_dir / "experiment_bundle.py").is_file() and spec_path.is_file() and ledger_path is not None:
+        return _run_s7_bundle_observe(state, ctx, cfg)
+    module_path = probe_dir / "probe_module.py"
     if not spec_path.is_file() or not module_path.is_file() or ledger_path is None:
         raise UnverifiedExternalError(f"S7_OBSERVE requires probe_spec.json, probe_module.py, and proposal ledger in {cluster_dir}.")
     res = run_s7_observe_harness(
@@ -1217,10 +1708,20 @@ def _patch_ledger_compress_summary(ledger_path: Path, *, mdl_gain: float, y_new_
 
 
 def _run_s8_compress(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
-    _require_research_backend(cfg, "S8_COMPRESS")
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S8_COMPRESS")
     cid = str(state.active_cluster_id)
-    obs = _load_json_if_exists(cluster_dir / "probe" / "observation_result.json")
+    probe_dir = cluster_dir / "probe"
+    mdl_path = probe_dir / "mdl_result.json"
+    if (probe_dir / "experiment_bundle.py").is_file() and mdl_path.is_file():
+        res = json.loads(mdl_path.read_text(encoding="utf-8"))
+        if not _is_claim_expansion_active(state):
+            ledger_path = _find_cluster_ledger(cluster_dir)
+            if ledger_path is not None:
+                _patch_ledger_compress_summary(ledger_path, mdl_gain=float(res["mdl_gain_bps"]), y_new_verified=False)
+        event_kind = "COMPRESS_VERIFIED" if res["passed"] else "COMPRESS_FAILED"
+        return StageOutcome(event_kind, {"mdl_gain_bps": float(res["mdl_gain_bps"])}, artifacts={"mdl_result": str(mdl_path)})
+    _require_research_backend(cfg, "S8_COMPRESS")
+    obs = _load_json_if_exists(probe_dir / "observation_result.json")
     if obs is None:
         raise UnverifiedExternalError(f"S8_COMPRESS requires probe/observation_result.json in {cluster_dir}.")
     doc, usage = _call_research_json(
@@ -1284,9 +1785,147 @@ def _validate_s9_output(doc: Mapping[str, Any]) -> None:
     _assert_ast_defines_functions(src, ("run_y_new",))
 
 
-def _run_s9_verify_y_new(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
-    _require_research_backend(cfg, "S9_VERIFY_Y_NEW")
+def _resolve_bundle_shifted_regime(spec: Mapping[str, Any], round_r: int) -> dict[str, Any]:
+    regimes = spec.get("shifted_regimes")
+    if isinstance(regimes, list) and round_r < len(regimes) and isinstance(regimes[round_r], Mapping):
+        return dict(regimes[round_r])
+    if isinstance(regimes, Mapping) and str(round_r) in regimes and isinstance(regimes[str(round_r)], Mapping):
+        return dict(regimes[str(round_r)])
+    if isinstance(spec.get("shifted_regime"), Mapping):
+        sr = dict(spec["shifted_regime"])
+        if round_r == 0:
+            return sr
+        base_shift = float(sr.get("shift", 0.35))
+        next_shift = round(base_shift + 0.22 * round_r, 4)
+        if next_shift > 0.90:
+            next_shift = round(0.15 + 0.22 * (round_r % 3), 4)
+        return {**sr, "shift": next_shift, "round_r": round_r}
+    base = dict(spec.get("regime_spec") or {})
+    return {**base, "shift": round(float(base.get("shift", 0.0)) + 0.35 + 0.25 * round_r, 4), "round_r": round_r}
+
+
+def _archive_prior_ynew(ynew_path: Path) -> None:
+    if ynew_path.is_file():
+        prev_sha = _sha256_file(ynew_path)
+        ynew_path.with_name(f"y_new_result.prev.{prev_sha[:8]}.json").write_bytes(ynew_path.read_bytes())
+
+
+def _build_s9_confirm_spec(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> PaperConfirmSpec:
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S9_VERIFY_Y_NEW")
+    spec = _load_json_if_exists(cluster_dir / "probe" / "probe_spec.json") or {}
+    round_r = _effective_bundle_round_r(state, cluster_dir)
+    claim_id = _next_expansion_claim_id(cluster_dir) if _is_claim_expansion_active(state) else str(spec.get("claim_id") or f"C{round_r + 1}")
+    f_cfg = cfg.falsification_config
+    alpha = float(f_cfg.alpha) if f_cfg is not None else 0.05
+    return PaperConfirmSpec(
+        cluster_dir, ctx.run_dir, claim_id,
+        round_r, _resolve_bundle_shifted_regime(spec, round_r),
+        str(spec.get("inequality_direction") or "lower_is_better"),
+        float(spec.get("null_margin_tau0", 0.0)), int(ctx.outer_policy.max_test_expansion_forks),
+        alpha, (0.10, 0.95), True, "experiment_bundle.py",
+        str(spec.get("loss_kind") or "mse"), _build_sandbox_executor(cfg),
+    )
+
+
+def _stage_candidate_expansion_ledger(
+    cluster_dir: Path,
+    state: RunState,
+    round_r: int,
+    ynew_res: Mapping[str, Any],
+    mdl_res: Mapping[str, Any],
+) -> Path:
+    accepted_path = _find_cluster_ledger(cluster_dir)
+    if accepted_path is None or accepted_path.suffix.lower() not in {".yaml", ".yml"}:
+        raise ContractError(f"Expansion candidate staging requires YAML ledger in {cluster_dir}.")
+    parent_raw = yaml.safe_load(accepted_path.read_text(encoding="utf-8"))
+    parent_loaded = load_ledger_from_file(accepted_path, venue=state.venue or "ICLR", year=state.year or 2026, cluster_id=state.active_cluster_id)
+    parent_dict = parent_loaded.to_dict()
+    cand = dict(parent_raw)
+    claim_id = str(ynew_res.get("claim_id") or _next_expansion_claim_id(cluster_dir))
+    reg = _load_json_if_exists(_expansion_dir(cluster_dir, round_r) / "registration.json") or {}
+    claims = [dict(c) for c in (cand.get("claims") or ()) if isinstance(c, Mapping)]
+    if not any(str(c.get("id")) == claim_id for c in claims):
+        entry: dict[str, Any] = {
+            "id": claim_id,
+            "statement": str(reg.get("statement") or f"Verified expansion claim {claim_id} under round {round_r} shifted regime."),
+            "scope": str(reg.get("scope") or parent_dict["problem_and_hypothesis"].get("intended_scope") or "shifted regime"),
+        }
+        if isinstance(reg.get("depends_on"), list):
+            entry["depends_on"] = [str(d) for d in reg["depends_on"]]
+        claims.append(entry)
+    cand["claims"] = claims
+    experiments = [dict(exp) for exp in (cand.get("experiments") or ()) if isinstance(exp, Mapping)]
+    obs = _load_json_if_exists(cluster_dir / "probe" / "observation_result.json") or {}
+    obs_sha = str(obs.get("artifact_sha256") or "")
+    if obs_sha and not any(exp.get("artifact_sha256") == obs_sha for exp in experiments):
+        experiments.append({
+            "exp_id": f"E{round_r + 1}", "probe_kind": "counterexample", "target_claim_ids": [claim_id],
+            "intervention": str(reg.get("intervention") or f"Expansion round {round_r} explore intervention for {claim_id}"),
+            "predictions": dict(reg.get("predictions") or {"H0": "flat", "H1": "linear", "H2": "sinusoid"}),
+            "reconsider_if": str(reg.get("reconsider_if") or "H0"),
+            "evidence_status": "measured", "gate_b_state": str(obs.get("gate_b_state") or "PERSISTENT"),
+            "measured_effect": float(obs.get("measured_effect", 0.0)), "artifact_sha256": obs_sha,
+            "replication_passed": bool(obs.get("replication_passed", True)), "is_primary": False,
+        })
+    ynew_sha = str(ynew_res["artifact_sha256"])
+    if not any(exp.get("artifact_sha256") == ynew_sha for exp in experiments):
+        experiments.append({
+            "exp_id": f"E_YNEW_R{round_r}", "probe_kind": "y_new", "target_claim_ids": [claim_id],
+            "intervention": f"Blind held-out Y_new verification for {claim_id} (round {round_r})",
+            "predictions": {"H0": "outside", "H1": "inside H1", "H2": "inside M*"},
+            "reconsider_if": "CI95 outside M* or overlaps H1", "cost_tier": "low",
+            "evidence_status": "measured", "gate_b_state": "PERSISTENT",
+            "measured_effect": float(ynew_res.get("directional_effect", 0.0)),
+            "artifact_sha256": ynew_sha, "replication_passed": True, "is_primary": False,
+        })
+    cand["experiments"] = experiments
+    cand["compress_summary"] = {"mdl_gain": float(mdl_res.get("mdl_gain_bps", 0.0)), "y_new_verified": True}
+    cand.pop("registered_contract_digest", None)
+    cand["parent_contract_digest"] = str(parent_dict["registered_contract_digest"])
+    cand["contract_revision"] = int(_active_cluster(state, "S9_VERIFY_Y_NEW").get("contract_revision", parent_loaded.contract_revision + 1))
+    cand_path = _expansion_dir(cluster_dir, round_r) / "candidate_ledger.yaml"
+    _write_ledger_yaml(cand_path, cand)
+    cand_dict = load_proposal_ledger_yaml(cand_path).to_dict()
+    inv = check_regime_b_invariants(RegimeBCheckInput(parent_dict, cand_dict, "PERSISTENT", False))
+    if not inv["valid"]:
+        raise ContractError(f"Expansion candidate violated Regime B invariants: {inv['violations']}")
+    return cand_path
+
+
+def _run_s9_bundle_confirm(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
+    cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S9_VERIFY_Y_NEW")
+    probe_dir = cluster_dir / "probe"
+    ynew_path = probe_dir / "y_new_result.json"
+    _archive_prior_ynew(ynew_path)
+    confirm_spec = _build_s9_confirm_spec(state, ctx, cfg)
+    outcome = run_paper_confirm_y_new(confirm_spec)
+    mdl_res = _load_json_if_exists(probe_dir / "mdl_result.json") or {"mdl_gain_bps": 0.0}
+    res = json.loads(ynew_path.read_text(encoding="utf-8"))
+    artifacts: dict[str, str] = {"y_new_result": str(ynew_path)}
+    if outcome.passed:
+        if _is_claim_expansion_active(state):
+            cand_path = _stage_candidate_expansion_ledger(cluster_dir, state, confirm_spec.round_r, res, mdl_res)
+            artifacts["candidate_ledger"] = str(cand_path)
+        else:
+            ledger_path = _find_cluster_ledger(cluster_dir)
+            if ledger_path is not None:
+                _patch_ledger_compress_summary(ledger_path, mdl_gain=float(mdl_res["mdl_gain_bps"]), y_new_verified=True, y_new_sha=str(res["artifact_sha256"]))
+            _snapshot_accepted_probe_artifacts(cluster_dir)
+    event_kind = "Y_NEW_VERIFIED" if outcome.passed else "Y_NEW_FAILED"
+    return StageOutcome(event_kind, {"track_a_subset_ok": bool(outcome.passed)}, memory_intents=outcome.memory_intents, artifacts=artifacts)
+
+
+def _run_s9_verify_y_new(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
+    cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S9_VERIFY_Y_NEW")
+    cluster = _active_cluster(state, "S9_VERIFY_Y_NEW")
+    probe_dir = cluster_dir / "probe"
+    if (
+        (probe_dir / "experiment_bundle.py").is_file()
+        and (probe_dir / "bundle_explore_result.json").is_file()
+        and not cluster.get("reopen_gate_4_5_active")
+    ):
+        return _run_s9_bundle_confirm(state, ctx, cfg)
+    _require_research_backend(cfg, "S9_VERIFY_Y_NEW")
     cid = str(state.active_cluster_id)
     mdl_res = _load_json_if_exists(cluster_dir / "probe" / "mdl_result.json")
     if mdl_res is None:
@@ -1434,6 +2073,9 @@ def _write_and_project_operator_lock(
             cluster_id=state.active_cluster_id,
         )
         if base_ledger.method_state != "unlocked_verified":
+            pre_method_path = cluster_dir / "proposal_ledger.pre_method.yaml"
+            if not pre_method_path.is_file():
+                _publish_candidate_ledger(ledger_path, pre_method_path)
             op_text = f"{tokens['operator_token']} ({proposal.get('operator_description') or proposal.get('structural_change_summary') or ''}) vs placebo {tokens['placebo_token']}"
             projected = project_s9_5_operator_ledger(base_ledger, op_text, op_text)
             _write_ledger_yaml(ledger_path, projected.to_dict())
@@ -1487,6 +2129,7 @@ def _run_s9_5_m2m_prep(state: RunState, ctx: Any, cfg: AutonomousStageConfig) ->
             return StageOutcome("M2M_OPERATOR_LOCKED", {"m2m_lock_sha256": lock_sha}, artifacts={"operator_lock": str(written)})
     if not cfg.has_autonomous_research_backend():
         raise UnverifiedExternalError(f"S9_5_M2M_PREP requires {lock_path}, vault operator_proposal, or --research-model.")
+    cross_ops = [] if is_benchmark_sealed(ctx.run_dir, state) else unseal_cross_subfield_operator_vault(ctx.run_dir, state.fsm_state)
     ynew_res = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json") or {}
     doc, usage = _call_research_json(
         ctx,
@@ -1498,7 +2141,15 @@ def _run_s9_5_m2m_prep(state: RunState, ctx: Any, cfg: AutonomousStageConfig) ->
             "severed_causal_path, structural_operators_added (<=1), bounded_scalar_params_added (<=1), "
             "complexity_tier ('minimal'), placebo_matched_compute_and_params (true)."
         ),
-        user_prompt=json.dumps({"mdl_result": mdl_res, "y_new_result": ynew_res}, ensure_ascii=False, indent=2),
+        user_prompt=json.dumps(
+            {
+                "mdl_result": mdl_res,
+                "y_new_result": ynew_res,
+                "cross_subfield_operators": cross_ops[:5],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
         validator=lambda candidate: _validate_s9_5_proposal(candidate, mdl_passed),
     )
     written, lock_sha = _write_and_project_operator_lock(cluster_dir, state, doc)
@@ -1518,7 +2169,7 @@ def _run_s11a_diag_note(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -
     del cfg
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S11A_DIAG_NOTE")
     cid = str(state.active_cluster_id)
-    obs = _load_json_if_exists(cluster_dir / "probe" / "observation_result.json") or {}
+    obs = _load_accepted_probe_json(cluster_dir, "observation_result.json") or {}
     g45 = _find_previous_gate45_record(cluster_dir) or {}
     raw_gb = str(obs.get("gate_b_state") or _active_cluster(state, "S11A_DIAG_NOTE").get("last_gate_b_state") or GateB.AMBIGUOUS.value)
     gate_b = GateB(raw_gb)
@@ -1545,9 +2196,9 @@ def _build_contract_from_artifacts(cluster_dir: Path, cid: str, state: RunState)
         raise UnverifiedExternalError(f"S12_CONTRACT_LOCK requires proposal ledger in {cluster_dir}.")
     ledger = load_ledger_from_file(ledger_path, venue=state.venue or "ICLR", year=state.year or 2026, cluster_id=cid)
     ledger_dict = ledger.to_dict()
-    g45 = _find_previous_gate45_record(cluster_dir)
-    mdl_res = _load_json_if_exists(cluster_dir / "probe" / "mdl_result.json")
-    ynew_res = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json")
+    g45 = _load_accepted_gate45_record(cluster_dir)
+    mdl_res = _load_accepted_probe_json(cluster_dir, "mdl_result.json")
+    ynew_res = _load_accepted_probe_json(cluster_dir, "y_new_result.json")
     if g45 is None or mdl_res is None or ynew_res is None:
         raise UnverifiedExternalError(
             f"S12_CONTRACT_LOCK requires Gate 4.5 record, mdl_result.json, and y_new_result.json in {cluster_dir}."
@@ -1556,13 +2207,26 @@ def _build_contract_from_artifacts(cluster_dir: Path, cid: str, state: RunState)
     delta = ledger.success_contract.min_effect_delta
     if delta is None or not math.isfinite(delta) or delta <= 0.0:
         raise ContractError("S12_CONTRACT_LOCK requires positive finite min_effect_delta.")
-    claim_ids = tuple(claim.id for claim in ledger.claims) or ("C1",)
+    ledger_claim_ids = {claim.id for claim in ledger.claims}
+    env_path = cluster_dir / "verified_envelope.json"
+    env_sha: str | None = None
+    if env_path.is_file():
+        env = load_verified_envelope(env_path)
+        claim_ids = tuple(receipt.claim_id for receipt in env.claims)
+        missing_in_ledger = [cid for cid in claim_ids if cid not in ledger_claim_ids]
+        if missing_in_ledger:
+            raise ContractError(f"S12 verified_envelope claim(s) missing from proposal ledger: {missing_in_ledger}.")
+        env_sha = env.envelope_sha256
+    else:
+        claim_ids = tuple(claim.id for claim in ledger.claims) or ("C1",)
+    g15 = _find_previous_gate15_record(cluster_dir) or {}
+    sealed_reg_digest = str(g15.get("registered_contract_digest") or ledger_dict["registered_contract_digest"])
     state_rev = int((state.clusters.get(cid) or {}).get("contract_revision", 1))
     request = ContractBuildRequest(
         cluster_id=cid,
         contract_revision=max(int(ledger.contract_revision), state_rev),
         epoch_15=Epoch15Payload(
-            registered_contract_digest=str(ledger_dict["registered_contract_digest"]),
+            registered_contract_digest=sealed_reg_digest,
             primary_metric=ledger.success_contract.primary_metric,
             min_effect_delta=float(delta),
             intended_scope={"venue": ledger.venue, "year": ledger.year, "claim_ids": list(claim_ids)},
@@ -1571,6 +2235,7 @@ def _build_contract_from_artifacts(cluster_dir: Path, cid: str, state: RunState)
             compressed_explanation_sha256=str(mdl_res["artifact_sha256"]),
             y_new_artifact_sha256=str(ynew_res["artifact_sha256"]),
             gate45_record_sha256=canonical_json_sha256(g45),
+            verified_envelope_sha256=env_sha,
         ),
         epoch_48=Epoch48Payload(
             m2m_lock_sha256=op_lock.lock_sha256 if op_lock else canonical_json_sha256("diagnostic_only"),
@@ -1594,13 +2259,13 @@ def _existing_contract_matches_current(cluster_dir: Path, state: RunState) -> st
     if int(contract.get("contract_revision", 0)) != int((cluster or {}).get("contract_revision", 1)):
         return None
     epoch_45 = (contract.get("epochs") or {}).get("epoch_4_5") or {}
-    mdl_res = _load_json_if_exists(cluster_dir / "probe" / "mdl_result.json")
+    mdl_res = _load_accepted_probe_json(cluster_dir, "mdl_result.json")
     if mdl_res is not None and str(epoch_45.get("compressed_explanation_sha256") or "") != str(mdl_res.get("artifact_sha256") or ""):
         return None
-    ynew_res = _load_json_if_exists(cluster_dir / "probe" / "y_new_result.json")
+    ynew_res = _load_accepted_probe_json(cluster_dir, "y_new_result.json")
     if ynew_res is not None and str(epoch_45.get("y_new_artifact_sha256") or "") != str(ynew_res.get("artifact_sha256") or ""):
         return None
-    g45 = _find_previous_gate45_record(cluster_dir)
+    g45 = _load_accepted_gate45_record(cluster_dir)
     if g45 is not None and str(epoch_45.get("gate45_record_sha256") or "") != canonical_json_sha256(g45):
         return None
     sha = sha_path.read_text(encoding="utf-8").strip()
@@ -1663,76 +2328,16 @@ def _run_s13_rebind_only(cluster_dir: Path, run_dir: Path, contract_sha: str) ->
     return StageOutcome("SCALE_BOUND", {}, artifacts={"scale_artifacts": str(scale_art_path), "rebind_only": "true"})
 
 
-def _extract_workspace_quantiles(workspace_dir: Path) -> list[float]:
-    decisions_path = workspace_dir / "decisions.json"
-    if not decisions_path.is_file():
-        raise ContractError(f"Workspace missing decisions.json at {decisions_path}.")
-    doc = json.loads(decisions_path.read_text(encoding="utf-8"))
-    raw = doc.get("predict_regime_quantiles") if isinstance(doc, Mapping) else None
-    if raw is None and isinstance(doc, Mapping):
-        raw = doc.get("quantiles")
-    if not isinstance(raw, list) or len(raw) != _QUANTILE_COUNT:
-        raise ContractError(f"decisions.json must expose {_QUANTILE_COUNT} predict_regime_quantiles.")
-    return [float(val) for val in raw]
-
-
-def _validate_s13_workspace_output(doc: Mapping[str, Any]) -> None:
-    if not isinstance(doc.get("method_source"), str) or not str(doc["method_source"]).strip():
-        raise ContractError("S13 workspace JSON requires non-empty string 'method_source'.")
-    decisions = doc.get("decisions")
-    if not isinstance(decisions, Mapping):
-        raise ContractError("S13 workspace JSON requires dict 'decisions'.")
-    quantiles = decisions.get("predict_regime_quantiles")
-    if not isinstance(quantiles, list) or len(quantiles) != _QUANTILE_COUNT:
-        raise ContractError(f"S13 decisions.predict_regime_quantiles must have length {_QUANTILE_COUNT}.")
-
-
-def _run_s13_workspace(state: RunState, ctx: Any, cfg: AutonomousStageConfig, cluster_dir: Path, contract_sha: str) -> StageOutcome:
-    if ctx.workspace_dir is None:
-        raise UnverifiedExternalError("S13 workspace delivery requires workspace_dir.")
-    cid = str(state.active_cluster_id)
-    usage: ActualUsage | None = None
-    if cfg.has_autonomous_research_backend():
-        doc, usage = _call_research_json(
-            ctx,
-            cfg,
-            stage_name="s13_workspace",
-            system_prompt=(
-                "Synthesize workspace delivery files for S13. Return JSON with 'method_source' (Python string for src/method.py) "
-                "and 'decisions' (JSON dict including 'predict_regime_quantiles' with exactly 99 finite non-decreasing floats)."
-            ),
-            user_prompt=json.dumps({"cluster_id": cid}, ensure_ascii=False),
-            validator=_validate_s13_workspace_output,
-        )
-        method_path = ctx.workspace_dir / "src" / "method.py"
-        method_path.parent.mkdir(parents=True, exist_ok=True)
-        method_path.write_text(str(doc["method_source"]), encoding="utf-8")
-        atomic_write_json(ctx.workspace_dir / "decisions.json", dict(doc["decisions"]))
-    executor = PosixWorkspaceExecutor(ctx.run_dir)
-    check_res = executor.run_dev(ctx.workspace_dir, f"{cid}-s13-check", promote=False)
-    if check_res.job.returncode != 0:
-        raise ContractError(f"Workspace run_dev check failed (rc={check_res.job.returncode}): {check_res.job.stderr[-400:]}")
-    executor.validate_predict_regime_quantiles(_extract_workspace_quantiles(ctx.workspace_dir))
-    verify_contract_lock(cluster_dir, contract_sha, require_all_three=True)
-    promote_res = executor.run_dev(ctx.workspace_dir, f"{cid}-s13-promote", promote=True, strict_promotion=True)
-    if promote_res.job.returncode != 0 and not promote_res.strict_promotion_rejected:
-        raise ContractError(f"Workspace promotion run failed (rc={promote_res.job.returncode}): {promote_res.job.stderr[-400:]}")
-    return StageOutcome(
-        "SCALE_BOUND",
-        {},
-        usage=usage,
-        artifacts={
-            "workspace_delivered": "true",
-            "s13_completed": "true",
-            "promoted": "true" if promote_res.promoted else "false",
-        },
-    )
-
-
 def _validate_s13_scale_output(doc: Mapping[str, Any]) -> None:
+    bundle_src = doc.get("method_bundle_source")
+    if isinstance(bundle_src, str) and bundle_src.strip():
+        val = validate_bundle_source(bundle_src, pre_method=False, filename="method_bundle.py")
+        if not val.valid:
+            raise ContractError("S13 'method_bundle_source' failed validation.")
+        return
     src = doc.get("scale_module_source")
     if not isinstance(src, str) or not src.strip():
-        raise ContractError("S13 output requires non-empty string 'scale_module_source'.")
+        raise ContractError("S13 output requires non-empty string 'scale_module_source' or 'method_bundle_source'.")
     validate_untrusted_python_source(src, forbid_operator_leaks=False)
     _assert_ast_defines_functions(src, ("run_scale",))
 
@@ -1754,8 +2359,6 @@ def _run_s13_aris_scale(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -
         rebound = _run_s13_rebind_only(cluster_dir, ctx.run_dir, contract_sha)
         if rebound is not None:
             return rebound
-    if cfg.deliverable == "workspace":
-        return _run_s13_workspace(state, ctx, cfg, cluster_dir, contract_sha)
     _require_research_backend(cfg, "S13_ARIS_SCALE")
     tickets_doc = _load_json_if_exists(ctx.run_dir / "runtime" / "pending_tickets.json")
     exp_tickets = tickets_doc.get("tickets", []) if (tickets_doc and tickets_doc.get("route") == "experiment_ticket") else []
@@ -1765,13 +2368,15 @@ def _run_s13_aris_scale(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -
         ctx, "experiment-bridge", scale_dir / f"aris_exp_{uuid.uuid4().hex[:8]}",
         cluster_dir, contract_sha, {"cluster_id": cid, "experiment_tickets": exp_tickets},
     )
+    evidence_digest = _load_json_if_exists(cluster_dir / "probe" / "evidence_digest.json")
     doc, usage = _call_research_json(
         ctx,
         cfg,
         stage_name="s13_scale",
         system_prompt=(
             "Synthesize full-scale verification module for CBE S13. "
-            "Return JSON {'scale_module_source': '<pure Python defining run_scale(seed: int) -> {\"claims\": [{\"id\": ..., \"statement\": ..., \"value\": ...}], \"metrics\": {...}}>'}."
+            "Return JSON with either 'method_bundle_source' (3-function method_bundle.py) "
+            "or legacy 'scale_module_source' defining run_scale(seed: int)."
         ),
         user_prompt=json.dumps(
             {
@@ -1779,12 +2384,49 @@ def _run_s13_aris_scale(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -
                 "contract_sha256": contract_sha,
                 "operator_lock": _load_json_if_exists(cluster_dir / "m2m_operator_lock.json"),
                 "experiment_tickets": exp_tickets,
+                "evidence_digest": evidence_digest,
             },
             ensure_ascii=False,
             indent=2,
         ),
         validator=_validate_s13_scale_output,
     )
+    method_src = doc.get("method_bundle_source")
+    if isinstance(method_src, str) and method_src.strip():
+        probe_spec = _load_json_if_exists(cluster_dir / "probe" / "probe_spec.json") or {}
+        contract_doc = _load_json_if_exists(cluster_dir / "research_contract.json") or {}
+        e48 = (contract_doc.get("epochs") or {}).get("epoch_4_8") or {}
+        envelope_claims = tuple(str(c) for c in (e48.get("allowed_claim_envelope") or ()))
+        if not envelope_claims and (cluster_dir / "verified_envelope.json").is_file():
+            envelope_claims = tuple(r.claim_id for r in load_verified_envelope(cluster_dir / "verified_envelope.json").claims)
+        alpha_total = float(cfg.falsification_config.alpha) if cfg.falsification_config is not None else 0.05
+        wave_out = run_paper_method_wave(
+            MethodWaveSpec(
+                cluster_dir=cluster_dir,
+                run_dir=ctx.run_dir,
+                method_source=method_src,
+                regime_spec=dict(doc.get("regime_spec") or probe_spec.get("regime_spec") or {}),
+                shifted_regime=dict(doc.get("shifted_regime") or _resolve_bundle_shifted_regime(probe_spec, 0)),
+                claim_id=str(doc.get("claim_id") or (envelope_claims[0] if envelope_claims else "C1")),
+                claim_ids=envelope_claims,
+                alpha_total=alpha_total,
+                inequality_direction=str(doc.get("inequality_direction") or probe_spec.get("inequality_direction") or "lower_is_better"),
+                loss_kind=str(doc.get("loss_kind") or probe_spec.get("loss_kind") or "mse"),
+                executor=_build_sandbox_executor(cfg),
+            )
+        )
+        if not wave_out.get("passed"):
+            raise ContractError(
+                f"S13 method wave verification failed: reasons={wave_out.get('reason_codes')}, holm_accepted={wave_out.get('holm_accepted')}"
+            )
+        scale_art_path = scale_dir / "scale_artifacts.json"
+        _stage_aris_skill_if_present(
+            ctx, "result-to-claim", scale_dir / f"aris_r2c_{uuid.uuid4().hex[:8]}",
+            cluster_dir, contract_sha, {"cluster_id": cid, "metrics_sha256": wave_out["metrics_sha256"], "claims": wave_out["claims"]},
+        )
+        verify_contract_lock(cluster_dir, contract_sha, require_all_three=True)
+        _clear_pending_tickets_if_route(ctx.run_dir, frozenset({"experiment_ticket"}))
+        return StageOutcome("SCALE_BOUND", {}, usage=usage, artifacts={"scale_artifacts": str(scale_art_path), "evidence_digest": str(wave_out["evidence_digest_path"])})
     s13_work = scale_dir / "s13_work"
     s13_work.mkdir(parents=True, exist_ok=True)
     scale_src = str(doc["scale_module_source"])
@@ -1908,6 +2550,99 @@ def _resolve_manuscript_hooks(ctx: Any, cfg: AutonomousStageConfig) -> AuditHook
     )
 
 
+def _merge_bib_entries(
+    peer_entries: Sequence[Mapping[str, Any]],
+    software_entries: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    for entry in (*peer_entries, *software_entries):
+        cite_key = str(entry.get("cite_key") or "").strip()
+        if not cite_key or cite_key in seen_keys:
+            continue
+        seen_keys.add(cite_key)
+        merged.append(dict(entry))
+    return merged
+
+
+def _project_proposal_ledger(raw_ledger: Mapping[str, Any]) -> dict[str, Any]:
+    projected: dict[str, Any] = {}
+    if raw_ledger.get("topic") is not None:
+        projected["topic"] = raw_ledger.get("topic")
+    prob = raw_ledger.get("problem_and_hypothesis")
+    if isinstance(prob, Mapping):
+        prob_keys = ("H0_confounder", "H1_consensus", "H2_alternative", "intended_scope")
+        projected["problem_and_hypothesis"] = {k: prob[k] for k in prob_keys if k in prob}
+    raw_claims = raw_ledger.get("claims")
+    if isinstance(raw_claims, list):
+        projected["claims"] = [
+            {k: item[k] for k in ("id", "claim_id", "statement", "scope") if k in item}
+            for item in raw_claims
+            if isinstance(item, Mapping)
+        ]
+    contract = raw_ledger.get("success_contract")
+    if isinstance(contract, Mapping):
+        projected["success_contract"] = {
+            k: contract[k] for k in ("primary_metric", "min_effect_delta") if k in contract
+        }
+    raw_exps = raw_ledger.get("experiments")
+    if isinstance(raw_exps, list):
+        exp_keys = ("exp_id", "probe_kind", "target_claim_ids", "gate_b_state", "measured_effect", "replication_passed")
+        projected["experiments"] = [
+            {k: item[k] for k in exp_keys if k in item}
+            for item in raw_exps
+            if isinstance(item, Mapping)
+        ]
+    return projected
+
+
+def _project_verified_envelope(env_doc: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "cluster_id": env_doc.get("cluster_id"),
+        "round_r": env_doc.get("round_r"),
+        "claims": [
+            {k: item[k] for k in ("claim_id", "effect", "p_value", "round_r") if k in item}
+            for item in (env_doc.get("claims") or ())
+            if isinstance(item, Mapping)
+        ],
+    }
+
+
+def _build_s14_sealed_evidence(
+    cluster_dir: Path,
+    scale_art: Mapping[str, Any],
+    figure_specs: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    evidence: dict[str, Any] = {
+        "scale_artifacts": {
+            "claims": list(scale_art.get("claims") or ()),
+            "receipt_numbers": dict(scale_art.get("receipt_numbers") or {}),
+            "holm_accepted": list(scale_art.get("holm_accepted") or ()),
+            "passed": scale_art.get("passed"),
+        },
+        "figures": [
+            {"id": str(fig.get("id") or ""), "label": str(fig.get("label") or ""), "caption": str(fig.get("caption") or "")}
+            for fig in figure_specs
+        ],
+    }
+    ledger_path = _find_cluster_ledger(cluster_dir)
+    if ledger_path is not None and ledger_path.suffix.lower() in {".yaml", ".yml"}:
+        raw_ledger = yaml.safe_load(ledger_path.read_text(encoding="utf-8"))
+        if isinstance(raw_ledger, Mapping):
+            evidence["proposal_ledger"] = _project_proposal_ledger(raw_ledger)
+    env_doc = _load_json_if_exists(cluster_dir / "verified_envelope.json")
+    if env_doc is not None:
+        evidence["verified_envelope"] = _project_verified_envelope(env_doc)
+    metrics_doc = _load_json_if_exists(cluster_dir / "scale" / "metrics.json")
+    if metrics_doc is not None:
+        evidence["scale_metrics"] = metrics_doc
+    for probe_name in ("observation_result.json", "mdl_result.json", "y_new_result.json"):
+        probe_doc = _load_accepted_probe_json(cluster_dir, probe_name)
+        if probe_doc is not None:
+            evidence[probe_name.removesuffix(".json")] = probe_doc
+    return evidence
+
+
 def _run_s14_draft_and_audit(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -> StageOutcome:
     cluster_dir = _active_cluster_dir(state, ctx.run_dir, "S14_DRAFT_AND_AUDIT")
     cid = str(state.active_cluster_id)
@@ -1918,6 +2653,32 @@ def _run_s14_draft_and_audit(state: RunState, ctx: Any, cfg: AutonomousStageConf
         raise UnverifiedExternalError(f"S14_DRAFT_AND_AUDIT requires scale/scale_artifacts.json in {cluster_dir}.")
     writer_tickets, render_tickets = _deserialize_pending_draft_tickets(ctx.run_dir)
     hooks = _resolve_manuscript_hooks(ctx, cfg)
+    sealed_flag = is_benchmark_sealed(ctx.run_dir, state)
+    fig_res = generate_manuscript_figures(ctx.run_dir, cluster_dir, sealed_run=sealed_flag)
+    bib_entries = _merge_bib_entries(_peers_to_bib_entries(cluster_dir / "peers.json"), fig_res.software_bib_entries)
+    verified_bib_keys = frozenset(str(item["cite_key"]) for item in bib_entries)
+    draft_sections: DraftedManuscriptSections | None = None
+    writer_usage: ActualUsage | None = None
+    writer_fallback_reason: str | None = None
+    if cfg.has_autonomous_research_backend():
+        writer_req = WriterRequest(
+            cluster_id=cid,
+            sealed_evidence=_build_s14_sealed_evidence(cluster_dir, scale_art, fig_res.figure_specs),
+            verified_bib_keys=verified_bib_keys,
+            writer_tickets=tuple(writer_tickets),
+            render_tickets=tuple(render_tickets),
+            sealed_run=sealed_flag,
+        )
+        try:
+            draft_sections, writer_usage = draft_manuscript_sections(
+                writer_req,
+                lambda sys_p, usr_p, val: _call_research_json(
+                    ctx, cfg, stage_name="s14_writer", system_prompt=sys_p, user_prompt=usr_p, validator=val
+                ),
+            )
+        except ContractError as exc:
+            writer_fallback_reason = str(exc)
+            draft_sections = None
     result = build_manuscript_and_audits(
         ManuscriptBuildSpec(
             run_dir=ctx.run_dir,
@@ -1925,28 +2686,46 @@ def _run_s14_draft_and_audit(state: RunState, ctx: Any, cfg: AutonomousStageConf
             research_contract_sha256=contract_sha,
             claims=list(scale_art.get("claims") or ()),
             artifacts={k: Path(v) for k, v in (scale_art.get("artifacts") or {}).items()},
-            bib_entries=_peers_to_bib_entries(cluster_dir / "peers.json"),
-            figure_specs=(),
+            bib_entries=bib_entries,
+            figure_specs=fig_res.figure_specs,
             writer_tickets=tuple(writer_tickets),
             render_tickets=tuple(render_tickets),
+            draft_sections=draft_sections,
         ),
         hooks=hooks,
     )
-    manifest_path = ctx.run_dir / "manuscript" / "build_manifest.json"
-    atomic_write_json(
-        manifest_path,
-        {
-            "tex_path": str(result.tex_path),
-            "pdf_path": str(result.pdf_path),
-            "tex_tree_sha256": result.tex_tree_sha256,
-            "manuscript_pdf_sha256": result.manuscript_pdf_sha256,
-            "audit_receipt_digests": result.audit_receipt_digests,
-        },
+    pre_audit = run_s14_deterministic_pre_audit(
+        S14PreAuditRequest(
+            tex_text=result.tex_path.read_text(encoding="utf-8"),
+            verified_bib_keys=verified_bib_keys,
+            receipt_numbers={str(k): float(v) for k, v in (scale_art.get("receipt_numbers") or {}).items()},
+        )
     )
+    if not pre_audit.passed:
+        raise ContractError(f"S14 deterministic pre-audit failed: {pre_audit.reason_codes}")
+    manifest_doc: dict[str, Any] = {
+        "tex_path": str(result.tex_path),
+        "pdf_path": str(result.pdf_path),
+        "tex_tree_sha256": result.tex_tree_sha256,
+        "manuscript_pdf_sha256": result.manuscript_pdf_sha256,
+        "audit_receipt_digests": result.audit_receipt_digests,
+        "pre_audit": {
+            "schema_version": pre_audit.schema_version,
+            "passed": pre_audit.passed,
+            "missing_citations": list(pre_audit.missing_citations),
+            "float_mismatches": list(pre_audit.float_mismatches),
+            "reason_codes": list(pre_audit.reason_codes),
+        },
+    }
+    if writer_fallback_reason is not None:
+        manifest_doc["writer_fallback_reason"] = writer_fallback_reason
+    manifest_path = ctx.run_dir / "manuscript" / "build_manifest.json"
+    atomic_write_json(manifest_path, manifest_doc)
     _clear_pending_tickets_if_route(ctx.run_dir, frozenset({"writer_ticket", "render_ticket"}))
     return StageOutcome(
         "AUDITS_EMITTED",
         {"receipt_digests": result.audit_receipt_digests},
+        usage=writer_usage,
         artifacts={"build_manifest": str(manifest_path), "manuscript_pdf": str(result.pdf_path)},
     )
 
@@ -1961,7 +2740,15 @@ def _run_s15_gap_router(state: RunState, ctx: Any, cfg: AutonomousStageConfig) -
     tex_text = tex_path.read_text(encoding="utf-8")
     epoch_48 = (contract.get("epochs") or {}).get("epoch_4_8") or {}
     allowed_claims = tuple(str(cid) for cid in (epoch_48.get("allowed_claim_envelope") or ()))
-    graph_claims = [{"id": cid, "depends_on": []} for cid in allowed_claims]
+    allowed_set = set(allowed_claims)
+    deps_by_claim: dict[str, list[str]] = {}
+    ledger_path = _find_cluster_ledger(cluster_dir)
+    if ledger_path is not None and ledger_path.suffix.lower() in {".yaml", ".yml"}:
+        raw_ledger = yaml.safe_load(ledger_path.read_text(encoding="utf-8")) or {}
+        for item in raw_ledger.get("claims") or ():
+            if isinstance(item, Mapping) and item.get("id"):
+                deps_by_claim[str(item["id"])] = [str(d) for d in (item.get("depends_on") or ()) if str(d) in allowed_set]
+    graph_claims = [{"id": cid, "depends_on": deps_by_claim.get(cid, [])} for cid in allowed_claims]
     projection = ManuscriptProjection(
         paper_key=str(state.active_cluster_id),
         blind_text=f"# [Manuscript]\n{tex_text}",

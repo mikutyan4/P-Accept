@@ -373,17 +373,22 @@ def test_workspace_delivery_receipt_is_honest_and_outside_workspace(tmp_path: Pa
         executor.write_workspace_delivery_receipt(
             ext_run, workspace, profile="sealed-fake", promoted=True, budget_summary={}
         )
+    for legacy_profile in ("workspace-discovery", "workspace-full"):
+        with pytest.raises(ContractError, match="profile"):
+            executor.write_workspace_delivery_receipt(
+                ext_run, workspace, profile=legacy_profile, promoted=True, budget_summary={}
+            )
 
     receipt_path = executor.write_workspace_delivery_receipt(
         ext_run,
         workspace,
-        profile="workspace-discovery",
+        profile="workspace-falsify",
         promoted=True,
         budget_summary={"usd": 1.25},
     )
     payload = json.loads(receipt_path.read_text(encoding="utf-8"))
     assert receipt_path == ext_run.resolve() / "workspace_delivery_receipt.json"
-    assert payload["profile"] == "workspace-discovery"
+    assert payload["profile"] == "workspace-falsify"
     assert payload["terminal_state"] == "WORKSPACE_DELIVERED"
     assert payload["terminal_state"] != "T_COMPLETED_SEALED"
     assert payload["sealed_eval_completed"] is False

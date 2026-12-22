@@ -18,7 +18,7 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse
 
 from cbe.adapters.paccept_gate import GATE_4_5_STAGE
 from cbe.cli import build_parser
-from cbe.contracts import IsolationViolationError
+from cbe.contracts import ContractError, IsolationViolationError
 from cbe.enums import ExitCode, FsmState, OperatingMode
 from cbe.manuscript.pipeline import AuditHooks
 from cbe.runtime.config import CheckpointRule, RuntimeConfig, UnattendedPolicy
@@ -358,11 +358,28 @@ def run_scale(seed):
     }
 
 
-def _real_workspace_payload() -> dict[str, Any]:
-    quantiles = [round(i * 0.01, 4) for i in range(1, 100)]
+def _real_s14_writer_payload(user_prompt: str) -> dict[str, Any]:
+    payload = json.loads(user_prompt)
+    bib_keys = [str(k) for k in payload.get("verified_bib_keys") or () if str(k) != "kassis2026scientific"]
+    cite_clause = f" Prior work establishes baselines \\cite{{{bib_keys[0]}}}." if bib_keys else ""
     return {
-        "method_source": "def predict(x):\n    return float(x) * 1.0\n",
-        "decisions": {"predict_regime_quantiles": quantiles, "summary": "verified workspace"},
+        "title": "Variance Coupling Breaks LayerNorm Stability Under Natural Shift",
+        "abstract": (
+            "We isolate variance coupling as the driver of LayerNorm instability under natural distribution shift. "
+            "Targeted rescaling recovers stability across verified empirical trials with minimal parameter overhead."
+        ),
+        "introduction": (
+            "LayerNorm stabilizes deep networks across stationary training distributions, yet variance coupling "
+            "amplifies activation drift under shift."
+            + cite_clause
+            + " Our minimal operator severs this coupling directly and confirms the predicted gain on sealed metrics."
+        ),
+        "related_work": "Normalization layers address internal covariate shifts across sequential and vision architectures." + cite_clause,
+        "method": "We introduce VarianceScaleNorm, adding a single bounded variance-adaptive scalar paired with a matched placebo control.",
+        "experiments": "Verified full-scale evaluations confirm the directional effect on claim C1 while passing MDL compression and blind confirmation.",
+        "limitations": "Results hold within the tested natural-shift regimes and require separate verification for unmeasured architectures.",
+        "conclusion": "Variance-adaptive rescaling resolves shift instability through one minimal structural change backed by sealed evidence.",
+        "reproducibility_note": "All artifacts, citations, and figures are bound by cryptographic digests.",
     }
 
 
@@ -390,8 +407,8 @@ class _MockResearchEvaluator(BaseOfflineEvaluator):
             parsed = _real_m2m_payload()
         elif "full-scale verification module" in system_prompt:
             parsed = _real_scale_payload()
-        elif "workspace delivery files" in system_prompt:
-            parsed = _real_workspace_payload()
+        elif "publication-ready academic manuscript sections" in system_prompt:
+            parsed = _real_s14_writer_payload(user_prompt)
         else:
             raise AssertionError(f"Unhandled research prompt: {system_prompt[:140]!r}")
         return EvalResponse(
@@ -686,36 +703,30 @@ def test_autonomous_s11a_diag_note_export(tmp_path: Path) -> None:
     assert "proposed operator" not in note_text.lower()
 
 
-def test_autonomous_workspace_delivery_benchmark_mode_s0_to_s13(tmp_path: Path) -> None:
-    run_dir = tmp_path / "run_ws_deliver"
-    ws_dir = _make_workspace_with_run_dev(tmp_path / "ws_deliver")
+def test_autonomous_legacy_workspace_profile_rejected(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run_ws_legacy"
+    ws_dir = _make_workspace_with_run_dev(tmp_path / "ws_legacy")
     _init_run(run_dir, mode=OperatingMode.BOUNDED_AUTONOMOUS, benchmark_sealed=True)
 
-    res = ResearchController(
-        ControllerRunSpec(
-            run_dir=run_dir,
-            runtime_config=_unattended_runtime_config(tmp_path / "reg_ws", auto_seal_rule=False),
-            outer_policy=OuterPolicy(),
-            stage_handlers={},
-            workspace_dir=ws_dir,
-            deliverable="workspace",
-            workspace_profile="workspace-full",
-            unattended_enabled=True,
-            no_dwell=True,
-            benchmark_sealed=True,
-            evaluator_model="gpt-4.1",
-            research_model="mock:research",
-            research_evaluator=_MockResearchEvaluator(),
-            domain1_evaluator=_MockDomainEvaluator("mock:d1"),
-        )
-    ).run()
-
-    assert res.exit_code == int(ExitCode.OK)
-    assert res.reason == "WORKSPACE_DELIVERED"
-    assert res.receipt_path is not None and res.receipt_path.is_file()
-    receipt = json.loads(res.receipt_path.read_text(encoding="utf-8"))
-    assert receipt["sealed_eval_completed"] is False
-    assert receipt["promoted"] is True
+    with pytest.raises(ContractError, match="Unsupported workspace_profile"):
+        ResearchController(
+            ControllerRunSpec(
+                run_dir=run_dir,
+                runtime_config=_unattended_runtime_config(tmp_path / "reg_ws", auto_seal_rule=False),
+                outer_policy=OuterPolicy(),
+                stage_handlers={},
+                workspace_dir=ws_dir,
+                deliverable="workspace",
+                workspace_profile="workspace-full",
+                unattended_enabled=True,
+                no_dwell=True,
+                benchmark_sealed=True,
+                evaluator_model="gpt-4.1",
+                research_model="mock:research",
+                research_evaluator=_MockResearchEvaluator(),
+                domain1_evaluator=_MockDomainEvaluator("mock:d1"),
+            )
+        ).run()
 
 
 def test_preflight_ot5_overlap_claude_sealed_and_cli_help(tmp_path: Path) -> None:

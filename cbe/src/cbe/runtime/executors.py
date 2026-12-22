@@ -1,4 +1,4 @@
-"""Sandboxed POSIX, OCI, SSH, and FrontierSci workspace executors for CBE v1."""
+"""Sandboxed POSIX, OCI, SSH, and isolated workspace executors for CBE v1."""
 
 from __future__ import annotations
 
@@ -36,7 +36,8 @@ _HOST_STATE_DIR_NAME = ".frontiersci_host_state"
 _QUANTILE_COUNT = 99
 _OPERATION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SAFE_HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@:-]{0,254}$")
-_ALLOWED_DELIVERY_PROFILES = frozenset({"workspace-discovery", "workspace-full"})
+_ALLOWED_DELIVERY_PROFILES = frozenset({"workspace-falsify"})
+_ALLOWED_BRIDGE_ENV_KEYS = ("FRONTIERSCI_BIN", "FRONTIERSCI_LAB_SOCK")
 _SYNCED_PROMOTION_REASONS = frozenset({"decisions_updated_only", "promoted", "promoted_forced"})
 _STRICT_PROMOTION_REJECT_EXIT = 3
 _POLL_INTERVAL_SECONDS = 0.05
@@ -99,6 +100,12 @@ class WorkspaceRunResult:
     promoted: bool
     strict_promotion_rejected: bool
     decisions_synced: bool
+    dev_loss: float | None = None
+    incumbent_dev_loss: float | None = None
+    budget_fraction: float | None = None
+    promotion_count: int | None = None
+    reason: str | None = None
+    raw_outcome: dict[str, Any] | None = None
 
 
 def _validate_operation_id(operation_id: str) -> str:
@@ -199,9 +206,46 @@ def _parse_dev_outcome_json(stdout: str) -> dict[str, Any]:
         return {}
     try:
         parsed = json.loads(stripped)
+        if isinstance(parsed, dict):
+            return parsed
     except json.JSONDecodeError:
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
+        pass
+    for line in reversed(stripped.splitlines()):
+        candidate = line.strip()
+        if not candidate.startswith("{"):
+            continue
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    return {}
+
+
+def _optional_outcome_float(raw_val: Any) -> float | None:
+    if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+        return None
+    numeric = float(raw_val)
+    return numeric if math.isfinite(numeric) else None
+
+
+def _optional_outcome_int(raw_val: Any) -> int | None:
+    if isinstance(raw_val, bool) or not isinstance(raw_val, int):
+        return None
+    return raw_val
+
+
+def _collect_bridge_env(extra_env: Mapping[str, str] | None) -> dict[str, str]:
+    merged: dict[str, str] = {}
+    for key in _ALLOWED_BRIDGE_ENV_KEYS:
+        if key in os.environ:
+            merged[key] = os.environ[key]
+    if extra_env is not None:
+        for key in _ALLOWED_BRIDGE_ENV_KEYS:
+            if key in extra_env:
+                merged[key] = extra_env[key]
+    return merged
 
 
 def _build_remote_submit_script(op_dir: str, generation: int, command: tuple[str, ...]) -> str:
@@ -524,7 +568,7 @@ class SSHExecutor(PosixSubprocessBase):
 
 
 class PosixWorkspaceExecutor(PosixSubprocessBase):
-    """FrontierSci-Bench v1 workspace executor enforcing tree-diff and host-state isolation."""
+    """Isolated POSIX workspace executor enforcing tree-diff and host-state isolation."""
 
     def __init__(
         self,
@@ -555,9 +599,11 @@ class PosixWorkspaceExecutor(PosixSubprocessBase):
         *,
         promote: bool = False,
         strict_promotion: bool = False,
+        final: bool = False,
         timeout_seconds: float = 300.0,
+        extra_env: Mapping[str, str] | None = None,
     ) -> WorkspaceRunResult:
-        """Run ./run_dev.sh with isolated per-world presets and exit-code-3 handling."""
+        """Run ./run_dev.sh with isolated per-world presets, bridge allowlist, and exit-3 handling."""
         resolved_ws = self._validate_workspace_boundaries(workspace_dir)
         run_dev_script = resolved_ws / "run_dev.sh"
         if not run_dev_script.is_file():
@@ -568,27 +614,46 @@ class PosixWorkspaceExecutor(PosixSubprocessBase):
             cmd.append("--promote")
         if strict_promotion:
             cmd.append("--strict-promotion")
+        if final:
+            cmd.append("--final")
+        env_overrides = _collect_bridge_env(extra_env)
+        env_overrides["P_ACCEPT_PRESETS_DIR"] = str(self.world_presets_dir)
         spec = JobSpec(
             operation_id=operation_id,
             command=tuple(cmd),
             cwd=resolved_ws,
             purpose=ExecutionPurpose.PRIMARY,
             timeout_seconds=timeout_seconds,
-            env_overrides={"P_ACCEPT_PRESETS_DIR": str(self.world_presets_dir)},
+            env_overrides=env_overrides,
             external_tmp_dir=self.external_tmp_dir,
         )
         job = self.run_subprocess(spec)
+        return self._build_workspace_run_result(job, strict_promotion=strict_promotion)
+
+    def _build_workspace_run_result(
+        self,
+        job: JobExecutionResult,
+        *,
+        strict_promotion: bool,
+    ) -> WorkspaceRunResult:
         outcome = _parse_dev_outcome_json(job.stdout)
         promoted = bool(outcome.get("promoted", False))
-        reason = str(outcome.get("reason", ""))
+        raw_reason = outcome.get("reason")
+        reason_str = str(raw_reason) if raw_reason is not None else None
         strict_rejected = strict_promotion and job.returncode == _STRICT_PROMOTION_REJECT_EXIT
-        decisions_synced = promoted and reason in _SYNCED_PROMOTION_REASONS
+        decisions_synced = promoted and (reason_str or "") in _SYNCED_PROMOTION_REASONS
         updated_job = replace(job, promotion_rejected=strict_rejected)
         return WorkspaceRunResult(
             job=updated_job,
             promoted=promoted,
             strict_promotion_rejected=strict_rejected,
             decisions_synced=decisions_synced,
+            dev_loss=_optional_outcome_float(outcome.get("dev_loss")),
+            incumbent_dev_loss=_optional_outcome_float(outcome.get("incumbent_dev_loss")),
+            budget_fraction=_optional_outcome_float(outcome.get("budget_fraction")),
+            promotion_count=_optional_outcome_int(outcome.get("promotion_count")),
+            reason=reason_str,
+            raw_outcome=outcome if outcome else None,
         )
 
     def validate_predict_regime_quantiles(self, values: Sequence[float]) -> None:

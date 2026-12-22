@@ -108,6 +108,7 @@ class GateExecutionRequest:
     operator_lock: M2MOperatorLock | None = None
     existing_artifacts_cover_scope: bool = False
     wave_worker_fn: WaveWorkerFn | None = None
+    checkpoint_filename: str = "d1.jsonl"
 
 
 @dataclass(frozen=True)
@@ -256,7 +257,7 @@ class GateService:
         native_policy = load_gate_policy(req.gate_policy_path)
         wave_spec = _WaveLoopSpec(
             domain=1,
-            checkpoint_path=req.run_dir / "caches" / "domain1_proposal_check" / "d1.jsonl",
+            checkpoint_path=req.run_dir / "caches" / "domain1_proposal_check" / req.checkpoint_filename,
             wave_root=req.run_dir / "waves" / "domain1" / req.cluster_id / req.gate_stage,
             worker_fn=req.wave_worker_fn,
         )
@@ -863,16 +864,21 @@ def load_peers_from_file(peers_path: Path) -> tuple[PeerCardRecord, ...]:
 
 
 def load_operator_lock_file(lock_path: Path | None) -> M2MOperatorLock | None:
-    """Load an M2MOperatorLock JSON file when provided."""
+    """Load an M2MOperatorLock JSON file when provided and verify its digest."""
     if lock_path is None:
         return None
     raw = json.loads(lock_path.read_text(encoding="utf-8"))
     if not isinstance(raw, Mapping) or not raw.get("operator_token") or not raw.get("placebo_token"):
         raise ContractError(f"Malformed operator lock at {lock_path}.")
-    lock_sha = str(raw["lock_sha256"]) if raw.get("lock_sha256") else canonical_json_sha256(
-        {"operator_token": str(raw["operator_token"]), "placebo_token": str(raw["placebo_token"])}
-    )
-    return M2MOperatorLock(str(raw["operator_token"]), str(raw["placebo_token"]), lock_sha)
+    op_tok = str(raw["operator_token"])
+    pl_tok = str(raw["placebo_token"])
+    computed_sha = canonical_json_sha256({"operator_token": op_tok, "placebo_token": pl_tok})
+    supplied_sha = raw.get("lock_sha256")
+    if supplied_sha is not None and str(supplied_sha) != computed_sha:
+        raise ContractError(
+            f"Operator lock digest mismatch at {lock_path}: {supplied_sha!r} != {computed_sha!r}."
+        )
+    return M2MOperatorLock(op_tok, pl_tok, computed_sha)
 
 
 def build_gate_execution_context(

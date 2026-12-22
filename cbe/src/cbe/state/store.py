@@ -43,6 +43,10 @@ class ClusterRuntime:
     method_unlocked: bool = False
     operator_lock_sha256: str | None = None
     contract_lock_sha256: str | None = None
+    claim_expansion_enabled: bool = False
+    claim_attempt_r: int = 0
+    claim_expansion_active: bool = False
+    mid_cleared_best: bool = False
 
 
 @dataclass

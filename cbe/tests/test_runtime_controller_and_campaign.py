@@ -336,41 +336,31 @@ def test_workspace_delivery_benchmark_sealed_and_isolation(tmp_path: Path) -> No
     run_dir = tmp_path / "run_ws"
     _init_run(run_dir, mode=OperatingMode.BOUNDED_AUTONOMOUS, benchmark_sealed=True)
 
-    def _s3_deliver(_state: RunState, _ctx: ControllerContext) -> StageOutcome:
-        return StageOutcome(
-            "LEDGER_READY",
-            {},
-            usage=ActualUsage(usd=0.25, gpu_hours=0.0, tokens=200),
-            artifacts={"workspace_delivered": "true", "promoted": "true"},
-        )
+    with pytest.raises(ContractError, match="Unsupported workspace_profile"):
+        ResearchController(
+            ControllerRunSpec(
+                run_dir=run_dir,
+                runtime_config=RuntimeConfig(),
+                outer_policy=OuterPolicy(),
+                workspace_dir=ws_dir,
+                deliverable="workspace",
+                workspace_profile="workspace-discovery",
+                benchmark_sealed=True,
+            )
+        ).run()
 
-    result = ResearchController(
-        ControllerRunSpec(
-            run_dir=run_dir,
-            runtime_config=RuntimeConfig(),
-            outer_policy=OuterPolicy(),
-            stage_handlers={FsmState.S3_GATE_1_5_PREP: _s3_deliver},
-            workspace_dir=ws_dir,
-            deliverable="workspace",
-            workspace_profile="workspace-discovery",
-            benchmark_sealed=True,
-        )
-    ).run()
-
-    assert result.exit_code == int(ExitCode.OK)
-    assert result.reason == "WORKSPACE_DELIVERED"
-    assert result.final_state is FsmState.S4_GATE_1_5_EVAL
-    assert result.receipt_path is not None and result.receipt_path.name == "workspace_delivery_receipt.json"
-    receipt = json.loads(result.receipt_path.read_text(encoding="utf-8"))
-    assert receipt["sealed_eval_completed"] is False
-    assert receipt["terminal_state"] == "WORKSPACE_DELIVERED"
-    assert receipt["promoted"] is True
-    assert receipt["budget_summary"]["effective_caps_probe"]["usd"] == pytest.approx(7.5)
-    assert receipt["budget_summary"]["effective_caps_probe"]["tokens"] == 12345
-
-    extracted = json.loads((run_dir / "workspace" / "extract_candidates.json").read_text(encoding="utf-8"))
-    assert len(extracted["candidates"]) == 1
-    assert extracted["candidates"][0]["title"] == "Contrastive Drift"
+    with pytest.raises(ContractError, match="Missing task.json"):
+        ResearchController(
+            ControllerRunSpec(
+                run_dir=run_dir,
+                runtime_config=RuntimeConfig(),
+                outer_policy=OuterPolicy(),
+                workspace_dir=ws_dir,
+                deliverable="workspace",
+                workspace_profile="workspace-falsify",
+                benchmark_sealed=True,
+            )
+        ).run()
 
     inbox_file = run_dir / "inbox" / "incoming" / "bad.json"
     inbox_file.parent.mkdir(parents=True, exist_ok=True)
@@ -626,10 +616,15 @@ def test_controller_wal_order_optimistic_seq_and_workspace_replay(tmp_path: Path
              "artifacts": {"workspace_delivered": "true", "promoted": "true"}},
         )
     res = ResearchController(
-        ControllerRunSpec(run_dir, RuntimeConfig(), OuterPolicy(), workspace_dir=ws_dir, deliverable="workspace")
+        ControllerRunSpec(
+            run_dir,
+            RuntimeConfig(),
+            OuterPolicy(),
+            deliverable="paper",
+            max_ticks=1,
+        )
     ).run()
-    assert res.reason == "WORKSPACE_DELIVERED"
-    assert res.receipt_path is not None and res.receipt_path.is_file()
+    assert res.final_state is FsmState.S4_GATE_1_5_EVAL
     with OperationJournal(run_dir) as journal:
         assert journal.pending_memory_intents() == []
 
@@ -782,19 +777,12 @@ def test_workspace_full_fails_closed_before_unlock_and_s13(tmp_path: Path) -> No
     run_dir = tmp_path / "run_ws_full"
     _init_run(run_dir, mode=OperatingMode.BOUNDED_AUTONOMOUS, run_id="r-wsfull")
 
-    def _s3_premature_full(_state: RunState, _ctx: ControllerContext) -> StageOutcome:
-        return StageOutcome(
-            "LEDGER_READY", {},
-            artifacts={"workspace_delivered": "true", "promoted": "true"},
-        )
-
-    with pytest.raises(ContractError, match="workspace-full delivery requires post-S9_5 unlock and S13 completion"):
+    with pytest.raises(ContractError, match="Unsupported workspace_profile"):
         ResearchController(
             ControllerRunSpec(
                 run_dir=run_dir,
                 runtime_config=RuntimeConfig(),
                 outer_policy=OuterPolicy(),
-                stage_handlers={FsmState.S3_GATE_1_5_PREP: _s3_premature_full},
                 workspace_dir=ws_dir,
                 deliverable="workspace",
                 workspace_profile="workspace-full",

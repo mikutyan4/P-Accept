@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from cbe.contracts import ContractError, load_strict_yaml_config
+from cbe.contracts import ContractError, IsolationViolationError, load_strict_yaml_config
 from cbe.state.store import atomic_write_json
 
 RUNTIME_POLICY_VERSION = "cbe.runtime.v1"
@@ -48,8 +48,18 @@ _ALLOWED_CAMPAIGN_KEYS = frozenset(
     }
 )
 _ALLOWED_WORKSPACE_BUDGET_KEYS = frozenset(
-    {"llm_tokens", "cgroup_compute_cap", "wall_sec_cap", "usd_cap"}
+    {
+        "llm_tokens",
+        "cgroup_compute_cap",
+        "wall_sec_cap",
+        "usd_cap",
+        "c_lab_cap",
+        "max_promotions",
+        "promotion_cooldown",
+    }
 )
+_ALLOWED_WORKSPACE_ENGINES = frozenset({"auto", "falsify"})
+_ALLOWED_FALSIFIER_MODES = frozenset({"same-model", "cross-model", "off"})
 _LEGAL_CHECKPOINT_ACTIONS: dict[str, frozenset[str]] = {
     "H1": frozenset({"hold_park", "proceed", "abort"}),
     "H2": frozenset({"hold_park", "scale_up", "stop_as_diagnostic_note"}),
@@ -126,12 +136,31 @@ class RuntimeConfig:
 
 @dataclass(frozen=True)
 class WorkspaceBudget:
-    """Optional FrontierSci workspace /workspace/budget.json tightening caps."""
+    """Optional workspace budget.json tightening caps including extended lab/promotion keys."""
 
     llm_tokens: int | None = None
     cgroup_compute_cap: float | None = None
     wall_sec_cap: float | None = None
     usd_cap: float | None = None
+    c_lab_cap: float | None = None
+    max_promotions: int | None = None
+    promotion_cooldown: float | None = None
+
+
+@dataclass(frozen=True)
+class FalsificationConfig:
+    """Validated runtime options for the CBE v1 workspace engine."""
+
+    engine: str = "auto"
+    falsifier_mode: str = "same-model"
+    critic_model: str | None = None
+    max_falsifier_rounds: int = 1
+    wave_budget: int = 2
+    wave_max_explore_frac: float = 0.75
+    holdout_fraction: float = 0.20
+    alpha: float = 0.05
+    rollback_on_fail: bool = True
+    workspace_final: bool = False
 
 
 @dataclass(frozen=True)
@@ -171,6 +200,23 @@ def _require_float(raw_val: Any, field_name: str, *, min_value: float = 0.0) -> 
     numeric = float(raw_val)
     if not math.isfinite(numeric) or numeric < min_value:
         raise ContractError(f"Runtime field {field_name!r} must be finite and >= {min_value}, got {raw_val!r}.")
+    return numeric
+
+
+def _require_unit_float(
+    raw_val: Any,
+    field_name: str,
+    bounds: tuple[float, float],
+    *,
+    inclusive: tuple[bool, bool] = (True, True),
+) -> float:
+    numeric = _require_float(raw_val, field_name, min_value=bounds[0])
+    low_ok = numeric >= bounds[0] if inclusive[0] else numeric > bounds[0]
+    high_ok = numeric <= bounds[1] if inclusive[1] else numeric < bounds[1]
+    if not (low_ok and high_ok):
+        left = "[" if inclusive[0] else "("
+        right = "]" if inclusive[1] else ")"
+        raise ContractError(f"Runtime field {field_name!r} must be in {left}{bounds[0]}, {bounds[1]}{right}, got {raw_val!r}.")
     return numeric
 
 
@@ -314,6 +360,16 @@ def resolve_default_aris_lock_path() -> Path:
     return _resolve_config_resource("aris.lock.json")
 
 
+def _optional_int(raw_doc: Mapping[str, Any], key: str, *, min_value: int = 0) -> int | None:
+    raw_val = raw_doc.get(key)
+    return None if raw_val is None else _require_int(raw_val, f"budget.{key}", min_value=min_value)
+
+
+def _optional_float(raw_doc: Mapping[str, Any], key: str) -> float | None:
+    raw_val = raw_doc.get(key)
+    return None if raw_val is None else _require_float(raw_val, f"budget.{key}")
+
+
 def load_workspace_budget(workspace_dir: Path) -> WorkspaceBudget | None:
     """Parse /workspace/budget.json strictly when present; return None if absent."""
     budget_path = workspace_dir / "budget.json"
@@ -328,11 +384,75 @@ def load_workspace_budget(workspace_dir: Path) -> WorkspaceBudget | None:
     unknown = sorted(set(raw_doc.keys()) - _ALLOWED_WORKSPACE_BUDGET_KEYS)
     if unknown:
         raise ContractError(f"Unsupported key(s) in {budget_path.name}: {unknown}")
+    raw_cooldown = raw_doc.get("promotion_cooldown")
+    cooldown = None if raw_cooldown is None else _require_unit_float(raw_cooldown, "budget.promotion_cooldown", (0.0, 1.0))
     return WorkspaceBudget(
-        llm_tokens=None if raw_doc.get("llm_tokens") is None else _require_int(raw_doc["llm_tokens"], "budget.llm_tokens"),
-        cgroup_compute_cap=None if raw_doc.get("cgroup_compute_cap") is None else _require_float(raw_doc["cgroup_compute_cap"], "budget.cgroup_compute_cap"),
-        wall_sec_cap=None if raw_doc.get("wall_sec_cap") is None else _require_float(raw_doc["wall_sec_cap"], "budget.wall_sec_cap"),
-        usd_cap=None if raw_doc.get("usd_cap") is None else _require_float(raw_doc["usd_cap"], "budget.usd_cap"),
+        llm_tokens=_optional_int(raw_doc, "llm_tokens"),
+        cgroup_compute_cap=_optional_float(raw_doc, "cgroup_compute_cap"),
+        wall_sec_cap=_optional_float(raw_doc, "wall_sec_cap"),
+        usd_cap=_optional_float(raw_doc, "usd_cap"),
+        c_lab_cap=_optional_float(raw_doc, "c_lab_cap"),
+        max_promotions=_optional_int(raw_doc, "max_promotions", min_value=1),
+        promotion_cooldown=cooldown,
+    )
+
+
+def _validate_falsification_attribution(
+    falsifier_mode: str,
+    critic_model: str | None,
+    solver_model: str | None,
+) -> None:
+    solver_norm = (solver_model or "").strip()
+    if falsifier_mode == "same-model" and critic_model is not None and critic_model != solver_norm:
+        raise ContractError(
+            f"CONFIG_ATTRIBUTION_CONFLICT: same-model falsifier_mode rejects critic_model={critic_model!r} "
+            f"differing from solver_model={solver_model!r}."
+        )
+    if falsifier_mode == "cross-model" and not critic_model:
+        raise ContractError("cross-model falsifier_mode requires --critic-model.")
+
+
+def _validate_falsification_scalar_bounds(cfg: FalsificationConfig) -> None:
+    if cfg.engine not in _ALLOWED_WORKSPACE_ENGINES:
+        raise ContractError(f"Unsupported workspace engine {cfg.engine!r}; expected one of {sorted(_ALLOWED_WORKSPACE_ENGINES)}.")
+    if cfg.falsifier_mode not in _ALLOWED_FALSIFIER_MODES:
+        raise ContractError(
+            f"Unsupported falsifier_mode {cfg.falsifier_mode!r}; expected one of {sorted(_ALLOWED_FALSIFIER_MODES)}."
+        )
+    rounds = _require_int(cfg.max_falsifier_rounds, "falsification.max_falsifier_rounds", min_value=0)
+    if rounds > 2:
+        raise ContractError(f"Runtime field 'falsification.max_falsifier_rounds' must be <= 2, got {rounds}.")
+    _require_int(cfg.wave_budget, "falsification.wave_budget", min_value=1)
+    _require_unit_float(cfg.wave_max_explore_frac, "falsification.wave_max_explore_frac", (0.0, 1.0), inclusive=(False, False))
+    _require_unit_float(cfg.holdout_fraction, "falsification.holdout_fraction", (0.0, 0.5), inclusive=(False, True))
+    _require_unit_float(cfg.alpha, "falsification.alpha", (0.0, 0.5), inclusive=(False, False))
+    _require_bool(cfg.rollback_on_fail, "falsification.rollback_on_fail")
+    _require_bool(cfg.workspace_final, "falsification.workspace_final")
+
+
+def validate_falsification_config(
+    cfg: FalsificationConfig,
+    *,
+    solver_model: str | None = None,
+    benchmark_sealed: bool = False,
+) -> FalsificationConfig:
+    """Validate FalsificationConfig bounds, attribution guardrail, and sealed rollback invariant."""
+    _validate_falsification_scalar_bounds(cfg)
+    critic = _require_optional_str(cfg.critic_model, "falsification.critic_model")
+    _validate_falsification_attribution(cfg.falsifier_mode, critic, solver_model)
+    if benchmark_sealed and not cfg.rollback_on_fail:
+        raise IsolationViolationError("benchmark_sealed runs require rollback_on_fail=True.")
+    return FalsificationConfig(
+        engine=cfg.engine,
+        falsifier_mode=cfg.falsifier_mode,
+        critic_model=critic,
+        max_falsifier_rounds=cfg.max_falsifier_rounds,
+        wave_budget=cfg.wave_budget,
+        wave_max_explore_frac=cfg.wave_max_explore_frac,
+        holdout_fraction=cfg.holdout_fraction,
+        alpha=cfg.alpha,
+        rollback_on_fail=cfg.rollback_on_fail,
+        workspace_final=cfg.workspace_final,
     )
 
 

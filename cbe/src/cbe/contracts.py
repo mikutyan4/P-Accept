@@ -138,6 +138,7 @@ class Epoch45Payload:
     compressed_explanation_sha256: str
     y_new_artifact_sha256: str
     gate45_record_sha256: str
+    verified_envelope_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -322,7 +323,10 @@ def build_research_contract(spec: ContractBuildRequest) -> ResearchContract:
         "epoch_1_5": _seal_epoch(None, asdict(spec.epoch_15)),
     }
     if spec.epoch_45 is not None:
-        epochs["epoch_4_5"] = _seal_epoch(epochs["epoch_1_5"]["epoch_sha256"], asdict(spec.epoch_45))
+        e45_fields = asdict(spec.epoch_45)
+        if e45_fields.get("verified_envelope_sha256") is None:
+            e45_fields.pop("verified_envelope_sha256", None)
+        epochs["epoch_4_5"] = _seal_epoch(epochs["epoch_1_5"]["epoch_sha256"], e45_fields)
     if spec.epoch_48 is not None:
         if "epoch_4_5" not in epochs:
             raise ContractError("epoch_4_8 requires epoch_4_5 to be sealed first.")

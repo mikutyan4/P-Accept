@@ -20,10 +20,11 @@ _FATAL_GATE45_CONDITIONS: frozenset[str] = frozenset(
         "gate_b_not_persistent",
         "replication_failed",
         "y_new_unverified",
+        "cbe_blocked_fatal",
     }
 )
 _DIAGNOSTIC_ONLY_CONDITIONS: frozenset[str] = frozenset(
-    {"scale_up_necessity_empty", "realized_did_not_clear_mid"}
+    {"scale_up_necessity_empty", "realized_did_not_clear_mid", "envelope_ratchet_fallback_s11a"}
 )
 _TERMINAL_OR_DRIFT_STATES: frozenset[FsmState] = frozenset(
     {
@@ -93,12 +94,20 @@ def native_gate15_to_event(record: Mapping[str, Any]) -> DomainEvent:
     )
 
 
+def _extract_anchor_duels(record: Mapping[str, Any]) -> dict[str, str]:
+    realized = (record.get("value_bracket") or {}).get("realized") or {}
+    raw_duels = realized.get("anchor_duels") or {}
+    if not isinstance(raw_duels, Mapping):
+        return {}
+    return {str(k): str(v) for k, v in raw_duels.items() if v is not None and str(v).strip()}
+
+
 def native_gate45_to_event(
     record: Mapping[str, Any],
     *,
     existing_artifacts_cover_scope: bool = False,
 ) -> DomainEvent:
-    """Convert a native P-Accept Gate 4.5 record preserving failed_conditions."""
+    """Convert a native P-Accept Gate 4.5 record preserving failed_conditions and anchor_duels."""
     failed = tuple(str(cond) for cond in (record.get("failed_conditions") or ()))
     return DomainEvent(
         "GATE_4_5_RESULT",
@@ -106,6 +115,7 @@ def native_gate45_to_event(
             "routing_decision": record["routing_decision"],
             "hold_reason": record.get("hold_reason"),
             "failed_conditions": failed,
+            "anchor_duels": _extract_anchor_duels(record),
             "existing_artifacts_cover_scope": existing_artifacts_cover_scope,
         },
     )
@@ -200,7 +210,11 @@ def _on_select(state: RunState, event: DomainEvent, policy: OuterPolicy) -> Tran
     cluster_id = str(event.payload["cluster_id"])
     if cluster_id in state.clusters:
         raise ContractError(f"Cluster {cluster_id!r} already exists; refusing to reset fork history.")
-    state.clusters[cluster_id] = ClusterRuntime(cluster_id=cluster_id).__dict__
+    runtime = ClusterRuntime(
+        cluster_id=cluster_id,
+        claim_expansion_enabled=bool(event.payload.get("claim_expansion_enabled", False)),
+    )
+    state.clusters[cluster_id] = runtime.__dict__
     state.active_cluster_id = cluster_id
     state.clusters_tried += 1
     state.fsm_state = FsmState.S3_GATE_1_5_PREP
@@ -266,15 +280,95 @@ def _on_s0_flight_check(state: RunState, event: DomainEvent, policy: OuterPolicy
     if event.kind != "ENV_ABORT":
         raise ContractError(f"Invalid event {event.kind} for S6_S0_FLIGHT_CHECK.")
     if cluster["setup_env_swaps_used"] >= policy.max_setup_env_swaps:
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "write_ecl_repo_defect_and_defer")
         return _archive_to_select(state, "C_DEFERRED_INFRA", "write_ecl_repo_defect_and_defer")
     cluster["setup_env_swaps_used"] += 1
     state.fsm_state = FsmState.S5_SYNTHESIZE
     return TransitionOutcome(state, ("write_ecl_repo_defect", "swap_backup_repo"))
 
 
+def _budget_allows_compounding(state: RunState, event: DomainEvent, policy: OuterPolicy) -> bool:
+    return (
+        bool(event.payload.get("budget_headroom_ok", True))
+        and state.budget_usd_spent < 0.70 * policy.llm_cost_usd_probe
+        and state.budget_gpu_hours_spent < 0.70 * policy.probe_gpu_hours_cap
+    )
+
+
+def _anchor_duel_is_non_win(event: DomainEvent, stratum: str) -> bool:
+    anchor_duels = event.payload.get("anchor_duels") or {}
+    if not isinstance(anchor_duels, Mapping) or stratum not in anchor_duels:
+        return False
+    raw = anchor_duels.get(stratum)
+    if raw is None or not str(raw).strip():
+        return False
+    return str(raw).strip().lower() != "win"
+
+
+def _rounds_remaining(cluster: Mapping[str, Any], policy: OuterPolicy, round_cap: int) -> bool:
+    max_rounds = min(round_cap, policy.max_test_expansion_forks)
+    return (
+        bool(cluster.get("claim_expansion_enabled", False))
+        and not bool(cluster.get("reopen_gate_4_5_active", False))
+        and int(cluster.get("claim_attempt_r", 0)) < max_rounds
+        and int(cluster.get("test_expansion_forks_used", 0)) < policy.max_test_expansion_forks
+    )
+
+
+def _rescue_rounds_remaining(cluster: Mapping[str, Any], policy: OuterPolicy) -> bool:
+    return _rounds_remaining(cluster, policy, 1)
+
+
+def _compounding_rounds_remaining(cluster: Mapping[str, Any], policy: OuterPolicy) -> bool:
+    return _rounds_remaining(cluster, policy, 2)
+
+
+def _promote_best_to_s12(
+    state: RunState, cluster: dict[str, Any], *extra_directives: str
+) -> TransitionOutcome:
+    cluster["claim_expansion_active"] = False
+    cluster["reopen_gate_4_5_active"] = False
+    cluster["scale_execution_mode"] = "normal"
+    if cluster.get("operator_lock_sha256"):
+        cluster["method_unlocked"] = True
+    state.fsm_state = FsmState.S12_CONTRACT_LOCK
+    directives = (*extra_directives, "promote_e_best_to_s12", "seal_epoch_4_5_and_4_8")
+    if state.mode in {OperatingMode.INTERACTIVE_SCIENTIST, OperatingMode.SHADOW_AUTONOMOUS}:
+        return _pause_human(state, "H2", *directives, "breakpoint_beta_awaiting_pi")
+    return TransitionOutcome(state, directives)
+
+
+def _begin_expansion_retry(state: RunState, cluster: dict[str, Any], *directives: str) -> TransitionOutcome:
+    cluster["test_expansion_forks_used"] = int(cluster.get("test_expansion_forks_used", 0)) + 1
+    cluster["contract_revision"] = int(cluster.get("contract_revision", 1)) + 1
+    cluster["claim_attempt_r"] = int(cluster.get("claim_attempt_r", 0)) + 1
+    cluster["claim_expansion_active"] = True
+    cluster["method_unlocked"] = False
+    state.fsm_state = FsmState.S5_SYNTHESIZE
+    return TransitionOutcome(state, directives)
+
+
+def _route_expansion_attempt_failure(
+    state: RunState, cluster: dict[str, Any], policy: OuterPolicy, reason_directive: str
+) -> TransitionOutcome:
+    if cluster.get("mid_cleared_best", False):
+        return _promote_best_to_s12(state, cluster, reason_directive)
+    if _rescue_rounds_remaining(cluster, policy):
+        return _begin_expansion_retry(state, cluster, reason_directive, "expand_claim_for_gate_4_5")
+    cluster["claim_expansion_active"] = False
+    cluster["method_unlocked"] = False
+    _clear_reopen_state(cluster)
+    state.fsm_state = FsmState.S11A_DIAG_NOTE
+    return TransitionOutcome(state, (reason_directive, "strip_operator_t", "export_zero_gpu_diagnostic_note"))
+
+
 def _on_observe_null(state: RunState, gate_b: GateB, event: DomainEvent, policy: OuterPolicy) -> TransitionOutcome:
     cluster = _active_cluster(state)
-    directives = ["write_ecl_and_erl_resolved"] if gate_b is GateB.RESOLVED else ["write_erl_disconfirmed_only"]
+    null_directive = "write_ecl_and_erl_resolved" if gate_b is GateB.RESOLVED else "write_erl_disconfirmed_only"
+    if cluster.get("claim_expansion_active", False):
+        return _route_expansion_attempt_failure(state, cluster, policy, null_directive)
+    directives = [null_directive]
     if cluster["gate15_null_diagnostic_passed"]:
         if cluster["scope_retreat_forks_used"] >= policy.max_scope_retreat_forks:
             directives.append("null_reuse_retreat_budget_exhausted")
@@ -309,17 +403,25 @@ def _on_observe_retry(state: RunState, gate_b: GateB, event: DomainEvent, policy
     probe_id = str(event.payload["probe_id"]) if event.payload.get("probe_id") else None
     if gate_b is GateB.INVALID:
         if not _increment_probe_counter(cluster, ("debug_by_probe_id", "sci_debug_used"), probe_id, policy.max_sci_debug_retries):
+            if cluster.get("claim_expansion_active", False):
+                return _route_expansion_attempt_failure(state, cluster, policy, "sci_debug_exhausted")
             return _archive_to_select(state, "C_HALTED_INVALID", "sci_debug_exhausted")
         state.fsm_state = FsmState.S5_SYNTHESIZE
         return TransitionOutcome(state, ("debug_non_scientific_retry",))
     if gate_b is GateB.UNDERPOWERED:
         if not _increment_probe_counter(cluster, ("power_by_probe_id", "power_topup_used"), probe_id, policy.max_power_topups):
+            if cluster.get("claim_expansion_active", False):
+                return _route_expansion_attempt_failure(state, cluster, policy, "power_topup_exhausted")
             return _archive_to_select(state, "C_HALTED_UNDERPOWERED", "power_topup_exhausted")
         return TransitionOutcome(state, ("expand_sample_power_topup",))
     if cluster["split_probes_used"] >= policy.max_split_probes:
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "split_probe_exhausted")
         return _archive_to_select(state, "C_ARCHIVED_AMBIGUOUS", "split_probe_exhausted")
     if not event.payload.get("preregistered_split", False):
         if cluster["test_expansion_forks_used"] >= policy.max_test_expansion_forks:
+            if cluster.get("claim_expansion_active", False):
+                return _route_expansion_attempt_failure(state, cluster, policy, "split_fork_budget_exhausted")
             return _archive_to_select(state, "C_ARCHIVED_AMBIGUOUS", "split_fork_budget_exhausted")
         cluster["test_expansion_forks_used"] += 1
     cluster["split_probes_used"] += 1
@@ -337,6 +439,9 @@ def _on_observe(state: RunState, event: DomainEvent, policy: OuterPolicy) -> Tra
     if gate_b in {GateB.RESOLVED, GateB.DISCONFIRMED}:
         return _on_observe_null(state, gate_b, event, policy)
     if event.payload.get("sub_delta_positive"):
+        cluster = _active_cluster(state)
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "write_erl_contract_failed_sub_delta")
         return _archive_to_select(state, "C_FAILED_SUB_DELTA", "write_erl_contract_failed_sub_delta")
     if not event.payload.get("replication_passed"):
         raise ContractError("PERSISTENT transition to S8_COMPRESS requires replication_passed=True.")
@@ -344,8 +449,11 @@ def _on_observe(state: RunState, event: DomainEvent, policy: OuterPolicy) -> Tra
     return TransitionOutcome(state, ("run_bps_mdl_compress",))
 
 
-def _on_compress(state: RunState, event: DomainEvent, _policy: OuterPolicy) -> TransitionOutcome:
+def _on_compress(state: RunState, event: DomainEvent, policy: OuterPolicy) -> TransitionOutcome:
     if event.kind == "COMPRESS_FAILED":
+        cluster = _active_cluster(state)
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "write_erl_compress_failed")
         return _archive_to_select(state, "C_ARCHIVED_COMPRESS_FAILED", "write_erl_compress_failed")
     if event.kind != "COMPRESS_VERIFIED":
         raise ContractError(f"Invalid event {event.kind} for S8_COMPRESS.")
@@ -354,17 +462,21 @@ def _on_compress(state: RunState, event: DomainEvent, _policy: OuterPolicy) -> T
 
 
 def _on_verify_y_new(state: RunState, event: DomainEvent, policy: OuterPolicy) -> TransitionOutcome:
+    cluster = _active_cluster(state)
     if event.kind == "Y_NEW_FAILED":
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "write_erl_y_new_failed")
         return _archive_to_select(state, "C_ARCHIVED_Y_NEW_FAILED", "write_erl_y_new_failed")
     if event.kind != "Y_NEW_VERIFIED":
         raise ContractError(f"Invalid event {event.kind} for S9_VERIFY_Y_NEW.")
-    cluster = _active_cluster(state)
     if cluster["reopen_gate_4_5_active"]:
         state.fsm_state = FsmState.S10_GATE_4_5_EVAL
         return TransitionOutcome(state, ("evaluate_gate_4_5_reopen",))
     directives = ["proceed_to_s9_5_m2m_prep"]
     if not event.payload.get("track_a_subset_ok", False):
         if cluster["test_expansion_forks_used"] >= policy.max_test_expansion_forks:
+            if cluster.get("claim_expansion_active", False):
+                return _route_expansion_attempt_failure(state, cluster, policy, "track_b_fork_budget_exhausted")
             return _archive_to_select(state, "C_ARCHIVED_FORK_EXHAUSTED", "track_b_fork_budget_exhausted")
         cluster["test_expansion_forks_used"] += 1
         cluster["contract_revision"] += 1
@@ -381,6 +493,21 @@ def _on_m2m_prep(state: RunState, event: DomainEvent, policy: OuterPolicy) -> Tr
         return TransitionOutcome(state, ("evaluate_gate_4_5_diagnostic",))
     if event.kind != "M2M_OPERATOR_LOCKED":
         raise ContractError(f"Invalid event {event.kind} for S9_5_M2M_PREP.")
+    if cluster.get("claim_expansion_enabled", False):
+        supplied_sha = event.payload.get("m2m_lock_sha256")
+        existing_sha = cluster.get("operator_lock_sha256")
+        if existing_sha:
+            if supplied_sha != existing_sha:
+                raise ContractError(
+                    f"Operator lock digest mismatch on re-entry: {supplied_sha!r} != {existing_sha!r}."
+                )
+            cluster["method_unlocked"] = True
+        else:
+            cluster["contract_revision"] = int(cluster.get("contract_revision", 1)) + 1
+            cluster["method_unlocked"] = True
+            cluster["operator_lock_sha256"] = supplied_sha
+        state.fsm_state = FsmState.S10_GATE_4_5_EVAL
+        return TransitionOutcome(state, ("evaluate_gate_4_5_with_operator",))
     if cluster["test_expansion_forks_used"] >= policy.max_test_expansion_forks:
         return _archive_to_select(state, "C_ARCHIVED_FORK_EXHAUSTED", "m2m_fork_budget_exhausted")
     cluster["test_expansion_forks_used"] += 1
@@ -391,13 +518,9 @@ def _on_m2m_prep(state: RunState, event: DomainEvent, policy: OuterPolicy) -> Tr
     return TransitionOutcome(state, ("evaluate_gate_4_5_with_operator",))
 
 
-def _route_stop_diagnostic(state: RunState, event: DomainEvent, policy: OuterPolicy) -> TransitionOutcome:
-    cluster = _active_cluster(state)
-    _clear_reopen_state(cluster)
-    failed = frozenset(str(cond) for cond in (event.payload.get("failed_conditions") or ()))
-    if failed & _FATAL_GATE45_CONDITIONS:
-        cluster["method_unlocked"] = False
-        return _archive_to_select(state, "C_ARCHIVED_GATE45_FATAL", "write_erl_gate45_fatal")
+def _maybe_retry_expansion(
+    state: RunState, cluster: dict[str, Any], event: DomainEvent, failed: frozenset[str], policy: OuterPolicy
+) -> TransitionOutcome | None:
     if failed == frozenset({"open_addressable_objections"}):
         if cluster["objection_closure_retries_used"] < 1 and cluster["test_expansion_forks_used"] < policy.max_test_expansion_forks:
             cluster["objection_closure_retries_used"] += 1
@@ -405,6 +528,32 @@ def _route_stop_diagnostic(state: RunState, event: DomainEvent, policy: OuterPol
             state.fsm_state = FsmState.S5_SYNTHESIZE
             return TransitionOutcome(state, ("retry_open_addressable_objection_probe",))
         return _archive_to_select(state, "C_ARCHIVED_OPEN_OBJECTION", "write_erl_open_objection")
+    if (
+        failed == frozenset({"realized_did_not_clear_mid"})
+        and not _anchor_duel_is_non_win(event, "low")
+        and _rescue_rounds_remaining(cluster, policy)
+    ):
+        return _begin_expansion_retry(state, cluster, "expand_claim_for_gate_4_5")
+    return None
+
+
+def _route_stop_diagnostic(state: RunState, event: DomainEvent, policy: OuterPolicy) -> TransitionOutcome:
+    cluster = _active_cluster(state)
+    was_reopen = bool(cluster.get("reopen_gate_4_5_active", False))
+    _clear_reopen_state(cluster)
+    if cluster.get("mid_cleared_best", False) and cluster.get("claim_expansion_active", False) and not was_reopen:
+        return _promote_best_to_s12(state, cluster, "stop_compounding_promote_e_best")
+    failed = frozenset(str(cond) for cond in (event.payload.get("failed_conditions") or ()))
+    if failed & _FATAL_GATE45_CONDITIONS:
+        if cluster.get("claim_expansion_active", False):
+            return _route_expansion_attempt_failure(state, cluster, policy, "write_erl_gate45_fatal")
+        cluster["method_unlocked"] = False
+        cluster["claim_expansion_active"] = False
+        return _archive_to_select(state, "C_ARCHIVED_GATE45_FATAL", "write_erl_gate45_fatal")
+    retried = _maybe_retry_expansion(state, cluster, event, failed, policy)
+    if retried is not None:
+        return retried
+    cluster["claim_expansion_active"] = False
     if failed <= _DIAGNOSTIC_ONLY_CONDITIONS:
         cluster["method_unlocked"] = False
         state.fsm_state = FsmState.S11A_DIAG_NOTE
@@ -418,6 +567,17 @@ def _on_gate45_eval(state: RunState, event: DomainEvent, policy: OuterPolicy) ->
     cluster = _active_cluster(state)
     decision = str(event.payload["routing_decision"])
     if decision == "pass_to_full_scale":
+        if not cluster["reopen_gate_4_5_active"]:
+            cluster["mid_cleared_best"] = True
+            ratchet_accepted = bool(event.payload.get("ratchet_accepted", True))
+            if (
+                _anchor_duel_is_non_win(event, "high")
+                and ratchet_accepted
+                and _budget_allows_compounding(state, event, policy)
+                and _compounding_rounds_remaining(cluster, policy)
+            ):
+                return _begin_expansion_retry(state, cluster, "expand_claim_compound_to_high")
+        cluster["claim_expansion_active"] = False
         is_fast_path = bool(cluster["reopen_gate_4_5_active"] and event.payload.get("existing_artifacts_cover_scope"))
         if is_fast_path:
             cluster["scale_execution_mode"] = "rebind_only"
@@ -431,23 +591,27 @@ def _on_gate45_eval(state: RunState, event: DomainEvent, policy: OuterPolicy) ->
             return _pause_human(state, "H2", seal_directive, "breakpoint_beta_awaiting_pi")
         return TransitionOutcome(state, (seal_directive,))
     if decision == "pass_diagnostic_matrix":
+        cluster["claim_expansion_active"] = False
         cluster["method_unlocked"] = False
         cluster["reopen_gate_4_5_active"] = False
         cluster["scale_execution_mode"] = "diagnostic_matrix"
         state.fsm_state = FsmState.S12_CONTRACT_LOCK
         return TransitionOutcome(state, ("seal_diagnostic_matrix_contract",))
-    if decision == "hold":
-        _clear_reopen_state(cluster)
-        state.fsm_state = FsmState.S7_OBSERVE
-        return TransitionOutcome(state, ("return_to_observe_for_inconclusive_gate45",))
-    if decision == "null_diagnostic_reuse":
-        cluster["method_unlocked"] = False
-        _clear_reopen_state(cluster)
-        state.fsm_state = FsmState.S11A_DIAG_NOTE
-        return TransitionOutcome(state, ("strip_operator_t", "export_zero_gpu_diagnostic_note"))
     if decision == "stop_as_diagnostic_note":
         return _route_stop_diagnostic(state, event, policy)
-    if decision in {"contract_failed_sub_delta", "null_outcome_stopped"}:
+    if decision in {"hold", "null_diagnostic_reuse", "contract_failed_sub_delta", "null_outcome_stopped"}:
+        if cluster.get("mid_cleared_best", False) and cluster.get("claim_expansion_active", False) and not cluster.get("reopen_gate_4_5_active", False):
+            return _promote_best_to_s12(state, cluster, "stop_compounding_promote_e_best")
+        if decision == "hold":
+            _clear_reopen_state(cluster)
+            state.fsm_state = FsmState.S7_OBSERVE
+            return TransitionOutcome(state, ("return_to_observe_for_inconclusive_gate45",))
+        if decision == "null_diagnostic_reuse":
+            cluster["claim_expansion_active"] = False
+            cluster["method_unlocked"] = False
+            _clear_reopen_state(cluster)
+            state.fsm_state = FsmState.S11A_DIAG_NOTE
+            return TransitionOutcome(state, ("strip_operator_t", "export_zero_gpu_diagnostic_note"))
         return _archive_to_select(state, f"C_{decision.upper()}", "write_erl_gate45_stop")
     raise ContractError(f"Unsupported Gate 4.5 routing_decision: {decision!r}")
 

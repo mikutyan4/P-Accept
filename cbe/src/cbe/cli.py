@@ -6,6 +6,7 @@ import argparse
 import importlib.resources
 import json
 import os
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -571,12 +572,32 @@ def _autonomous_spec_kwargs(args: argparse.Namespace | None) -> dict[str, Any]:
     }
 
 
+def _build_falsification_config(args: argparse.Namespace, benchmark_mode: bool) -> Any:
+    from cbe.runtime.config import FalsificationConfig, validate_falsification_config
+
+    raw = FalsificationConfig(
+        engine=str(getattr(args, "engine", "auto") or "auto"),
+        falsifier_mode=str(getattr(args, "falsifier_mode", "same-model") or "same-model"),
+        critic_model=getattr(args, "critic_model", None),
+        max_falsifier_rounds=int(getattr(args, "max_falsifier_rounds", 1)),
+        wave_budget=int(getattr(args, "wave_budget", 2)),
+        wave_max_explore_frac=float(getattr(args, "wave_max_explore_frac", 0.75)),
+        holdout_fraction=float(getattr(args, "holdout_fraction", 0.20)),
+        alpha=float(getattr(args, "alpha", 0.05)),
+        rollback_on_fail=bool(getattr(args, "rollback_on_fail", True)),
+        workspace_final=bool(getattr(args, "workspace_final", False)),
+    )
+    solver_model = getattr(args, "research_model", None) or getattr(args, "model", None)
+    return validate_falsification_config(raw, solver_model=solver_model, benchmark_sealed=benchmark_mode)
+
+
 def _cmd_run(args: argparse.Namespace) -> int:
     from cbe.runtime.controller import ControllerRunSpec, ResearchController
 
     run_dir = Path(args.run_dir)
     benchmark_mode = _is_benchmark_mode(bool(args.benchmark_mode))
     _validate_run_target_p_accept(run_dir, args.target_p_accept, benchmark_mode)
+    f_cfg = _build_falsification_config(args, benchmark_mode)
     runtime_cfg = _resolve_runtime_config(run_dir, args.runtime_config)
     spec = ControllerRunSpec(
         run_dir=run_dir, runtime_config=runtime_cfg, outer_policy=_load_run_policy(run_dir),
@@ -589,6 +610,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         target_p_accept=args.target_p_accept,
         evaluator_model=args.model, evaluator_base_url=args.base_url,
         evaluator_api_key=args.api_key, evaluator_reasoning_effort=args.reasoning_effort,
+        falsification_config=f_cfg,
+        claim_expansion=bool(getattr(args, "claim_expansion", False)),
         **_autonomous_spec_kwargs(args),
     )
     res = ResearchController(spec).run()
@@ -669,6 +692,11 @@ def _cmd_gate(args: argparse.Namespace) -> int:
     store = RunStore(run_dir)
     state = store.load_state()
     gate_stage = _resolve_gate_stage(state, args.gate_stage)
+    active_cluster = state.clusters.get(state.active_cluster_id) if state.active_cluster_id else None
+    if gate_stage == "Gate_4_5_Post_Probe_ScaleUp" and active_cluster and active_cluster.get("claim_expansion_enabled", False):
+        raise ContractError(
+            "Standalone `cbe gate` cannot advance Gate 4.5 while claim_expansion_enabled=True; use `cbe run --continue`."
+        )
     policy = _load_run_policy(run_dir)
     with OperationJournal(run_dir) as journal:
         ev_runner = build_runtime_evaluator(args.model, journal=journal, domain=1, base_url=args.base_url, api_key=args.api_key, reasoning_effort=args.reasoning_effort, stage=gate_stage)
@@ -820,20 +848,81 @@ def _parse_campaign_spec(campaign_dir: Path, spec_path: Path, benchmark_mode: bo
         global_budget_gpu_hours=float(raw.get("global_budget_gpu_hours", 80.0)),
         switch_on_h4_park=bool(raw.get("switch_on_h4_park", True)),
         benchmark_sealed=benchmark_mode or bool(raw.get("benchmark_sealed", False)),
+        isolate_per_task=bool(raw.get("isolate_per_task", True)),
     )
 
 
-def _run_campaign_lineage(lineage_dir: Path, cand: Any, args: argparse.Namespace | None = None) -> Any:
+def _init_lineage_dir(lineage_dir: Path, cand: Any) -> None:
+    store = RunStore(lineage_dir)
+    if store.state_path.exists():
+        return
+    store.ensure_layout()
+    _copy_default_configs(lineage_dir)
+    initial = RunState(cand.lineage_id, cand.lineage_id, OperatingMode.BOUNDED_AUTONOMOUS, FsmState.S0_INIT, venue=cand.venue, year=cand.year, topic=cand.topic)
+    store.append_event("RUN_INITIALIZED", initial.to_dict(), seq=1)
+    initial.last_seq = 1
+    store.save_state(initial)
+
+
+def _build_isolated_run_cmd(lineage_dir: Path, args: argparse.Namespace | None) -> list[str]:
+    cmd = [sys.executable, "-m", "cbe.cli", "run", "--run-dir", str(lineage_dir)]
+    if args is None:
+        return cmd
+    str_flags = (
+        ("runtime_config", "--runtime-config"), ("model", "--model"), ("base_url", "--base-url"),
+        ("api_key", "--api-key"), ("reasoning_effort", "--reasoning-effort"), ("research_model", "--research-model"),
+        ("sealed_model", "--sealed-model"), ("refs_dir", "--refs-dir"), ("sealed_refs_dir", "--sealed-refs-dir"),
+        ("codex_config", "--codex-config"), ("oci_image", "--oci-image"), ("ssh_host", "--ssh-host"),
+        ("ssh_remote_dir", "--ssh-remote-dir"), ("executor", "--executor"), ("deliverable", "--deliverable"),
+        ("workspace", "--workspace"), ("workspace_profile", "--workspace-profile"), ("engine", "--engine"),
+        ("falsifier_mode", "--falsifier-mode"), ("critic_model", "--critic-model"),
+    )
+    for attr, flag in str_flags:
+        val = getattr(args, attr, None)
+        if val:
+            cmd.extend([flag, str(val)])
+    bool_flags = (
+        ("require_aris", "--require-aris"), ("auto_seal", "--auto-seal"), ("no_dwell", "--no-dwell"),
+        ("unattended", "--unattended"), ("benchmark_mode", "--benchmark-mode"), ("workspace_final", "--workspace-final"),
+        ("claim_expansion", "--claim-expansion"),
+    )
+    for attr, flag in bool_flags:
+        if getattr(args, attr, False):
+            cmd.append(flag)
+    if getattr(args, "rollback_on_fail", True) is False:
+        cmd.append("--no-rollback-on-fail")
+    for attr, flag in (("max_ticks", "--max-ticks"), ("max_falsifier_rounds", "--max-falsifier-rounds"), ("wave_budget", "--wave-budget"), ("wave_max_explore_frac", "--wave-max-explore-frac"), ("holdout_fraction", "--holdout-fraction"), ("alpha", "--alpha")):
+        val = getattr(args, attr, None)
+        if val is not None:
+            cmd.extend([flag, str(val)])
+    return cmd
+
+
+def _run_lineage_subprocess(lineage_dir: Path, args: argparse.Namespace | None) -> Any:
+    from cbe.runtime.controller import ControllerResult
+
+    cmd = _build_isolated_run_cmd(lineage_dir, args)
+    proc = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", check=False, shell=False)
+    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    payload = json.loads(lines[-1]) if lines and lines[-1].startswith("{") else {}
+    raw_receipt = payload.get("receipt_path")
+    return ControllerResult(
+        exit_code=int(payload.get("exit_code", proc.returncode)),
+        reason=str(payload.get("reason") or (proc.stderr.strip() or f"SUBPROCESS_RC_{proc.returncode}")),
+        final_state=FsmState(str(payload.get("final_state", FsmState.S0_INIT.value))),
+        ticks_executed=int(payload.get("ticks_executed", 0)),
+        p_accept=float(payload["p_accept"]) if payload.get("p_accept") is not None else None,
+        target_met=payload.get("target_met"),
+        receipt_path=Path(raw_receipt) if raw_receipt else None,
+    )
+
+
+def _run_campaign_lineage(lineage_dir: Path, cand: Any, args: argparse.Namespace | None = None, *, isolate_per_task: bool = False) -> Any:
     from cbe.runtime.controller import ControllerRunSpec, ResearchController
 
-    store = RunStore(lineage_dir)
-    if not store.state_path.exists():
-        store.ensure_layout()
-        _copy_default_configs(lineage_dir)
-        initial = RunState(cand.lineage_id, cand.lineage_id, OperatingMode.BOUNDED_AUTONOMOUS, FsmState.S0_INIT, venue=cand.venue, year=cand.year, topic=cand.topic)
-        store.append_event("RUN_INITIALIZED", initial.to_dict(), seq=1)
-        initial.last_seq = 1
-        store.save_state(initial)
+    _init_lineage_dir(lineage_dir, cand)
+    if isolate_per_task:
+        return _run_lineage_subprocess(lineage_dir, args)
     runtime_cfg = _resolve_runtime_config(lineage_dir, getattr(args, "runtime_config", None) if args is not None else None)
     aris_opts = _build_aris_options(args, aris_cfg=runtime_cfg.aris) if args is not None else None
     unattended_enabled = True if (args is not None and getattr(args, "unattended", False)) else None
@@ -851,6 +940,7 @@ def _run_campaign_lineage(lineage_dir: Path, cand: Any, args: argparse.Namespace
         evaluator_base_url=getattr(args, "base_url", None) if args is not None else None,
         evaluator_api_key=getattr(args, "api_key", None) if args is not None else None,
         evaluator_reasoning_effort=getattr(args, "reasoning_effort", None) if args is not None else None,
+        claim_expansion=bool(getattr(args, "claim_expansion", False)) if args is not None else False,
         **_autonomous_spec_kwargs(args),
     )
     return ResearchController(spec).run()
@@ -867,7 +957,10 @@ def _cmd_campaign(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(json.dumps({"manifest_path": str(manifest_path), "candidates": len(spec.candidates), "dry_run": True}))
         return int(ExitCode.OK)
-    outcome = CampaignController(spec).run(lambda lineage_dir, cand: _run_campaign_lineage(lineage_dir, cand, args))
+    isolate = bool(args.isolate_per_task) if getattr(args, "isolate_per_task", None) is not None else spec.isolate_per_task
+    outcome = CampaignController(spec).run(
+        lambda lineage_dir, cand: _run_campaign_lineage(lineage_dir, cand, args, isolate_per_task=isolate)
+    )
     print(json.dumps({"exit_code": outcome.exit_code, "reason": outcome.termination_reason, "disclosure_path": str(outcome.disclosure_path)}))
     return int(outcome.exit_code)
 
@@ -1000,7 +1093,18 @@ def _register_run_subcommand(sub: argparse._SubParsersAction[argparse.ArgumentPa
     p_run.add_argument("--continue", dest="continue_run", action="store_true")
     p_run.add_argument("--workspace", default=None)
     p_run.add_argument("--deliverable", choices=["paper", "workspace"], default="paper")
-    p_run.add_argument("--workspace-profile", choices=["workspace-discovery", "workspace-full"], default="workspace-discovery")
+    p_run.add_argument("--workspace-profile", choices=["workspace-falsify"], default="workspace-falsify")
+    p_run.add_argument("--engine", choices=["auto", "falsify"], default="auto")
+    p_run.add_argument("--falsifier-mode", choices=["same-model", "cross-model", "off"], default="same-model")
+    p_run.add_argument("--critic-model", default=None)
+    p_run.add_argument("--max-falsifier-rounds", type=int, default=1)
+    p_run.add_argument("--wave-budget", type=int, default=2)
+    p_run.add_argument("--wave-max-explore-frac", type=float, default=0.75)
+    p_run.add_argument("--holdout-fraction", type=float, default=0.20)
+    p_run.add_argument("--alpha", type=float, default=0.05)
+    p_run.add_argument("--no-rollback-on-fail", dest="rollback_on_fail", action="store_false", default=True)
+    p_run.add_argument("--workspace-final", action="store_true", default=False)
+    p_run.add_argument("--claim-expansion", action="store_true", default=False)
     p_run.add_argument("--runtime-config", default=None)
     p_run.add_argument("--unattended", action="store_true")
     p_run.add_argument("--no-dwell", action="store_true")
@@ -1089,7 +1193,9 @@ def _register_hitl_and_campaign_commands(sub: argparse._SubParsersAction[argpars
     p_camp.add_argument("--max-ticks", type=int, default=None)
     p_camp.add_argument("--runtime-config", default=None)
     p_camp.add_argument("--unattended", action="store_true")
+    p_camp.add_argument("--claim-expansion", action="store_true", default=False)
     _add_autonomous_runtime_args(p_camp)
+    p_camp.add_argument("--isolate-per-task", action=argparse.BooleanOptionalAction, default=None)
     p_camp.add_argument("--dry-run", action="store_true")
     p_camp.set_defaults(func=_cmd_campaign)
 

@@ -158,16 +158,65 @@ ROC-AUC 衡量系统对两组论文的排序能力。随机排序为 0.5，完�
 本分支在 P-Accept v4.1 之外新增两套 `v1` 工具：
 
 - **早期想法检查（`p-accept proposal-check`，v1）**：将 6 标题简短提案（`p-accept proposal-check --init proposal.md`）与十篇同领域录用论文放在同一条件科学价值（`V | H=1`）尺子上比较，列出即使计划实验全部成功依然成立的最强反对意见与低成本判别探针，并支持 `planned -> measured` 两轮对比（`--previous`）。该模式输出序关系，未经标定（`calibrated: false`）。
-- **CBE 外层科研闭环（`cbe/`，v1）**：独立包（`p-accept-cbe` `1.0.0`）与 Agent Skill（`.agents/skills/cbe-research-loop/SKILL.md`），串联文献对比提取（`Extract` v1）、`Gate 1.5 / 4.5` 双门控、预注册探针与压缩契约、证据缺口路由，以及单次密封的 `p-accept evaluate`。下游实验与核查可按需挂载外部未修改的 MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 仓库，并通过 6 技能白名单与契约摘要校验运行。
+- **CBE 外层科研闭环（`cbe/`，v1）**：独立包（`p-accept-cbe` `1.0.0`）与 Agent Skill（`.agents/skills/cbe-research-loop/SKILL.md`），共享同一套控制器、租约、日志与预算账本，并提供两条执行路径：
+  - **论文科研路径（`--deliverable paper`，`S0–S17`）**：接入冻结的 P-Accept（基于 55,787 篇预设论文库的 `Extract` v1 与本地对比/多样性筛选、调用 `proposal-check` 的 `Gate 1.5 / 4.5` 双门控、Domain 2 证据缺口路由，以及单次密封 `p-accept evaluate`）。融合后的 `S5–S9` 波次在本地运行单个内聚的 `experiment_bundle.py` 并支持可选盲长文证伪，在 `S9_5` 才解封跨子领域算子提示并解锁 `method_bundle.py`；下游 `S14` 集成 `figure_gen`（`/scientific-visualization`）、受控 LLM 写手、零 Token 预审与 4 项审计，并可按需挂载外部未修改的 MIT [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 仓库，通过 6 技能白名单与契约摘要校验运行。
+  - **代码工作区路径（`--deliverable workspace`）**：面向自包含代码/数据工作区（`task.json` + `src/method.py` + `dev_bundle.npz` + 可选 `data/lab.py`）的统一可执行证伪引擎，复用同一套本地确定性可执行证伪闸门（LORO 边界切分、成对置换检验、尺度不变 MDL、SVD 覆盖率、Pinball CRPS/PIT 校准、原子晋升与回滚）及可选的盲长文 Falsifier（`--falsifier-mode same-model|cross-model|off`）。
+
+```mermaid
+flowchart LR
+    CLI["cbe run / cbe campaign"] --> CTRL["ResearchController\n(租约 · 日志 · 预算 · 隔离封存)"]
+
+    subgraph PAPER["论文科研路径 (--deliverable paper, S0-S17)"]
+        direction LR
+        S1["S1 Extract (0 tok)\n同主题孪生对 · Dirichlet ζ 分数\nECL>=3 反转 · ERL 余弦否决\nS9_5 封存跨子领域库"] --> S4["S4 P-Accept Gate 1.5\n(早期想法筛查)"]
+        S4 --> S59["融合 S5-S9 波次 (S6-S9 零 Token)\n单个 experiment_bundle.py · LORO · MDL\nSVD 覆盖 · 去目标 Y_new\nCumulativeConfirmRegistry\n可选 Falsifier + early_accept"]
+        S59 --> S95["S9_5 解封与锁定\n跨子领域算子 + M2M 算子锁"]
+        S95 --> S10["S10 Gate 4.5 (三区非对称策略)\nRegimeACache · 三段单调评分\n截断几何 α 分配 · Holm\nVerifiedClaimEnvelope 单调棘轮"]
+        S10 -->|"low != win (0 轮速杀)\n或救援失败"| S11A["S11A 诊断简报\n(剥离算子)"]
+        S10 -->|"low == win, mid != win (<=1 轮救援)"| S59
+        S10 -->|"mid == win, high != win & 预算 < 70%\n(1-2 轮有界复合)"| S59
+        S59 -.->|"复合失败:\n无损止盈 E_best -> S12"| S12
+        S10 -->|"high == win (直接止盈)\n或预算 >= 70% / 无增益"| S12["S12-S13 契约与方法\nmethod_bundle.py · EvidenceDigest"]
+        S12 --> S14["S14 写作与审计\nfigure_gen (/scientific-visualization)\n受控 LLM 写手 · 0-tok 预审\n+ 4 项 ARIS 审计"]
+        S14 --> S15["S15 P-Accept 路由"]
+        S15 --> S17["S16-S17 科学冻结\n单次密封 p-accept evaluate"]
+    end
+
+    subgraph WS["代码工作区路径 (--deliverable workspace)"]
+        direction LR
+        SOLVER["工作区 Solver\n(task.json · 精简 JSON 状态)"] --> STAGE["外部隔离沙箱评估\n(python3 -I · Holdout 隔离库 · 0 tok)"]
+        STAGE --> WFALS["可选盲长文 Falsifier\n(same-model | cross-model | off)"]
+        WFALS --> WGATE["确定性可执行证伪闸门\n(LORO · MDL · SVD · CRPS/PIT · Wave-3)"]
+        WGATE -->|"通过 (early_accept)"| PUB["原子发布\n(publish_verified · dirty=0)"]
+        WGATE -->|"未通过 / 无显著增益"| ROLL["冠军棘轮 / 基线弃权\n(dirty=0)"]
+    end
+
+    CTRL -->|"--deliverable paper"| S1
+    CTRL -->|"--deliverable workspace"| SOLVER
+```
+
+### CBE（v1）的 Token 消耗控制设计
+
+- **零 Token `S1 Extract`**：同主题孪生配对、Dirichlet 对数优势比 $\zeta$ 分数、MMR 多样性选择、`ECL` 混杂反转与 `ERL` 余弦否决全部在本地预设论文库 JSON 上运行，不消耗 LLM token（本地预设库测试耗时 `< 500 ms`）。
+- **零 Token `S6/S7/S8/S9` 核验**：单个内聚的 `experiment_bundle.py` 在本地隔离环境中依次驱动 `generate_split`、`fit_models` 与去目标键的 `predict_models`，完成 5-slab LORO、尺度不变 MDL、SVD 覆盖率与 `Y_new` 盲确认（`CumulativeConfirmRegistry`、KS 偏移守卫、`O_CREAT|O_EXCL` 承诺锁）。
+- **三区非对称 `Gate 4.5` 策略与 `RegimeACache` 复用**：弱候选（`low != win`）在 **0 轮内速杀**至 `S11A`；中段未过者（`low == win, mid != win`）**最多 1 轮救援**；已过 `mid` 但未过 `high` 者仅在**探针 USD/GPU 预算消耗低于 70% 时进行 1–2 轮有界复合**，并配备无损 `E_best → S12` 止盈（绝不将已过 `mid` 的胜者降级为 `S11A` 或空耗重试）；`high == win` 候选 **0 额外轮次直接止盈**进入 `S12`。`RegimeACache` 在分支间直接回放未变更的 Regime A 评估结果。
+- **精简 JSON 状态与 `EvidenceDigest`**：论文下游阶段传递紧凑的 `EvidenceDigest` JSON 摘要而非完整 `S1–S11` 文本日志；工作区提示词剥离本地确定的冗余字段（`decision_items`、`quantile_grid`），仅传递数组统计摘要而非原始矩阵，对长 `lab.py` 返回列表做截断折叠，并将 Falsifier 输出上限收紧至 `max_tokens=1024`。
+- **零 Token `S14` 预审**：在 `figure_gen` 与受控段落写作完成后、调用 4 项 ARIS 稿件审计技能前，本地确定性检查先行核对表格数值一致性与引用完整性。
+- **可配置的 Critic 开销**：默认 `--falsifier-mode same-model`（1 轮上限），当 0 条可执行反例工单存活且闸门通过时触发 `early_accept` 直接跳过第二轮；`--falsifier-mode off` 不产生 Critic 调用但仍强制执行全部确定性证伪检查；`--falsifier-mode cross-model --critic-model <spec>` 支持用户显式指定异构审查模型。
+- **单任务独立上下文**：`cbe campaign` 默认启用 `--isolate-per-task`，为每个任务启动独立子进程，避免跨任务上下文累计膨胀。
 
 ```bash
 # CBE 外层闭环（v1）
 python -m pip install --no-deps -e ./cbe
 cbe check-compat
 cbe init --run-dir ./runs/my_run --run-id my_run --venue ICLR --year 2027 --topic "你的研究主题"
+
+# 工作区可执行证伪路径（v1）
+cbe run --run-dir ./runs/ws_run --workspace ./my_workspace --deliverable workspace \
+  --model openai:gpt-4.1 --falsifier-mode same-model --max-falsifier-rounds 1
 ```
 
-[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md)
+[CBE Skill](.agents/skills/cbe-research-loop/SKILL.md) · [CBE v1 可执行证伪架构说明](docs/cbe_v1_falsification_architecture.md)
 
 ## 你的领域如何判断创新性？
 
