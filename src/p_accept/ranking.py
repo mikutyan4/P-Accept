@@ -746,9 +746,14 @@ def _v41_stage_b_rubric_text(dim: str) -> tuple[str, str]:
         )
     if dim == "experiments":
         return (
-            "EXPERIMENTS (VALIDATION RIGOR)",
-            "`experiments`: Rank strictly by evidence rigor under `evidence_paradigm` and `compute_regime` + Main-Experiment Scoping "
+            "EXPERIMENTS (VALIDATION RIGOR AND SCALE)",
+            "`experiments`: Assess rigor and experimental scale separately before ranking. Apply Main-Experiment Scoping "
             "(`pure_theory` by proof closure, lower bounds, & extremal constructions; `heavy_compute` 1-seed/Single-Locus fairness; auxiliary cross-arch sweeps exempt from multi-seed/full-baseline deductions). "
+            "For empirical claims, compare the scale actually tested with the scope claimed and with peers testing similar claims under similar constraints. "
+            "Use relevant units such as independent datasets, environments, queries, training volume and model sizes. "
+            "Distinguish independent coverage from repeated splits or seeds, proposed systems from baselines, and measured deployments from simulations. "
+            "Rank materially under-tested generalization or scaling claims below comparably rigorous, well-covered claims even with extensive ablations. "
+            "Never reward raw size alone or penalize compact designs, appropriately scoped proofs of concept, or unknown counts. "
             "Reward primary-metric wins over direct same-constraint external rivals, causal `w/o` ablations, realistic cost reporting, Core-Claim Closure (checking whether locally accurate results actually cover the headline claim's asserted bottleneck and causal chain rather than a decoupled surrogate slice, without penalizing dataset count or scale on `pure_theory`, `Minimal Canonical`, or `heavy_compute` single-locus setups), and frontier stress-testing (Honest-Boundary Protection) "
             "over omitted cited rivals, internal-variant padding, mismatched-constraint foils, relaxed win constraints, core gains reversing under unrestricted standard execution (absent external hard constraints), disproportionate overhead for mild gains, passive archive counting, or tiny sandboxes—while exempting diagnostic controls, novel settings with stated limits, non-real-time/one-off/high-assurance regimes, and early capability-unlocking proofs of concept.",
         )

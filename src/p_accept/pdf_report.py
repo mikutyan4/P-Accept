@@ -31,7 +31,6 @@ from p_accept.calibration import (
 from p_accept.protocol import format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2
 from p_accept.report import oral_summary, order_margins, veto_cap_note
-from p_accept.scale_warning import warning_labels
 
 # Restrained archival print ink palette (pure paper, rich ink, hairline gray, 1 quiet accent)
 INK = {
@@ -1043,15 +1042,6 @@ def _comparison_note(payload: dict[str, Any], zh: bool) -> str:
     return ""
 
 
-def _scale_alert(payload: dict[str, Any], zh: bool) -> tuple[str, str, str, str] | None:
-    warning = payload.get("overfitting_warning")
-    labels = warning_labels(warning, zh=zh)
-    if not labels or payload.get("calibration", {}).get("page_limit_rejected"):
-        return None
-    ink = {"Low": "green", "Moderate": "ochre", "High": "crimson"}[warning["level"]]
-    return (*labels, INK[ink])
-
-
 def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     """Build print-ready 2-part editorial HTML/CSS/SVG (Part I: Review Card, Part II: Review Feedback)."""
     is_zh = str(lang or "en").lower().startswith("zh")
@@ -1336,14 +1326,6 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
 
     today_str = date.today().strftime("%Y-%m-%d") if is_zh else date.today().strftime("%d %b %Y")
     has_stage2 = bool(stage2_card_html)
-    alert = _scale_alert(payload, is_zh)
-    alert_html = ""
-    if alert:
-        alert_title, level, hint, alert_color = alert
-        alert_html = (
-            f'<div class="scale-alert"><b>{alert_title}</b>'
-            f'<strong style="color:{alert_color}">●&nbsp; {level}</strong><span>{hint}</span></div>'
-        )
     rec_off = float(vm.get("recency_offset") or 0.0)
     scurve_svg = _render_positioning_scurve_svg(
         p_main,
@@ -1617,19 +1599,6 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     margin-bottom: {"8px" if has_stage2 else "14px"};
   }}
 
-  .scale-alert {{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 9.2pt;
-    line-height: 1.2;
-    margin: -3px 0 {"7px" if has_stage2 else "10px"};
-  }}
-  .scale-alert span {{
-    margin-left: auto;
-    color: {INK['muted']};
-    font-size: 8.5pt;
-  }}
   .card-summary {{
     font-family: {serif_font};
     font-size: {"9.5pt" if has_stage2 else "10.6pt"};
@@ -1993,7 +1962,6 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
       {stage2_card_html}
     </div>
 
-    {alert_html}
     <p class="card-summary">{html.escape(card_summary)}</p>
   </section>
 
@@ -2276,13 +2244,6 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         audit = payload.get("protocol_audit") or {}
         sources = format_peer_provenance(audit.get("provenance_counts") or {}, lang=lang)
         font_foot = font_cjk if lang == "zh" else None
-        alert = _scale_alert(payload, lang == "zh")
-        if alert:
-            label, level, hint, color = alert
-            ax.text(0.68, 1.81, f"{label} · {level}", fontproperties=font_foot,
-                    fontsize=9, fontweight="bold", color=color)
-            ax.text(7.82, 1.81, hint, fontproperties=font_foot, fontsize=8.5,
-                    color=INK["muted"], ha="right")
         if sources:
             label = "参考论文来源" if lang == "zh" else "Reference Pool Sources"
             ax.text(0.68, 1.48, f"{label} · {sources}", fontproperties=font_foot, fontsize=8.5, color=INK["muted"])

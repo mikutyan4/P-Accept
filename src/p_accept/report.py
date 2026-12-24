@@ -14,7 +14,6 @@ from p_accept.oral import ordinal
 from p_accept.protocol import PEER_SOURCE_LABELS, format_peer_provenance
 from p_accept.ranking import DIMENSIONS, DIMENSIONS_V2, DirectPairwiseResult
 from p_accept.rubric import V41_PROMPT_VERSION
-from p_accept.scale_warning import warning_labels
 
 
 def _unicode_bar(frac: float, width: int = 12) -> str:
@@ -149,7 +148,6 @@ def format_report_markdown(
     venue_noise_info: tuple[float | None, float | None] = (None, None),
     protocol_audit: dict[str, Any] | None = None,
     oral_comparison: dict[str, Any] | None = None,
-    overfitting_warning: dict[str, Any] | None = None,
 ) -> str:
     """Render an easy-to-scan Markdown report with positioning badge, gauge, and actionable feedback."""
     pi_v = float(cal_pred["venue_accept_rate"])
@@ -298,8 +296,6 @@ def format_report_markdown(
             f"| **Single-Shot Committee Lottery ($P_{{\\text{{1-shot}}}}$)** | **{p_ss:.1f}%** *(90% CI: {ss_lo:.1f}%–{ss_hi:.1f}%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |",
         ]
     )
-    labels = None if is_page_limit_reject else warning_labels(overfitting_warning)
-    alert = [f"> **{labels[0]} · {labels[1]}** — {labels[2]}", ""] if labels else []
     strong_req_note = "" if is_borda else " & Stage 2 `>50%`"
     lines.extend(
         [
@@ -307,7 +303,6 @@ def format_report_markdown(
             "",
             verdict_hdr,
             "",
-            *alert,
             "```text",
             _positioning_track(tier_idx),
             "```",

@@ -415,8 +415,12 @@ class TechnicalDossier:
             f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
             f"- **Compute Footprint & Reproducibility:** {tva.get('compute_and_artifact_status', 'N/A')}",
             f"- **Baseline, Seed & Budget Parity:** {tva.get('baseline_fairness_status', 'N/A')}",
-            "- **Evaluated Claim Scopes (Neutral):**",
         ]
+        # Stage A may have recorded the study size only in its compute routing rationale.
+        rationale = (d.get("routing_hypotheses") or {}).get("rationale")
+        if rationale:
+            lines.append(f"- **Experimental setup and scale (routing context):** {rationale}")
+        lines.append("- **Evaluated Claim Scopes (Neutral):**")
         for c in (d.get("claims") or [])[:8]:
             lines.append(f"  - `{c.get('id', 'C?')}` scope: {c.get('scope', 'N/A')}")
         comps = self._select_v41_comparisons(d.get("internal_counterfactual_comparisons") or [], limit=12)

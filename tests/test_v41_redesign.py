@@ -985,6 +985,7 @@ def test_v41_physical_aspect_isolation_and_balanced_selection(tmp_path: Path) ->
     from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
 
     p = _sample_v41_stage_a_payload(tag="ISO")
+    p["routing_hypotheses"]["rationale"] = "Tested on 17 independent workloads."
     p["novelty_lenses"] = {
         "problem_necessity_and_consequence": "Targets genuine system bandwidth limit.",
         "paradigm_and_structural_coupling": "Couples cache eviction with runtime scheduling.",
@@ -1030,6 +1031,7 @@ def test_v41_physical_aspect_isolation_and_balanced_selection(tmp_path: Path) ->
     assert "+990%_0" not in views["experiments"]
     assert "Prior Baseline Consensus:" not in views["experiments"]
     assert "CoreSupportedGate" in views["experiments"]
+    assert [dim for dim, text in views.items() if "17 independent workloads" in text] == ["experiments"]
     # clarity renders clarity specs without headline delta hype
     assert "Full pseudocode and exact KV kernel params." in views["clarity"]
     assert "+990%_0" not in views["clarity"]
@@ -1312,6 +1314,8 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
 
     monkeypatch.setattr(TechnicalDossier, "render_for_comparison", _spy_render)
 
+    scale_prompts: list[str] = []
+
     class _KvMockEval(BaseOfflineEvaluator):
         provider, model = "mock", "gpt-6.2-sol"
         supports_kv_cache = True
@@ -1320,6 +1324,8 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
             self.c3_first_slots: list[str] = []
 
         def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            if "rigor and experimental scale separately" in usr_p:
+                scale_prompts.append(usr_p)
             if "[Paper_A]" in usr_p:
                 slot_a = usr_p.split("[Paper_A Manuscript Excerpt]")[1].split("[Paper_B]")[0]
                 self.c3_first_slots.append("CAND" if "CAND_TEXT" in slot_a else "REF")
@@ -1346,6 +1352,11 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
     # Core 4 dims (novelty, methodology, experiments, overall) * 2 perms * 3 papers
     assert render_aspects.count(None) == 0
     assert render_aspects.count("overall") == 2 * 3
+    assert len(scale_prompts) == 2
+    for prompt in scale_prompts:
+        assert "on `experiments` ONLY" in prompt
+        assert prompt.count("Experimental setup and scale (routing context)") == 3
+        assert "pure_theory" in prompt and "heavy_compute" in prompt
 
     pw = ranking_mod.run_direct_pairwise_verification(
         "CAND", "CAND_TEXT", [("REF1", "REF1_TEXT"), ("REF2", "REF2_TEXT")],
