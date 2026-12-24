@@ -645,6 +645,7 @@ def _run_blind_cohort_pipeline(
     stage_prefix: str = "",
     strict_pairwise: bool = True,
     post_stage_b_sanity: dict[str, Any] | None = None,
+    report_diagnostics: dict[str, Any] | None = None,
     codex_reasoning_effort: str | None = None,
     token_mode: str = DEFAULT_TOKEN_MODE,
 ) -> tuple[TechnicalDossier, Any, list[tuple[str, TechnicalDossier, Any]], DirectPairwiseResult | None]:
@@ -916,6 +917,14 @@ def _run_blind_cohort_pipeline(
         progress.emit_stage("stage_c2", "skipped", "Pairwise disabled (--no-pairwise)")
         progress.emit_stage("stage_c3", "skipped", "Pairwise disabled (--no-pairwise)")
 
+    if is_v41 and report_diagnostics is not None:
+        from p_accept.scale_warning import assess_scale
+
+        report_diagnostics["overfitting_warning"] = assess_scale(
+            primary_dossier.dossier,
+            cand_blind_text,
+            ((d.dossier, ref_blind_map[d.paper_key]) for d in primary_ref_dossiers),
+        )
     return primary_dossier, ensemble_rank, per_model_results, pairwise_res
 
 
@@ -1709,6 +1718,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
 
     use_indep = not getattr(args, "joint_dims", False)
     use_bidir = not getattr(args, "no_swap_pairwise", False)
+    report_diagnostics: dict[str, Any] = {}
     sanity_ctx: dict[str, Any] = {
         "peer_audits": pool_audit.peer_audits,
         "strict_gate": True,
@@ -1736,6 +1746,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             stage_prefix="",
             strict_pairwise=True,
             post_stage_b_sanity=sanity_ctx,
+            report_diagnostics=report_diagnostics,
             codex_reasoning_effort=getattr(args, "codex_reasoning_effort", None),
             token_mode=token_mode,
         )
@@ -1882,8 +1893,10 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         venue_noise_info=(noise_v, n_rev),
         protocol_audit=protocol_receipt,
         oral_comparison=oral_comparison,
+        overfitting_warning=report_diagnostics.get("overfitting_warning"),
     )
     payload: dict[str, Any] = {
+        **report_diagnostics,
         "candidate": str(cand_path),
         "candidate_title": display_title,
         "venue": args.venue,
