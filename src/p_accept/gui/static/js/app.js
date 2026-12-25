@@ -813,6 +813,7 @@ async function loadInitialData() {
   const jobs = Array.isArray(jobsResp) ? jobsResp : (jobsResp.jobs || []);
   const latestActive = jobs.find((j) => j.state === "running" || j.state === "queued" || j.state === "awaiting_host");
   if (latestActive) attachToJob(latestActive.job_id);
+  else if (jobs[0]?.can_resume) attachToJob(jobs[0].job_id);
 
   renderSampleButtons();
   refreshVenueMeta();
@@ -959,11 +960,13 @@ async function handleStartClick() {
   await launchEvaluation(buildEvalRequest());
 }
 
-async function launchEvaluation(req) {
+async function launchEvaluation(req, resumeId = null) {
+  if (state.busy.start) return;
   state.busy.start = true;
   renderConfigure();
+  if (resumeId) renderLive();
   try {
-    const created = await api.startJob(req);
+    const created = resumeId ? await api.resumeJob(resumeId) : await api.startJob(req);
     setDisconnected(false);
     await attachToJob(created.job_id);
     setView("live");
@@ -972,6 +975,7 @@ async function launchEvaluation(req) {
   } finally {
     state.busy.start = false;
     renderConfigure();
+    if (resumeId) renderLive();
   }
 }
 
@@ -984,6 +988,11 @@ async function attachToJob(jobId) {
     const snap = await api.getJob(jobId);
     state.activeJob = snap;
     if (Array.isArray(snap.logs_tail)) state.jobLogs = snap.logs_tail.slice(-300);
+    if (snap.state === "failed") {
+      stopElapsedTicker();
+      renderLive();
+      return;
+    }
     if (snap.handoff) state.handoff = snap.handoff;
     if (snap.state === "awaiting_host") {
       try {
@@ -1928,7 +1937,7 @@ function renderLive() {
     const curStage = job.current_stage ? stageLabel(job.current_stage) : (stateLabel(job.state));
     stageNode.textContent = curStage;
     const activeStageObj = (job.stages || []).find((s) => s.id === job.current_stage);
-    msgNode.textContent = activeStageObj?.message || job.error || stateLabel(job.state);
+    msgNode.textContent = job.error?.message?.split("\n").pop() || activeStageObj?.message || stateLabel(job.state);
     const pct = typeof job.progress_pct === "number" ? Math.round(job.progress_pct) : null;
     progNode.textContent = pct !== null ? `${pct}%` : "…";
     cacheNode.textContent = String(job.cache_hits || 0);
@@ -1950,6 +1959,16 @@ function renderLive() {
   }
 
   const liveNodes = [];
+  if (job.state === "failed") {
+    liveNodes.push(el("section", { class: "panel-section" }, [
+      el("div", { class: "banner warn", text: job.error?.message?.split("\n").pop() || t("stateFailed") }),
+      job.can_resume ? el("p", { class: "field-hint", text: t("resumeHint") }) : null,
+      job.can_resume ? el("button", {
+        id: "btn-resume-job", class: "btn-primary", type: "button", disabled: state.busy.start,
+        text: t("btnResumeJob"), onclick: () => launchEvaluation(null, job.job_id),
+      }) : null,
+    ]));
+  }
   if (job.state === "awaiting_host" && state.handoff) {
     liveNodes.push(buildHandoffBanner(state.handoff));
   }

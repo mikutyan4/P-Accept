@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import secrets
+import shutil
 import threading
 import time
 from typing import Any
@@ -54,7 +55,18 @@ class JobManager:
         self._runners: dict[str, SubprocessRunner] = {}
         self._watchers: dict[str, JobWatcher] = {}
 
-    def start_evaluation(self, req: EvaluationRequest) -> dict[str, Any]:
+    def resume_stage_c(self, job_id: str) -> dict[str, Any]:
+        """Start a fresh event stream using only the failed job's original inputs."""
+        with self._lock:
+            original = self._jobs.get(job_id)
+            if original is None:
+                raise GuiError(404, "JOB_NOT_FOUND", f"Job not found: {job_id}")
+            if not _can_resume(original):
+                raise GuiError(409, "NOT_RESUMABLE", "Only failed Stage C jobs with checkpoints can resume.")
+            req = EvaluationRequest.from_dict(original["request"])
+        return self.start_evaluation(req, resume_from=job_id)
+
+    def start_evaluation(self, req: EvaluationRequest, *, resume_from: str | None = None) -> dict[str, Any]:
         """Re-validate preflight, create isolated job workspace, and launch evaluation."""
         check = self._preflight.check(req)
         if check["requires_protocol_override"] or check["requires_weak_override"]:
@@ -75,6 +87,12 @@ class JobManager:
             job_paths = _make_job_paths(self._jobs_root / job_id)
             now_iso = _utc_now()
             eval_args = build_evaluate_argv(req, files=self._files, job_paths=job_paths)
+            if resume_from is not None:
+                previous = self._jobs[resume_from]
+                if not _can_resume(previous) or req.to_dict() != previous["request"]:
+                    raise GuiError(409, "NOT_RESUMABLE", "Original job is no longer resumable.")
+                shutil.copyfile(previous["paths"]["cache_file"], job_paths["cache_file"])
+                eval_args.append("--resume-stage-c")
             job: dict[str, Any] = {
                 "job_id": job_id,
                 "state": "running",
@@ -101,6 +119,8 @@ class JobManager:
             }
             job["stages"]["preflight"]["state"] = "running"
             self._jobs[job_id] = job
+            if resume_from is not None:
+                previous["resumed_by"] = job_id
 
         watcher = self._create_watcher(job_id, job_paths)
         runner = SubprocessRunner(
@@ -113,8 +133,16 @@ class JobManager:
             self._watchers[job_id] = watcher
             self._runners[job_id] = runner
         self._publish(job_id, {"kind": "state", "state": "running", "stage": "preflight", "message": "Started evaluation"})
-        watcher.start()
-        runner.start()
+        try:
+            watcher.start()
+            runner.start()
+        except OSError as exc:
+            watcher.stop()
+            self._mark_failed(job_id, "Could not launch evaluation.", code="LAUNCH_FAILED")
+            if resume_from is not None:
+                with self._lock:
+                    previous.pop("resumed_by", None)
+            raise GuiError(500, "LAUNCH_FAILED", "Could not launch evaluation.") from exc
         return {"job_id": job_id, "state": "running"}
 
     def get_job(self, job_id: str) -> dict[str, Any]:
@@ -209,11 +237,16 @@ class JobManager:
         source = str(ev.get("source") or "sidecar")
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is None:
+            if job is None or job["state"] not in _ACTIVE_STATES:
                 return
             if source == "sidecar":
                 job["saw_sidecar"] = True
             if stage_id in job["stages"] and state in {"pending", "running", "completed", "skipped", "failed", "cancelled"}:
+                # Other workers may still be retrying when a Stage C call has failed.
+                current = job["current_stage"]
+                if (current in {"stage_c1", "stage_c2", "stage_c3"}
+                        and job["stages"][current]["state"] == "failed" and stage_id.startswith("stage_c")):
+                    return
                 entry = job["stages"][stage_id]
                 entry["state"] = state
                 if ev.get("completed") is not None:
@@ -224,7 +257,7 @@ class JobManager:
                     entry["unit"] = str(ev["unit"])
                 if ev.get("message"):
                     entry["message"] = str(ev["message"])
-                if state == "running":
+                if state in {"running", "failed"}:
                     job["current_stage"] = stage_id
         self._publish(job_id, ev)
 
@@ -295,9 +328,14 @@ class JobManager:
 
         err_code = "PROTOCOL_BLOCKED" if rc == 2 else "EVAL_FAILED"
         tail = "\n".join(output_text.splitlines()[-20:]).strip()
-        self._mark_failed(job_id, tail or f"p-accept exited with code {rc}", code=err_code)
         if watcher is not None:
             watcher.stop()
+            # The process can fail between watcher polls, e.g. a fast HTTP 400.
+            try:
+                watcher.poll_once()
+            except OSError:
+                pass  # A locked progress file must not leave a failed job running.
+        self._mark_failed(job_id, tail or f"p-accept exited with code {rc}", code=err_code)
 
     def _finalize_from_report(self, job_id: str, report_json: Path) -> None:
         try:
@@ -331,7 +369,7 @@ class JobManager:
     def _mark_failed(self, job_id: str, message: str, *, code: str = "EVAL_FAILED") -> None:
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is None or job["state"] == "cancelled":
+            if job is None or job["state"] in {"cancelled", "succeeded"}:
                 return
             job["state"] = "failed"
             job["finished_at"] = _utc_now()
@@ -361,6 +399,14 @@ def _make_job_paths(job_dir: Path) -> dict[str, Path]:
     }
 
 
+def _can_resume(job: dict[str, Any]) -> bool:
+    if (job["state"] != "failed" or job.get("resumed_by") or not job["request"]["use_cache"]
+            or job["current_stage"] not in {"stage_c1", "stage_c2", "stage_c3"}):
+        return False
+    path = job["paths"]["cache_file"]
+    return path.is_file() and not path.is_symlink() and path.stat().st_size > 0
+
+
 def _snapshot(job: dict[str, Any]) -> dict[str, Any]:
     stages = [dict(job["stages"][sid]) for sid in STAGE_IDS]
     done = sum(1 for s in stages if s["state"] in {"completed", "skipped"})
@@ -376,6 +422,7 @@ def _snapshot(job: dict[str, Any]) -> dict[str, Any]:
         "elapsed_s": elapsed,
         "stages": stages,
         "current_stage": job["current_stage"],
+        "can_resume": _can_resume(job),
         "progress_pct": pct,
         "cache_hits": int(job["cache_hits"]),
         "logs_tail": list(job["logs"])[-80:],

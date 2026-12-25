@@ -30,6 +30,7 @@ _RE_FILE_PAGE_CHECK = re.compile(r"^/api/files/([^/]+)/page-check$")
 _RE_FILE_BLIND_PREVIEW = re.compile(r"^/api/files/([^/]+)/blind-preview$")
 _RE_JOB = re.compile(r"^/api/jobs/([^/]+)$")
 _RE_JOB_CANCEL = re.compile(r"^/api/jobs/([^/]+)/cancel$")
+_RE_JOB_RESUME = re.compile(r"^/api/jobs/([^/]+)/resume$")
 _RE_JOB_HANDOFF = re.compile(r"^/api/jobs/([^/]+)/handoff$")
 _RE_JOB_WATCH = re.compile(r"^/api/jobs/([^/]+)/watch$")
 _RE_REPORT = re.compile(r"^/api/reports/([^/]+)$")
@@ -351,6 +352,11 @@ def _handle_post_dynamic(handler: Any, ctx: Any, path: str) -> bool:
         if isinstance(max_montages, bool) or not isinstance(max_montages, int) or not (1 <= max_montages <= 4):
             raise GuiError(400, "INVALID_FIELD", "max_montages must be in [1, 4]", field="max_montages")
         handler.send_json(200, ctx.files.generate_blind_preview(file_id, max_montages=max_montages))
+        return True
+    if m := _RE_JOB_RESUME.match(path):
+        if _read_json_body(handler):
+            raise GuiError(400, "INVALID_BODY", "Resume uses only the original job settings.")
+        handler.send_json(202, ctx.jobs.resume_stage_c(_validate_id(m.group(1), "job_id")))
         return True
     if m := _RE_JOB_CANCEL.match(path):
         _read_json_body(handler)

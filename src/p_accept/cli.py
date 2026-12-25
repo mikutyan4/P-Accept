@@ -466,6 +466,22 @@ def cmd_blind(args: argparse.Namespace) -> int:
     return 0
 
 
+class _CheckpointOnlyEvaluator(BaseOfflineEvaluator):
+    """Preserve cache identity and capabilities, but never reissue Stage A/B calls."""
+
+    def __init__(self, source: BaseOfflineEvaluator):
+        self.provider = source.provider
+        self.model = source.model
+        self.cache_options = getattr(source, "cache_options", ())
+        self.supports_vision = source.supports_vision
+
+    def complete_json(self, *args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError(
+            "Stage C resume stopped before inference: Stage A/B cache does not match. "
+            "Check the original manuscript, reference pool and model."
+        )
+
+
 def _run_single_model_stages(
     model_spec: str,
     cand: RawPaper,
@@ -645,6 +661,7 @@ def _run_blind_cohort_pipeline(
     stage_prefix: str = "",
     strict_pairwise: bool = True,
     post_stage_b_sanity: dict[str, Any] | None = None,
+    resume_stage_c: bool = False,
     codex_reasoning_effort: str | None = None,
     token_mode: str = DEFAULT_TOKEN_MODE,
 ) -> tuple[TechnicalDossier, Any, list[tuple[str, TechnicalDossier, Any]], DirectPairwiseResult | None]:
@@ -755,7 +772,8 @@ def _run_blind_cohort_pipeline(
         progress.emit_stage(
             "stage_a",
             "running",
-            f"{stage_prefix}Running Stage A dossier extraction & Stage B ranking",
+            "Verifying Stage A/B checkpoints (no inference)" if resume_stage_c
+            else f"{stage_prefix}Running Stage A dossier extraction & Stage B ranking",
             total=1 + len(refs),
             unit="papers",
         )
@@ -776,7 +794,8 @@ def _run_blind_cohort_pipeline(
                 workers=workers,
                 ckpt=ckpt,
                 independent_dims=use_indep,
-                evaluator=evaluators_by_spec[m_spec],
+                evaluator=(_CheckpointOnlyEvaluator(evaluators_by_spec[m_spec]) if resume_stage_c
+                           else evaluators_by_spec[m_spec]),
                 visibility_by_pid=visibility_by_pid,
                 dim_perm_limits=dim_perm_limits,
             )
@@ -869,10 +888,13 @@ def _run_blind_cohort_pipeline(
             f"{stage_prefix}[3/4] Running Stage C {stage_c_desc}, "
             f"{len(anchors)} {anchor_label}, {duel_mode}, models={len(models_to_run)}, workers={workers})..."
         )
-        progress.emit_stage("stage_c1", "running", f"{stage_prefix}Running Stage C prosecutor/defender/judge arbitration")
         pw_prompt_ver = V41_PROMPT_VERSION if is_v41 else prompt_ver
         pw_results: list[DirectPairwiseResult] = []
         for m_spec in models_to_run:
+            if is_v41:
+                progress.emit_stage("stage_c1", "running", f"{stage_prefix}Checking for evidence-based charges")
+            else:
+                progress.emit_stage("stage_c3", "running", f"{stage_prefix}Running pairwise comparisons")
             r_pw = run_direct_pairwise_verification(
                 cand.paper_id,
                 cand_blind_text,
@@ -896,8 +918,9 @@ def _run_blind_cohort_pipeline(
             )
             pw_results.append(r_pw)
         pairwise_res = aggregate_pairwise_results(pw_results)
-        progress.emit_stage("stage_c1", "completed", f"{stage_prefix}Stage C1 completed")
-        progress.emit_stage("stage_c2", "completed", f"{stage_prefix}Stage C2 completed")
+        if not is_v41:
+            progress.emit_stage("stage_c1", "skipped", f"{stage_prefix}Direct comparisons only")
+            progress.emit_stage("stage_c2", "skipped", f"{stage_prefix}Direct comparisons only")
         progress.emit_stage("stage_c3", "completed", f"{stage_prefix}Stage C3 completed")
         if is_v41:
             _, post_esc_reasons = should_escalate_v41_stage_c(
@@ -1525,6 +1548,10 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     progress.emit_stage("preflight", "completed", "Protocol pre-flight check passed")
     progress.emit_stage("peers", "running", f"Assembling reference pool for {args.ref_venue} ({prior_yr})")
     comparison_preset = args.comparison_preset
+    resume_stage_c = bool(getattr(args, "resume_stage_c", False))
+    if resume_stage_c and (args.no_cache or not args.checkpoint or not Path(args.checkpoint).is_file()):
+        print("Stage C resume requires the original checkpoint file.", file=sys.stderr)
+        return 2
     auto_fetched = False
     if args.refs_dir:
         refs_dir = Path(args.refs_dir)
@@ -1543,7 +1570,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if not eff_topic and ref_selection == "topic_matched":
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
         query_text = (cand.abstract or cand.raw_text) if ref_selection == "topic_matched" else ""
-        if comparison_preset:
+        if resume_stage_c:
+            print(f"[0/4] Reusing local peers in {refs_dir} for Stage C resume.")
+        elif comparison_preset:
             print(
                 f"[0/4] Fetching {required_k} matched {comparison_preset['venue']} "
                 f"{comparison_preset['year']} accepts from the pinned catalog."
@@ -1582,6 +1611,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     pool_blocked = (len(refs) < required_k) or (pool_audit.low_relevance and not override_reason)
     if pool_blocked:
         progress.emit_stage("peers", "failed", f"Reference pool audit failed ({len(refs)}/{required_k} valid peers)")
+        if resume_stage_c:
+            print("Stage C resume requires the original reference pool. No papers were downloaded.", file=sys.stderr)
+            return 2
         eff_topic = (getattr(args, "ref_topic", "") or "").strip() or extract_candidate_topic_query(cand, max_terms=5)
         suggestions = suggest_same_field_papers(
             args.ref_venue,
@@ -1736,6 +1768,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             stage_prefix="",
             strict_pairwise=True,
             post_stage_b_sanity=sanity_ctx,
+            resume_stage_c=resume_stage_c,
             codex_reasoning_effort=getattr(args, "codex_reasoning_effort", None),
             token_mode=token_mode,
         )
@@ -2533,6 +2566,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A/B/C calls (default: 6)")
     p_eval.add_argument("--seed", type=int, default=42)
     p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL cache file (default: ~/.cache/p-accept/eval_cache.jsonl)")
+    p_eval.add_argument("--resume-stage-c", action="store_true",
+                        help="Reuse local peers and require matching Stage A/B checkpoints before continuing Stage C")
     p_eval.add_argument("--no-cache", action="store_true", help="Disable persistent content-hashed dossier/ranking cache")
     p_eval.add_argument("--no-pdf", action="store_true", help="Skip automatic PDF report generation alongside Markdown/JSON")
     p_eval.add_argument("--lang", choices=["en", "zh"], default="en", help="PDF report language: en (English, default) or zh (Simplified Chinese)")

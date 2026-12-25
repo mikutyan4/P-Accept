@@ -378,10 +378,12 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> N
 
     monkeypatch.setattr(cli_mod, "create_evaluator", lambda spec, **kw: _V41EscalatingMock())
     out_mock = tmp_path / "mock_v41.md"
+    checkpoint = tmp_path / "resume.jsonl"
     mock_argv = [
         "evaluate", "--candidate", str(cand_pdf), "--refs-dir", str(refs_dir), "--no-oral",
         "--venue", "ICLR", "--year", "2026", "--ref-year", "2025", "--k", "10", "--permutations", "3",
-        "--token-mode", "standard", "--prompt-version", "v4_1", "--model", "mock:gpt-6.2-sol", "--no-cache", "--no-pdf", "--out", str(out_mock),
+        "--token-mode", "standard", "--prompt-version", "v4_1", "--model", "mock:gpt-6.2-sol",
+        "--checkpoint", str(checkpoint), "--no-pdf", "--out", str(out_mock),
     ]
     assert cli_mod.cmd_evaluate(parser.parse_args(mock_argv)) == 0
     mock_payload = json.loads(out_mock.with_suffix(".json").read_text(encoding="utf-8"))
@@ -395,6 +397,28 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> N
     assert "Stage A Factual Skeleton Audit (`v4_1`)" in md_txt
     assert "+18.0% (+7.4 tok/s) at equal VRAM" in md_txt
     assert "Context-Isolated 3-Step Arbitration" in md_txt
+
+    # Replay up to C1, then verify a missing earlier entry stops before any inference.
+    records = checkpoint.read_text(encoding="utf-8").splitlines(keepends=True)
+    first_c = next(i for i, line in enumerate(records) if "charges" in json.loads(line).get("parsed", {}))
+    calls = []
+    original = _V41EscalatingMock.complete_json
+
+    def only_c(self, system, user, **kwargs):
+        calls.append(system)
+        assert "Blind Evidence Prosecutor" in system or "Evidence-Bound Manuscript Defender" in system or "[Paper_A]" in user
+        return original(self, system, user, **kwargs)
+
+    monkeypatch.setattr(_V41EscalatingMock, "complete_json", only_c)
+    resume_argv = mock_argv + ["--resume-stage-c"]
+    checkpoint.write_text("".join(records[:first_c]), encoding="utf-8")
+    assert cli_mod.cmd_evaluate(parser.parse_args(resume_argv)) == 0
+    assert calls and "Blind Evidence Prosecutor" in calls[0]
+    calls.clear()
+    checkpoint.write_text("".join(records[:first_c - 1]), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Stage A/B cache does not match"):
+        cli_mod.cmd_evaluate(parser.parse_args(resume_argv))
+    assert not calls
 
 
 def test_v41_cli_e2e_host_subagent_conflict_escalation(tmp_path: Path) -> None:
@@ -1641,7 +1665,14 @@ def test_v41_active_dims_validation() -> None:
     assert partial_rk.feature_dict_v2()["r_novelty"] == 0.65
 
 
-def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
+@pytest.mark.parametrize("first_reply", [None, {"wrong": []}, {"resolutions": []}])
+def test_v41_c1_c2_candidate_only_no_leak_and_truncation(monkeypatch, first_reply, tmp_path) -> None:
+    progress_events = []
+    monkeypatch.setattr(
+        ranking_mod.progress, "emit_stage",
+        lambda stage, state, *args, **kwargs: progress_events.append((stage, state)),
+    )
+
     class _LeakAndTruncEval(BaseOfflineEvaluator):
         provider, model = "mock", "gpt-6.2-sol"
         supports_kv_cache = True
@@ -1657,6 +1688,8 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
                 })
             if "Evidence-Bound Manuscript Defender" in system_prompt:
                 self.c2_prompts.append(user_prompt)
+                if first_reply is not None and len(self.c2_prompts) == 1:
+                    return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=first_reply)
                 return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed={
                     "resolutions": [{"charge_id": "Q1", "verification_status": "supported", "impact": "none", "evidence_span": "Sec 3", "affected_claims": ["C1"], "resolution_note": "Verified."}],
                     "routing_override": {"override": False, "new_contribution_type": None, "new_evidence_paradigm": None, "evidence_reason": "None"},
@@ -1669,11 +1702,13 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
     long_cand = "Abstract\nMethod\n" + ("C" * 50000) + "\nAppendix Proof\n" + ("D" * 1000)
     long_ref = "Abstract\nMethod\n" + ("R" * 50000) + "\nAppendix Proof\n" + ("E" * 1000)
     leak_ev = _LeakAndTruncEval()
+    checkpoint = ranking_mod.CheckpointStore(tmp_path / "stage-c.jsonl")
     pw_res = ranking_mod.run_direct_pairwise_verification(
         candidate_key="cand_k",
         candidate_blind_text=long_cand,
         anchor_refs=[("ref_k", long_ref)],
         evaluator=leak_ev,
+        checkpoint=checkpoint,
         bidirectional=True,
         workers=2,
         prompt_version=ranking_mod.V41_PROMPT_VERSION,
@@ -1687,7 +1722,15 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
         isolated_v41_arbitration=True,
         v41_c1_c2_candidate_only=True,
     )
-    assert len(leak_ev.c2_prompts) == 1
+    assert len(leak_ev.c2_prompts) == 1 + int(first_reply is not None)
+    if first_reply is not None:
+        assert "SCHEMA VALIDATION ERROR" in leak_ev.c2_prompts[1]
+    records = [json.loads(line)["parsed"] for line in checkpoint.path.read_text(encoding="utf-8").splitlines()]
+    assert len(records) == 4  # One C1, one validated C2, two duel orientations.
+    assert records[1]["resolutions"][0]["charge_id"] == "Q1"
+    assert progress_events.index(("stage_c1", "completed")) < progress_events.index(("stage_c2", "running"))
+    assert progress_events.index(("stage_c2", "running")) < progress_events.index(("stage_c2", "completed"))
+    assert progress_events.index(("stage_c2", "completed")) < progress_events.index(("stage_c3", "running"))
     assert "stage_c_truncated=True" in leak_ev.c2_prompts[0]
     assert "stage_c_truncated=False" not in leak_ev.c2_prompts[0]
     assert len(leak_ev.c3_prompts) == 2
