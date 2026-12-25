@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pymupdf
 import pytest
+from openai import BadRequestError
 
 from p_accept.cli import main
 from p_accept.dossier import TechnicalDossier, aggregate_stage_a_veto_and_champion, extract_dossier
@@ -70,7 +72,9 @@ def test_openai_compat_encodes_images_and_falls_back_when_unsupported(tmp_path: 
     def _fallback_create(**kwargs):
         calls.append(kwargs)
         if isinstance(kwargs["messages"][1]["content"], list):
-            raise RuntimeError("400 Bad Request: image_url content type is not supported by this model")
+            message = "image_url content type is not supported by this model"
+            response = httpx.Response(400, request=httpx.Request("POST", "https://example.invalid"))
+            raise BadRequestError(message, response=response, body={"message": message})
         msg = SimpleNamespace(content='{"ok": "text_only"}')
         choice = SimpleNamespace(message=msg)
         usage = SimpleNamespace(prompt_tokens=8, completion_tokens=4)

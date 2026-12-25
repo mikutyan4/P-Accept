@@ -733,6 +733,56 @@ def test_icml_peer_selector_keeps_icml_calibration(gui_env):
     assert client.post_json("/api/peers/search", {**req, "ref_venue": "NONEXISTENT_CONF"})[0] == 400
 
 
+def test_resume_after_fast_stage_c_failure(gui_env, monkeypatch):
+    from p_accept.gui.runner import SubprocessRunner
+
+    client = gui_env["client"]
+    _, cfg = client.get_json("/api/config")
+    req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": "ICLR", "year": 2027,
+           "token_mode": "save", "model": "custom:gpt-6.3-astra"}
+    paths = []
+
+    def fake_start(runner):
+        args = runner._cmd
+        path = Path(args[args.index("--checkpoint") + 1])
+        paths.append(path)
+        if "--resume-stage-c" not in args:
+            path.write_bytes(b'{"cache_key":"original"}\n')
+            # A fast error may arrive before the watcher's next progress poll.
+            runner._progress_file.write_text(
+                '{"stage":"stage_c1","state":"completed"}\n'
+                '{"stage":"stage_c2","state":"failed"}\n'
+                '{"stage":"stage_c1","state":"running","message":"Other worker retrying"}\n', encoding="utf8",
+            )
+            runner._on_exit(1, "HTTP 400")
+        else:
+            assert path.read_bytes() == paths[0].read_bytes()
+            assert args[args.index("--model") + 1] == req["model"]
+            with path.open("ab") as stream:
+                stream.write(b'{"cache_key":"new"}\n')
+            out = Path(args[args.index("--out") + 1]).with_suffix(".json")
+            out.write_bytes(EXAMPLE_CLM.read_bytes())
+            runner._on_exit(0, "")
+
+    monkeypatch.setattr(SubprocessRunner, "start", fake_start)
+    status, job = client.post_json("/api/jobs", req)
+    assert status == 202
+    path = "/api/jobs/" + job["job_id"]
+    _, failed = client.get_json(path)
+    assert failed["current_stage"] == "stage_c2" and failed["can_resume"]
+    assert client.post_json(path + "/resume", {"model": "other"})[0] == 400
+    assert client.post_json(path + "/resume", {}, include_csrf=False)[0] == 403
+    status, resumed = client.post_json(path + "/resume", {})
+    assert status == 202 and resumed["job_id"] != job["job_id"]
+    new_path = "/api/jobs/" + resumed["job_id"]
+    _, success = client.get_json(new_path)
+    assert success["state"] == "succeeded" and success["report_id"]
+    assert paths[0] != paths[1]
+    assert paths[0].read_bytes() == b'{"cache_key":"original"}\n'
+    assert client.post_json(path + "/resume", {})[0] == 409
+    assert client.post_json(new_path + "/resume", {})[0] == 409
+
+
 def test_job_subprocess_sse_replay_and_cancel(gui_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     client: _GuiClient = gui_env["client"]
     tmp_path: Path = gui_env["tmp_path"]

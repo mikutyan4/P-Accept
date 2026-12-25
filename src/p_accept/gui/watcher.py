@@ -42,6 +42,7 @@ class JobWatcher:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._progress_offset = 0
+        self._poll_lock = threading.Lock()
         self._progress_partial = ""
         self._last_task_sig: tuple[str, int, int] | None = None
         self._last_cache_count = -1
@@ -65,6 +66,10 @@ class JobWatcher:
 
     def poll_once(self) -> bool:
         """Run one reconciliation pass; returns True if new activity was observed."""
+        with self._poll_lock:
+            return self._poll_files()
+
+    def _poll_files(self) -> bool:
         active = False
         if self._tail_progress_jsonl():
             active = True
