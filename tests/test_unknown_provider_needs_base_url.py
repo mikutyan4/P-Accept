@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from p_accept.evaluators import create_evaluator, openai_compat
+from p_accept.evaluators.base import CheckpointStore
 from p_accept.evaluators.openai_compat import PROVIDER_DEFAULTS
 
 
@@ -77,3 +78,30 @@ def test_known_providers_keep_their_base_url(sent, monkeypatch, provider):
     monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1")
     ev = create_evaluator(f"{provider}:m", api_key="k")
     assert str(ev._client.base_url).rstrip("/") == PROVIDER_DEFAULTS[provider]["base_url"].rstrip("/")
+    assert CheckpointStore.evaluator_key_parts(ev) == (provider, "m")
+    custom = create_evaluator(f"{provider}:m", api_key="k", base_url="https://local.invalid/v1")
+    assert CheckpointStore.evaluator_key_parts(custom) != (provider, "m")
+
+
+def test_checkpoint_distinguishes_endpoints_for_the_same_model(sent, monkeypatch):
+    first = "http://127.0.0.1:8000/v1"
+    second = "http://127.0.0.1:8001/v1"
+    monkeypatch.setenv("OPENAI_BASE_URL", first)
+    ev = create_evaluator("vllm:m", api_key="k")
+    monkeypatch.setenv("OPENAI_BASE_URL", second)
+    other = create_evaluator("vllm:m", api_key="k")
+    same = create_evaluator("vllm:m", api_key="rotated", base_url=first + "/")
+    distinct_path = create_evaluator("vllm:m", api_key="k", base_url=first + "//")
+    parts = CheckpointStore.evaluator_key_parts(ev)
+    assert first not in repr(parts)
+    assert parts != CheckpointStore.evaluator_key_parts(other)
+    assert parts != CheckpointStore.evaluator_key_parts(distinct_path)
+    assert parts == CheckpointStore.evaluator_key_parts(same)
+    assert sent == []
+
+
+def test_checkpoint_preserves_a_slash_in_the_endpoint_query(sent):
+    url = "https://local.invalid/v1?target=one"
+    first = create_evaluator("vllm:m", api_key="k", base_url=url)
+    second = create_evaluator("vllm:m", api_key="k", base_url=url + "/")
+    assert CheckpointStore.evaluator_key_parts(first) != CheckpointStore.evaluator_key_parts(second)
