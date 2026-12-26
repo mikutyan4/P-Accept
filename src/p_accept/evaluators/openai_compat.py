@@ -130,7 +130,9 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
             default_headers=default_headers or None,
         )
         # Keep default-provider checkpoints usable while separating custom deployments of the same model.
-        endpoint = str(self._client.base_url)
+        url = self._client.base_url
+        # raw_path supplies the implicit root slash without decoding escaped paths or changing the query.
+        endpoint = str(url.copy_with(raw_path=url.raw_path))
         self.cache_options: tuple[str, ...] = ()
         if endpoint.removesuffix("/") != cfg.get("base_url", "").removesuffix("/"):
             self.cache_options = (CheckpointStore.make_key("endpoint", endpoint),)
