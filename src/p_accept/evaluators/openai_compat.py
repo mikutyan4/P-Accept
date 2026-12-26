@@ -17,7 +17,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract_json_object
+from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse, extract_json_object
 
 PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     "openrouter": {
@@ -129,6 +129,13 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
             timeout=timeout,
             default_headers=default_headers or None,
         )
+        # Keep default-provider checkpoints usable while separating custom deployments of the same model.
+        url = self._client.base_url
+        # raw_path supplies the implicit root slash without decoding escaped paths or changing the query.
+        endpoint = str(url.copy_with(raw_path=url.raw_path))
+        self.cache_options: tuple[str, ...] = ()
+        if endpoint.removesuffix("/") != cfg.get("base_url", "").removesuffix("/"):
+            self.cache_options = (CheckpointStore.make_key("endpoint", endpoint),)
 
     def complete_json(
         self,
