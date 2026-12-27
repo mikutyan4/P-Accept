@@ -685,9 +685,21 @@ def _is_terminal_heading(text: str, match: re.Match[str]) -> bool:
     return not (prev_end.islower() or prev_end == ",")
 
 
+# Cap fractional cutoffs so huge appendices do not push them past Acknowledgments/References.
+_MAX_TERMINAL_MIN_POS = 8000
+_MAX_INLINE_TERMINAL_MIN_POS = 12000
+
+
+def _terminal_section_min_positions(text_len: int) -> tuple[int, int]:
+    return (
+        min(int(0.20 * text_len), _MAX_TERMINAL_MIN_POS),
+        min(int(0.35 * text_len), _MAX_INLINE_TERMINAL_MIN_POS),
+    )
+
+
 def _strip_terminal_sections(text: str) -> str:
     """Truncate text at Acknowledgments / References / Appendix / Funding."""
-    min_pos = int(0.20 * len(text))
+    min_pos, inline_min_pos = _terminal_section_min_positions(len(text))
     earliest = len(text)
     for match in _TERMINAL_SECTION_RE.finditer(text):
         if not _is_terminal_heading(text, match):
@@ -697,7 +709,6 @@ def _strip_terminal_sections(text: str) -> str:
         if match.start("header") >= min_pos:
             earliest = match.start()
             break
-    inline_min_pos = int(0.35 * len(text))
     for match in _INLINE_TERMINAL_SECTION_RE.finditer(text):
         if match.start() >= inline_min_pos:
             earliest = min(earliest, match.start())
@@ -712,8 +723,7 @@ def split_body_and_technical_appendix(text: str) -> tuple[str, str, dict[str, An
     Author Contributions, Competing Interests, Ethics Statement, Broader Impact, Artifact Appendix)
     while preserving Appendix proofs, derivations, ablations, and experimental specifications.
     """
-    min_pos = int(0.20 * len(text))
-    inline_min_pos = int(0.35 * len(text))
+    min_pos, inline_min_pos = _terminal_section_min_positions(len(text))
 
     anchor_events: list[tuple[int, int, str, str]] = []
     bare_lettered_events: list[tuple[int, int, str, str]] = []
