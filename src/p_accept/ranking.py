@@ -945,7 +945,7 @@ def _run_dim_fork(
         elif dim == "overall":
             sys_prompt = load_v41_prompt_text("v41_stage_b_overall_system")
             suffix = RANKING_V41_OVERALL_SUFFIX.format(n_papers=n_items, rubric=v41_rubric_txt)
-            max_tok = 650
+            max_tok = 1000 if n_items >= 10 else 650
         else:
             sys_prompt = load_v41_prompt_text("v41_stage_b_credibility_system")
             suffix = RANKING_V41_DIM_SUFFIX.format(
@@ -957,7 +957,7 @@ def _run_dim_fork(
         if dim == "overall":
             overall_tpl = RANKING_RULER_OVERALL_SUFFIX if is_ruler else RANKING_FORK_OVERALL_SUFFIX
             suffix = overall_tpl.format(n_papers=n_items, rubric=DIM_RUBRICS["overall"])
-            max_tok = 650 if is_ruler else 1600
+            max_tok = (1000 if n_items >= 10 else 650) if is_ruler else 1600
         else:
             dim_tpl = RANKING_RULER_DIM_SUFFIX if is_ruler else RANKING_FORK_DIM_SUFFIX
             suffix = dim_tpl.format(
