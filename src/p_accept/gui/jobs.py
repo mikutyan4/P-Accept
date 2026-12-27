@@ -195,12 +195,19 @@ class JobManager:
         for watcher in watchers:
             watcher.stop()
 
+    def _can_watcher_finalize(self, job_id: str) -> bool:
+        # Local subprocess runs finalize in _handle_exit so report.pdf and exit code are authoritative.
+        with self._lock:
+            job = self._jobs.get(job_id)
+            return job is not None and job["state"] == "awaiting_host"
+
     def _create_watcher(self, job_id: str, job_paths: dict[str, Path]) -> JobWatcher:
         return JobWatcher(
             job_paths,
             on_event=lambda ev: self._handle_progress_event(job_id, ev),
             on_cache_count=lambda count: self._handle_cache_count(job_id, count),
             on_report_ready=lambda path: self._finalize_from_report(job_id, path),
+            can_finalize_report=lambda: self._can_watcher_finalize(job_id),
         )
 
     def _handle_progress_event(self, job_id: str, ev: dict[str, Any]) -> None:
@@ -264,12 +271,13 @@ class JobManager:
             watcher = self._watchers.get(job_id)
 
         if rc == 0:
+            if watcher is not None:
+                watcher.stop()
+                watcher.flush_progress()
             if paths["report_json"].is_file():
                 self._finalize_from_report(job_id, paths["report_json"])
             else:
                 self._mark_failed(job_id, "CLI exited 0 but report.json was not written.")
-            if watcher is not None:
-                watcher.stop()
             return
 
         if rc == EXIT_SUBAGENT_PENDING:
@@ -293,11 +301,12 @@ class JobManager:
             })
             return
 
+        if watcher is not None:
+            watcher.stop()
+            watcher.flush_progress()
         err_code = "PROTOCOL_BLOCKED" if rc == 2 else "EVAL_FAILED"
         tail = "\n".join(output_text.splitlines()[-20:]).strip()
         self._mark_failed(job_id, tail or f"p-accept exited with code {rc}", code=err_code)
-        if watcher is not None:
-            watcher.stop()
 
     def _finalize_from_report(self, job_id: str, report_json: Path) -> None:
         try:

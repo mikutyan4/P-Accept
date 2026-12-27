@@ -1978,15 +1978,17 @@ def _write_evaluation_outputs(
             "proxies. Official award and presentation designations are pending.\n"
         )
 
+    pdf_lang = str(getattr(args, "lang", "en") or "en")
     md_out.write_text(report_md, encoding="utf-8")
+    # Signal PDF rendering before report.json appears so awaiting_host watchers do not finalize early.
+    if pdf_out is not None:
+        progress.emit_stage("pdf_render", "running", f"Rendering dashboard PDF ({pdf_lang})")
     json_out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     saved_msg = f"Saved report to {md_out} and JSON to {json_out}"
     if pdf_out is not None:
         from p_accept.pdf_report import render_report_pdf
 
-        pdf_lang = str(getattr(args, "lang", "en") or "en")
-        progress.emit_stage("pdf_render", "running", f"Rendering dashboard PDF ({pdf_lang})")
         engine = render_report_pdf(payload, pdf_out, lang=pdf_lang)
         saved_msg += f" and PDF ({engine}, {pdf_lang}) to {pdf_out}"
         progress.emit_stage("pdf_render", "completed", f"Rendered PDF ({engine}, {pdf_lang})")
