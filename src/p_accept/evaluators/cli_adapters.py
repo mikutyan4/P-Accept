@@ -8,6 +8,8 @@ or browse the internet.
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -18,6 +20,41 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract
 
 DEFAULT_CODEX_EFFORT = "medium"
 CODEX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+_HIGH_EFFORT_TIERS = frozenset({"high", "xhigh", "max", "ultra"})
+DEFAULT_CODEX_TIMEOUT_S = 360.0
+HIGH_EFFORT_CODEX_TIMEOUT_S = 1200.0
+_CODEX_AUTH_STATE_FILES = (
+    "auth.json",
+    "models_cache.json",
+    "version.json",
+    "cap_sid",
+    "installation_id",
+)
+_CODEX_DISABLED_FEATURES = (
+    "apps",
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "unified_exec",
+    "multi_agent",
+    "multi_agent_v2",
+)
+
+
+def _prepare_isolated_codex_home(dest: Path) -> Path:
+    """Create a minimal CODEX_HOME containing only auth/catalog state (no AGENTS.md, skills, or MCP config)."""
+    dest.mkdir(parents=True, exist_ok=True)
+    raw_home = (os.environ.get("CODEX_HOME") or "").strip()
+    source_home = Path(raw_home).expanduser() if raw_home else (Path.home() / ".codex")
+    if source_home.is_dir():
+        for fname in _CODEX_AUTH_STATE_FILES:
+            src = source_home / fname
+            if src.is_file():
+                try:
+                    shutil.copy2(src, dest / fname)
+                except OSError:
+                    pass
+    return dest
 
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
@@ -29,15 +66,29 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
     def __init__(
         self,
         model: str = "gpt-6-luna",
-        timeout: float = 240.0,
+        timeout: float | None = None,
         *,
         reasoning_effort: str | None = None,
+        service_tier: str | None = None,
     ) -> None:
         self.model = model
-        self.timeout = timeout
         self.reasoning_effort = reasoning_effort if reasoning_effort is not None else DEFAULT_CODEX_EFFORT
         if self.reasoning_effort not in CODEX_REASONING_EFFORTS:
             raise ValueError(f"Invalid Codex reasoning effort: {self.reasoning_effort!r}")
+        if timeout is None:
+            env_timeout = (os.environ.get("P_ACCEPT_CODEX_TIMEOUT") or "").strip()
+            if env_timeout:
+                self.timeout = float(env_timeout)
+            else:
+                self.timeout = (
+                    HIGH_EFFORT_CODEX_TIMEOUT_S
+                    if self.reasoning_effort in _HIGH_EFFORT_TIERS
+                    else DEFAULT_CODEX_TIMEOUT_S
+                )
+        else:
+            self.timeout = float(timeout)
+        raw_tier = service_tier if service_tier is not None else (os.environ.get("P_ACCEPT_CODEX_SERVICE_TIER") or "")
+        self.service_tier = raw_tier.strip() or None
 
     @property
     def cache_options(self) -> tuple[str, ...]:
@@ -64,9 +115,12 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
         for attempt in range(retries):
             t0 = time.perf_counter()
             with tempfile.TemporaryDirectory(prefix="p_accept_codex_") as tmpdir:
-                out_file = Path(tmpdir) / "last_msg.txt"
+                tmp_path = Path(tmpdir)
+                out_file = tmp_path / "last_msg.txt"
+                iso_home = _prepare_isolated_codex_home(tmp_path / "codex_home")
+                codex_bin = shutil.which("codex") or "codex"
                 cmd = [
-                    "codex",
+                    codex_bin,
                     "exec",
                     "--ephemeral",
                     "--ignore-user-config",
@@ -79,10 +133,16 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     'web_search="disabled"',
                     "-c",
                     f'model_reasoning_effort="{self.reasoning_effort}"',
+                    "-c",
+                    'model_reasoning_summary="detailed"',
+                    "-c",
+                    'approval_policy="never"',
                     "-o",
                     str(out_file),
                 ]
-                for feature in ("apps", "plugins", "shell_tool", "unified_exec", "multi_agent"):
+                if self.service_tier:
+                    cmd.extend(["-c", f'service_tier="{self.service_tier}"'])
+                for feature in _CODEX_DISABLED_FEATURES:
                     cmd.extend(["--disable", feature])
                 if image_paths:
                     for img in image_paths:
@@ -90,10 +150,13 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                         if img_p.exists():
                             cmd.extend(["-i", str(img_p.resolve())])
                 cmd.append("-")
+                sub_env = dict(os.environ)
+                sub_env["CODEX_HOME"] = str(iso_home)
                 try:
                     proc = subprocess.run(
                         cmd,
                         cwd=tmpdir,
+                        env=sub_env,
                         input=full_prompt,
                         capture_output=True,
                         encoding="utf-8",
@@ -152,8 +215,9 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
         for attempt in range(retries):
             t0 = time.perf_counter()
             with tempfile.TemporaryDirectory(prefix="p_accept_claude_") as tmpdir:
+                claude_bin = shutil.which("claude") or "claude"
                 cmd = [
-                    "claude",
+                    claude_bin,
                     "-p",
                     "--tools",
                     "",

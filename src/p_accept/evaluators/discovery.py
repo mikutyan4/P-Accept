@@ -107,10 +107,11 @@ def resolve_evaluator_spec(
         return "host:subagent", "CURSOR_EXTENSION_HOST_ROLE=agent-exec, using isolated host subagents"
 
     # 1. Authenticated Codex CLI
-    if which_fn("codex"):
+    codex_bin = which_fn("codex")
+    if codex_bin:
         try:
             proc = run_fn(
-                ["codex", "login", "status"],
+                [codex_bin, "login", "status"],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -130,10 +131,11 @@ def resolve_evaluator_spec(
             return resolved, f"{env_var} credentials detected"
 
     # 3. Claude Code CLI
-    if which_fn("claude"):
+    claude_bin = which_fn("claude")
+    if claude_bin:
         try:
             proc = run_fn(
-                ["claude", "--version"],
+                [claude_bin, "--version"],
                 capture_output=True,
                 text=True,
                 timeout=5,

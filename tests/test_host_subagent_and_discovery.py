@@ -726,3 +726,14 @@ def test_validate_stage_a_payload_and_routing_guidance():
     assert "Semaphore(3~4)" in skill_md
     assert "/compact" in skill_md
 
+
+def test_host_subagent_workflow_resolves_windows_venv_python(tmp_path):
+    _, ns = _load_workflow_helpers()
+    resolve_runner = ns["_resolve_runner"]
+    win_py = tmp_path / ".venv" / "Scripts" / "python.exe"
+    win_py.parent.mkdir(parents=True)
+    win_py.write_text("", encoding="utf-8")
+    prefix, py_exe = resolve_runner(tmp_path)
+    assert prefix == [str(win_py), "-m", "p_accept.cli"]
+    assert py_exe == win_py
+

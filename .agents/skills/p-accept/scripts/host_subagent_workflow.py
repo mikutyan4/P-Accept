@@ -95,14 +95,21 @@ def _resolve_runner(repo_root: Path, explicit_python: str | None = None) -> tupl
         py = _resolve_path(str(explicit_python), repo_root)
         return [str(py), "-m", "p_accept.cli"], py
 
-    venv_py = repo_root / ".venv" / "bin" / "python"
-    if venv_py.is_file():
-        return [str(venv_py), "-m", "p_accept.cli"], venv_py
+    for venv_py in (
+        repo_root / ".venv" / "bin" / "python",
+        repo_root / ".venv" / "Scripts" / "python.exe",
+    ):
+        if venv_py.is_file():
+            return [str(venv_py), "-m", "p_accept.cli"], venv_py
 
     p_accept_bin = shutil.which("p-accept")
     if p_accept_bin:
         bin_path = Path(p_accept_bin).resolve()
-        for cand in (bin_path.parent / "python3", bin_path.parent / "python"):
+        for cand in (
+            bin_path.parent / "python3",
+            bin_path.parent / "python",
+            bin_path.parent / "python.exe",
+        ):
             if cand.is_file():
                 return [p_accept_bin], cand
         return [p_accept_bin], None
@@ -149,6 +156,8 @@ async def _run_cli(
     progress_file: str | None = None,
 ) -> tuple[int, str, str]:
     env = dict(os.environ)
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
     src_dir = repo_root / "src"
     if src_dir.is_dir():
         cur_pp = env.get("PYTHONPATH", "")
@@ -202,6 +211,8 @@ async def _validate_disk_task_json(
             "    sys.exit(1)\n"
         )
         env = dict(os.environ)
+        env.setdefault("PYTHONUTF8", "1")
+        env.setdefault("PYTHONIOENCODING", "utf-8")
         src_dir = repo_root / "src"
         if src_dir.is_dir():
             cur_pp = env.get("PYTHONPATH", "")
