@@ -882,6 +882,8 @@ def _sanitize_text_block(
     text = re.sub(r"(?i)permission\s+to\s+make\s+digital\s+or\s+hard\s+copies[^\n]*", "", text)
     text = re.sub(r"(?i)authorized\s+licensed\s+use\s+limited\s+to[^\n]*", "", text)
     text = re.sub(r"(?i)acm\s+reference\s+format[^\n]*", "", text)
+    # Catch copyright patterns that survive Pass 2 line-length caps or wrapped line breaks.
+    text = AUDIT_PATTERNS["publisher_copyright"].sub("[COPYRIGHT_REDACTED]", text)
 
     # Redact award & decision markers
     text = AUDIT_PATTERNS["award_or_decision"].sub("[REDACTED]", text)
