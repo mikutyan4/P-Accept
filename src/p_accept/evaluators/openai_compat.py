@@ -10,14 +10,38 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import os
 import time
 from pathlib import Path
 from typing import Any
 
-from openai import OpenAI
+from openai import (
+    AuthenticationError,
+    NotFoundError,
+    OpenAI,
+    PermissionDeniedError,
+    RateLimitError,
+)
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse, extract_json_object
+
+
+def _retry_delay_s(attempt: int, exc: Exception) -> float:
+    """Compute bounded retry backoff, honoring numeric Retry-After headers on 429s."""
+    sleep_s = min(2.0 ** (attempt + 1), 15.0)
+    if isinstance(exc, RateLimitError):
+        headers = getattr(getattr(exc, "response", None), "headers", None)
+        if headers is not None:
+            raw = headers.get("retry-after") or headers.get("Retry-After")
+            if raw is not None:
+                try:
+                    parsed = float(raw)
+                except (TypeError, ValueError):
+                    parsed = None
+                if parsed is not None and math.isfinite(parsed):
+                    return min(max(parsed, sleep_s), 15.0)
+    return sleep_s
 
 PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     "openrouter": {
@@ -123,10 +147,12 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
         if provider == "openrouter":
             default_headers["X-Title"] = "P-Accept Offline Evaluator"
 
+        # Disable SDK-level retries so complete_json is the single owner of retry attempts.
         self._client = OpenAI(
             api_key=resolved_key,
             base_url=resolved_base,
             timeout=timeout,
+            max_retries=0,
             default_headers=default_headers or None,
         )
         # Keep default-provider checkpoints usable while separating custom deployments of the same model.
@@ -228,6 +254,8 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
                     offline_verified=True,
                     metadata={"vision_used": bool(send_images and valid_imgs)},
                 )
+            except (AuthenticationError, PermissionDeniedError, NotFoundError):
+                raise
             except Exception as exc:
                 last_err = exc
                 # extract_json_object raises ValueError quoting the model reply; only API errors drive the fallbacks
@@ -242,8 +270,8 @@ class OpenAICompatOfflineEvaluator(BaseOfflineEvaluator):
                     self.supports_vision = False
                 if "reasoning" in err_str and attempt == 0:
                     self.reasoning_effort = None
-                sleep_s = min(2.0 ** (attempt + 1), 15.0)
-                time.sleep(sleep_s)
+                if attempt + 1 < retries:
+                    time.sleep(_retry_delay_s(attempt, exc))
 
         raise RuntimeError(
             f"Offline evaluator ({self.provider}/{self.model}) failed after {retries} attempts: {last_err}"

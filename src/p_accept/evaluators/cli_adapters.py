@@ -117,12 +117,13 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
                     )
                 except Exception as exc:
                     last_err = exc
-                    msg_l = str(exc).lower()
-                    # Fast-fail if Codex usage/quota limit is hit so caller can pause cleanly
-                    if any(k in msg_l for k in ("usage limit", "quota", "rate limit", "too many requests", "429")):
-                        time.sleep(5.0)
-                    else:
-                        time.sleep(2.0 ** (attempt + 1))
+                    if attempt + 1 < retries:
+                        msg_l = str(exc).lower()
+                        # Fast-fail if Codex usage/quota limit is hit so caller can pause cleanly
+                        if any(k in msg_l for k in ("usage limit", "quota", "rate limit", "too many requests", "429")):
+                            time.sleep(5.0)
+                        else:
+                            time.sleep(2.0 ** (attempt + 1))
 
         raise RuntimeError(f"CodexCLIOfflineEvaluator failed: {last_err}") from last_err
 
@@ -193,6 +194,7 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
                     )
                 except Exception as exc:
                     last_err = exc
-                    time.sleep(2.0 ** (attempt + 1))
+                    if attempt + 1 < retries:
+                        time.sleep(2.0 ** (attempt + 1))
 
         raise RuntimeError(f"ClaudeCLIOfflineEvaluator failed: {last_err}") from last_err
