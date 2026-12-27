@@ -18,6 +18,21 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract
 
 DEFAULT_CODEX_EFFORT = "medium"
 CODEX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+# Stay below the Windows CreateProcess ~32 KiB command-line limit when passing prompts via argv.
+CLAUDE_ARGV_MAX_BYTES = 30_000
+
+
+def _parse_claude_envelope(stdout: str) -> str:
+    envelope = json.loads(stdout)
+    if not isinstance(envelope, dict):
+        raise RuntimeError(f"claude envelope must be a JSON object, got {type(envelope).__name__}")
+    if envelope.get("is_error"):
+        detail = str(envelope.get("result") or stdout)[-500:]
+        raise RuntimeError(f"claude returned error envelope: {detail}")
+    raw_text = envelope.get("result")
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise RuntimeError(f"claude envelope missing non-empty string result: {stdout[-500:]}")
+    return raw_text
 
 
 class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
@@ -149,6 +164,11 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
         image_paths: list[str | Path] | None = None,
         retries: int = 3,
     ) -> EvalResponse:
+        clean_system = system_prompt.replace("\x00", "")
+        clean_user = user_prompt.replace("\x00", "")
+        full_user_prompt = clean_user + "\n\nReturn ONLY a single valid JSON object."
+        use_stdin = len(full_user_prompt.encode("utf-8")) > CLAUDE_ARGV_MAX_BYTES
+
         last_err: Exception | None = None
         for attempt in range(retries):
             t0 = time.perf_counter()
@@ -161,28 +181,32 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
                     "--strict-mcp-config",
                     "--no-session-persistence",
                     "--system-prompt",
-                    system_prompt,
+                    clean_system,
                     "--output-format",
                     "json",
                 ]
                 if self.model != "default":
                     cmd.extend(["--model", self.model])
-                cmd.append(user_prompt + "\n\nReturn ONLY a single valid JSON object.")
+                run_kwargs: dict[str, Any] = {
+                    "cwd": tmpdir,
+                    "capture_output": True,
+                    "encoding": "utf-8",
+                    "errors": "replace",
+                    "timeout": self.timeout,
+                    "check": False,
+                }
+                if use_stdin:
+                    run_kwargs["input"] = full_user_prompt
+                else:
+                    # Terminate option parsing so prompts starting with '-' are never read as flags.
+                    cmd.extend(["--", full_user_prompt])
+                    run_kwargs["stdin"] = subprocess.DEVNULL
                 try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=tmpdir,
-                        stdin=subprocess.DEVNULL,
-                        capture_output=True,
-                        text=True,
-                        timeout=self.timeout,
-                        check=False,
-                    )
+                    proc = subprocess.run(cmd, **run_kwargs)
                     latency = time.perf_counter() - t0
                     if proc.returncode != 0:
                         raise RuntimeError(f"claude rc={proc.returncode}: {proc.stderr[-500:]}")
-                    envelope = json.loads(proc.stdout)
-                    raw_text = envelope.get("result", proc.stdout)
+                    raw_text = _parse_claude_envelope(proc.stdout)
                     parsed = extract_json_object(raw_text)
                     return EvalResponse(
                         model=self.model,
