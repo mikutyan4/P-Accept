@@ -233,13 +233,18 @@ class JobManager:
                     entry["message"] = str(ev["message"])
                 if state == "running":
                     job["current_stage"] = stage_id
-        self._publish(job_id, ev)
+            pct = _compute_progress_pct(job["stages"])
+            cache_hits = int(job["cache_hits"])
+        self._publish(job_id, {**ev, "progress_pct": pct, "cache_hits": cache_hits})
 
     def _handle_cache_count(self, job_id: str, count: int) -> None:
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is not None:
-                job["cache_hits"] = count
+            if job is None:
+                return
+            job["cache_hits"] = count
+            pct = _compute_progress_pct(job["stages"])
+        self._publish(job_id, {"kind": "stage", "cache_hits": count, "progress_pct": pct})
 
     def _handle_log_line(self, job_id: str, line: str) -> None:
         with self._lock:
@@ -370,10 +375,14 @@ def _make_job_paths(job_dir: Path) -> dict[str, Path]:
     }
 
 
+def _compute_progress_pct(stages: dict[str, dict[str, Any]]) -> float:
+    done = sum(1 for entry in stages.values() if entry["state"] in {"completed", "skipped"})
+    return round(100.0 * done / max(len(stages), 1), 1)
+
+
 def _snapshot(job: dict[str, Any]) -> dict[str, Any]:
     stages = [dict(job["stages"][sid]) for sid in STAGE_IDS]
-    done = sum(1 for s in stages if s["state"] in {"completed", "skipped"})
-    pct = round(100.0 * done / max(len(stages), 1), 1)
+    pct = _compute_progress_pct(job["stages"])
     elapsed = round(max(0.0, time.monotonic() - float(job["started_mono"])), 2)
     return {
         "job_id": job["job_id"],

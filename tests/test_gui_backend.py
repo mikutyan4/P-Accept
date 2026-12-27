@@ -1334,3 +1334,81 @@ def test_write_evaluation_outputs_emits_pdf_running_before_json(
     assert observed[1] == ("pdf_render", "completed", True)
     assert observed[2] == ("pdf_render", "completed", True)
     assert out_pdf.is_file() and json_out.is_file() and out_pdf.with_suffix(".md").is_file()
+
+
+def _make_stub_job_manager(tmp_path: Path, *, cache_hits: int = 0):
+    from p_accept.gui.events import EventBroker
+    from p_accept.gui.jobs import JobManager
+    from p_accept.progress import STAGE_IDS
+
+    broker = EventBroker(max_history=50)
+    mgr = JobManager(workspace=tmp_path, files=None, preflight=None, reports=None, broker=broker)  # type: ignore[arg-type]
+    job_id = "job_sse_enrich"
+    with mgr._lock:
+        mgr._jobs[job_id] = {
+            "job_id": job_id,
+            "state": "running",
+            "request": {"venue": "ICLR"},
+            "eval_args": [],
+            "paths": {},
+            "created_at": "2026-12-27T00:00:00Z",
+            "started_at": "2026-12-27T00:00:00Z",
+            "started_mono": time.monotonic(),
+            "finished_at": None,
+            "stages": {
+                sid: {"id": sid, "state": "pending", "completed": None, "total": None, "unit": None, "message": ""}
+                for sid in STAGE_IDS
+            },
+            "current_stage": "preflight",
+            "cache_hits": cache_hits,
+            "logs": [],
+            "error": None,
+            "handoff": None,
+            "report_id": None,
+            "artifacts": {},
+            "montage_ids": [],
+            "saw_sidecar": False,
+        }
+    return mgr, broker, job_id
+
+
+def test_handle_progress_event_publishes_progress_pct_and_cache_hits(tmp_path: Path) -> None:
+    from p_accept.progress import STAGE_IDS
+
+    mgr, broker, job_id = _make_stub_job_manager(tmp_path, cache_hits=3)
+    raw_ev = {"kind": "stage", "stage": "preflight", "state": "completed", "message": "ok"}
+
+    mgr._handle_progress_event(job_id, raw_ev)
+    assert "progress_pct" not in raw_ev
+    assert "cache_hits" not in raw_ev
+
+    events, _ = broker.history(job_id, since_seq=0)
+    assert len(events) == 1
+    assert events[0]["progress_pct"] == round(100.0 * 1 / len(STAGE_IDS), 1)
+    assert events[0]["cache_hits"] == 3
+
+    mgr._handle_progress_event(job_id, {"kind": "stage", "stage": "peers", "state": "skipped"})
+    events, _ = broker.history(job_id, since_seq=0)
+    assert len(events) == 2
+    assert events[1]["progress_pct"] == round(100.0 * 2 / len(STAGE_IDS), 1)
+    assert events[1]["cache_hits"] == 3
+
+
+def test_handle_cache_count_publishes_cache_hits_and_progress_pct(tmp_path: Path) -> None:
+    from p_accept.progress import STAGE_IDS
+
+    mgr, broker, job_id = _make_stub_job_manager(tmp_path, cache_hits=0)
+    for sid, st in (("preflight", "completed"), ("peers", "completed"), ("blinding", "skipped")):
+        mgr._handle_progress_event(job_id, {"kind": "stage", "stage": sid, "state": st})
+
+    mgr._handle_cache_count(job_id, 7)
+    mgr._handle_cache_count("job_missing", 9)
+
+    events, _ = broker.history(job_id, since_seq=0)
+    cache_ev = events[-1]
+    assert cache_ev["kind"] == "stage"
+    assert cache_ev["cache_hits"] == 7
+    assert cache_ev["progress_pct"] == round(100.0 * 3 / len(STAGE_IDS), 1)
+    assert mgr.get_job(job_id)["cache_hits"] == 7
+    missing_events, _ = broker.history("job_missing", since_seq=0)
+    assert missing_events == []
