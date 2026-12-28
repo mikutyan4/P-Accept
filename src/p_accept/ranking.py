@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 import hashlib
 import math
 import random
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import numpy as np
 
@@ -2156,6 +2156,28 @@ def should_escalate_v41_stage_c(
     return bool(reasons), reasons
 
 
+def _complete_validated_v41_step(
+    evaluator: BaseOfflineEvaluator,
+    prompt_spec: tuple[str, str, int],
+    validator: Callable[[dict[str, Any]], dict[str, Any]],
+    step_name: str,
+) -> dict[str, Any]:
+    """Run a v4_1 JSON step with one retry on schema/coverage ValueError."""
+    sys_prompt, user_prompt, max_tokens = prompt_spec
+    attempt_prompt = user_prompt
+    last_err: ValueError | None = None
+    for attempt in range(2):
+        resp = evaluator.complete_json(sys_prompt, attempt_prompt, temperature=0.0, max_tokens=max_tokens)
+        try:
+            return validator(resp.parsed or {})
+        except ValueError as exc:
+            last_err = exc
+            if attempt == 0:
+                # Append hint at the tail so the KV-cache prefix stays intact for attempt 2.
+                attempt_prompt = f"{user_prompt}\n\n[Schema validation error on previous attempt: {exc}. Return strictly valid JSON satisfying all required fields and IDs.]"
+    raise ValueError(f"{step_name} failed schema validation: {last_err}") from last_err
+
+
 def run_direct_pairwise_verification(
     candidate_key: str,
     candidate_blind_text: str,
@@ -2301,8 +2323,12 @@ def run_direct_pairwise_verification(
                         record_template={"model": f"{evaluator.provider}:{evaluator.model}"},
                     )
                     return pk, "", []
-                resp_p = evaluator.complete_json(p_sys, p_usr, temperature=0.0, max_tokens=700)
-                pros_parsed = validate_v41_prosecutor_payload(resp_p.parsed or {})
+                pros_parsed = _complete_validated_v41_step(
+                    evaluator,
+                    (p_sys, p_usr, 700),
+                    validate_v41_prosecutor_payload,
+                    f"Stage C1 Prosecutor ({pk})",
+                )
                 if checkpoint is not None:
                     checkpoint.put(p_ck, {"paper_key": pk, "parsed": pros_parsed})
 
@@ -2337,9 +2363,17 @@ def run_direct_pairwise_verification(
                         },
                     )
                     return pk, "", []
-                resp_d = evaluator.complete_json(d_sys, d_usr, temperature=0.0, max_tokens=800)
-                def_parsed = validate_v41_defender_payload(resp_d.parsed or {})
-                validate_v41_defender_charge_coverage(def_parsed, expected_cids)
+                def _validate_defender(raw: dict[str, Any]) -> dict[str, Any]:
+                    return validate_v41_defender_charge_coverage(
+                        validate_v41_defender_payload(raw), expected_cids
+                    )
+
+                def_parsed = _complete_validated_v41_step(
+                    evaluator,
+                    (d_sys, d_usr, 800),
+                    _validate_defender,
+                    f"Stage C2 Defender ({pk})",
+                )
                 if checkpoint is not None:
                     checkpoint.put(d_ck, {"paper_key": pk, "parsed": def_parsed})
 
