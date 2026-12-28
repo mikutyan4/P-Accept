@@ -57,6 +57,7 @@ from p_accept.evaluators import (
     resolve_evaluator_spec,
     submit_subagent_results,
 )
+from p_accept.evaluators.base import effective_vision_support
 from p_accept.evaluators.cli_adapters import CODEX_REASONING_EFFORTS
 from p_accept.fetchers import (
     extract_candidate_topic_query,
@@ -623,6 +624,22 @@ class _SanityGateBlocked(Exception):
         super().__init__(sanity.get("summary") or "Sanity check failed")
 
 
+def _build_evaluators_by_spec(
+    models_to_run: list[str],
+    codex_reasoning_effort: str | None = None,
+) -> dict[str, BaseOfflineEvaluator]:
+    """Instantiate one evaluator per unique model spec so runtime capability flags persist."""
+    evaluators_by_spec: dict[str, BaseOfflineEvaluator] = {}
+    for m_spec in models_to_run:
+        if m_spec in evaluators_by_spec:
+            continue
+        if codex_reasoning_effort and m_spec.lower().startswith(("codex:", "codex-cli:")):
+            evaluators_by_spec[m_spec] = create_evaluator(m_spec, reasoning_effort=codex_reasoning_effort)
+        else:
+            evaluators_by_spec[m_spec] = create_evaluator(m_spec)
+    return evaluators_by_spec
+
+
 def _run_blind_cohort_pipeline(
     *,
     cand: RawPaper,
@@ -647,6 +664,7 @@ def _run_blind_cohort_pipeline(
     post_stage_b_sanity: dict[str, Any] | None = None,
     codex_reasoning_effort: str | None = None,
     token_mode: str = DEFAULT_TOKEN_MODE,
+    evaluators_by_spec: dict[str, BaseOfflineEvaluator] | None = None,
 ) -> tuple[TechnicalDossier, Any, list[tuple[str, TechnicalDossier, Any]], DirectPairwiseResult | None]:
     """Run blind Stage A + Stage B + Stage C over (candidate + K reference peers)."""
     import secrets as _secrets
@@ -657,18 +675,12 @@ def _run_blind_cohort_pipeline(
     _rng_blind = _secrets.SystemRandom()
     _rng_blind.shuffle(all_raw_items)
 
-    evaluators_by_spec: dict[str, BaseOfflineEvaluator] = {}
-    for m_spec in models_to_run:
-        if m_spec in evaluators_by_spec:
-            continue
-        if codex_reasoning_effort and m_spec.lower().startswith(("codex:", "codex-cli:")):
-            evaluators_by_spec[m_spec] = create_evaluator(m_spec, reasoning_effort=codex_reasoning_effort)
-        else:
-            evaluators_by_spec[m_spec] = create_evaluator(m_spec)
+    if evaluators_by_spec is None:
+        evaluators_by_spec = _build_evaluators_by_spec(models_to_run, codex_reasoning_effort)
 
     want_vision = use_vision and cand_path.suffix.lower() == ".pdf"
     eff_vision = want_vision and any(
-        getattr(ev, "supports_vision", True) for ev in evaluators_by_spec.values()
+        [effective_vision_support(ev, ckpt) for ev in evaluators_by_spec.values()]
     )
     if want_vision and not eff_vision:
         print(
@@ -948,6 +960,7 @@ def _run_stage2_oral_cohort(
     workers: int,
     ckpt: CheckpointStore | None,
     recency_offset: float = 0.0,
+    evaluators_by_spec: dict[str, BaseOfflineEvaluator] | None = None,
 ) -> dict[str, Any]:
     """Run parallel Stage-2 top-tier cohort standing when Stage 1 reaches Accept or Strong Accept.
 
@@ -1050,6 +1063,7 @@ def _run_stage2_oral_cohort(
             strict_pairwise=True,
             codex_reasoning_effort=getattr(args, "codex_reasoning_effort", None),
             token_mode=token_mode,
+            evaluators_by_spec=evaluators_by_spec,
         )
     except SubagentTasksPending:
         raise
@@ -1740,6 +1754,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         "strict_gate": True,
         "weak_override": bool(weak_override_reason),
     }
+    evaluators_by_spec = _build_evaluators_by_spec(
+        models_to_run, getattr(args, "codex_reasoning_effort", None)
+    )
     try:
         primary_dossier, primary_rank, per_model_results, pairwise_res = _run_blind_cohort_pipeline(
             cand=cand,
@@ -1764,6 +1781,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             post_stage_b_sanity=sanity_ctx,
             codex_reasoning_effort=getattr(args, "codex_reasoning_effort", None),
             token_mode=token_mode,
+            evaluators_by_spec=evaluators_by_spec,
         )
     except SubagentTasksPending as pending:
         return _handle_pending_subagent(pending)
@@ -1880,6 +1898,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             workers=workers,
             ckpt=ckpt,
             recency_offset=recency_offset,
+            evaluators_by_spec=evaluators_by_spec,
         )
     except SubagentTasksPending as pending:
         return _handle_pending_subagent(pending)

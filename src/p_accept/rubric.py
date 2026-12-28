@@ -18,7 +18,7 @@ from pathlib import Path
 import re
 from typing import Any, Callable
 
-from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore
+from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, effective_vision_support
 from p_accept.resources import bundled_path
 
 RUBRIC_PROMPT_VERSION = "v4_rubric"
@@ -1087,8 +1087,9 @@ def _prepare_rubric_cache_context(
     paper_text: str,
     evaluator: BaseOfflineEvaluator,
     image_paths: list[str | Path] | None,
+    checkpoint: CheckpointStore | None = None,
 ) -> _RubricCacheContext:
-    eval_supports_vision = bool(getattr(evaluator, "supports_vision", True))
+    eval_supports_vision = effective_vision_support(evaluator, checkpoint)
     eff_images: list[str | Path] | None = (
         [p for p in image_paths if Path(p).exists()] if (image_paths and eval_supports_vision) else None
     )
@@ -1139,7 +1140,7 @@ def evaluate_paper_rubric(
     Returns ``None`` when ``evaluator.is_host_subagent`` is True and a wave task was queued
     into ``evaluator`` (callers should raise ``SubagentTasksPending`` after queueing all jobs).
     """
-    ctx = _prepare_rubric_cache_context(paper_text, evaluator, image_paths)
+    ctx = _prepare_rubric_cache_context(paper_text, evaluator, image_paths, checkpoint)
     model_label = f"{evaluator.provider}:{evaluator.model}"
     loaded = _load_cached_unified_rubric(checkpoint, ctx.cache_key, ctx.use_vision)
     if loaded is None:
@@ -1162,6 +1163,8 @@ def evaluate_paper_rubric(
             rubric_data, prompt_tokens, completion_tokens, latency_s, vision_used = loaded
             store_meta = RubricCallMeta(paper_key, model_label, prompt_tokens, completion_tokens, latency_s, vision_used)
             _store_cached_unified_rubric(checkpoint, ctx, store_meta, rubric_data)
+            if ctx.use_vision and not vision_used:
+                checkpoint.mark_vision_unsupported(evaluator)
 
     rubric_data, prompt_tokens, completion_tokens, latency_s, vision_used = loaded
     result_meta = RubricCallMeta(
@@ -1373,7 +1376,7 @@ def evaluate_paper_ruler(
     image_paths: list[str | Path] | None = None,
 ) -> dict[str, Any] | None:
     """Run scoreless v4_ruler Stage A forensic audit + routing lock on one blind manuscript."""
-    eval_supports_vision = bool(getattr(evaluator, "supports_vision", True))
+    eval_supports_vision = effective_vision_support(evaluator, checkpoint)
     eff_images: list[str | Path] | None = (
         [p for p in image_paths if Path(p).exists()] if (image_paths and eval_supports_vision) else None
     )
@@ -1420,7 +1423,8 @@ def evaluate_paper_ruler(
         loaded = _run_validated_step(req, evaluator, validate_ruler_stage_a_payload, "ruler_stage_a")
         if checkpoint is not None:
             ruler_data, pt, ct, lat, actual_vis = loaded
-            save_ck = txt_cache_key if (use_vision and not actual_vis) else cache_key
+            fallback_to_text = use_vision and not actual_vis
+            save_ck = txt_cache_key if fallback_to_text else cache_key
             checkpoint.put(
                 save_ck,
                 {
@@ -1433,6 +1437,8 @@ def evaluate_paper_ruler(
                     "vision_used": actual_vis,
                 },
             )
+            if fallback_to_text:
+                checkpoint.mark_vision_unsupported(evaluator)
 
     ruler_data, pt, ct, lat, actual_vis = loaded
     return {
@@ -1866,7 +1872,7 @@ def evaluate_paper_v41(
     visibility_override: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Run scoreless v4_1 Stage A factual skeleton extraction on one blind manuscript."""
-    eval_supports_vision = bool(getattr(evaluator, "supports_vision", True))
+    eval_supports_vision = effective_vision_support(evaluator, checkpoint)
     eff_images: list[str | Path] | None = (
         [p for p in image_paths if Path(p).exists()] if (image_paths and eval_supports_vision) else None
     )
@@ -1931,7 +1937,8 @@ def evaluate_paper_v41(
         loaded = _run_validated_step(req, evaluator, validate_v41_stage_a_payload, "v41_stage_a")
         if checkpoint is not None:
             skeleton_data, pt, ct, lat, actual_vis = loaded
-            save_ck = txt_cache_key if (use_vision and not actual_vis) else cache_key
+            fallback_to_text = use_vision and not actual_vis
+            save_ck = txt_cache_key if fallback_to_text else cache_key
             checkpoint.put(
                 save_ck,
                 {
@@ -1944,6 +1951,8 @@ def evaluate_paper_v41(
                     "vision_used": actual_vis,
                 },
             )
+            if fallback_to_text:
+                checkpoint.mark_vision_unsupported(evaluator)
 
     skeleton_data, pt, ct, lat, actual_vis = loaded
     return {
