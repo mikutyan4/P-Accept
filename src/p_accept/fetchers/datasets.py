@@ -637,6 +637,7 @@ def fetch_openalex_references(
     min_similarity: float = 0.06,
     seed: int = 42,
     venues_yaml: Path | None = None,
+    max_attempts: int | None = None,
     _seen: set[tuple[str, str]] | None = None,
     _candidate_title: str = "",
 ) -> list[Path]:
@@ -685,7 +686,8 @@ def fetch_openalex_references(
     provenance = read_peer_provenance(out)
     saved: list[Path] = []
     safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
-    for w in works:
+    attempt_cap = max(40, count * 2) if max_attempts is None else max(0, max_attempts)
+    for w in works[:attempt_cap]:
         if len(saved) >= count:
             break
         wid = str(w.get("id", "")).rsplit("/", 1)[-1] or f"work_{len(saved)}"
@@ -855,7 +857,7 @@ def fetch_open_access_peers(
                 venue, year, out_dir, count=k - len(saved), topic=topic,
                 _seen=seen, _candidate_title=candidate_title,
             ))
-        except (OSError, ValueError, ET.ParseError):
+        except (OSError, ValueError, ET.ParseError, http.client.HTTPException):
             pass
     return saved
 

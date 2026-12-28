@@ -438,3 +438,76 @@ def test_bundled_miccai_presets_and_venue_config(monkeypatch, tmp_path):
     assert pi25 == pytest.approx(0.298)
     assert pi26 == pytest.approx(0.265)
     assert v26 == pytest.approx(2.60) and m26 == pytest.approx(3.0)
+
+
+def test_download_skips_redundant_preprints_once_full(tmp_path, monkeypatch):
+    candidates_by_id = {
+        "pre1": {"source_url": "https://arxiv.org/pdf/2601.00001.pdf", "provenance": "arxiv_preprint"},
+        "pre2": {"source_url": "https://arxiv.org/pdf/2601.00002.pdf", "provenance": "arxiv_preprint"},
+        "pre3": {"source_url": "https://arxiv.org/pdf/2601.00003.pdf", "provenance": "arxiv_preprint"},
+        "off1": {"source_url": "https://publisher.example/off1.pdf", "provenance": "official_proceedings"},
+        "ver1": {"source_url": "https://arxiv.org/pdf/2601.00004.pdf", "provenance": "arxiv_venue_verified"},
+        "off2": {"source_url": "https://publisher.example/off2.pdf", "provenance": "official_proceedings"},
+    }
+    monkeypatch.setattr(presets, "_pdf_candidates", lambda paper, *_: [candidates_by_id[paper["id"]]])
+    fetched = []
+
+    def fake_read_url(url, timeout):
+        fetched.append(url)
+        return make_pdf(8)
+
+    monkeypatch.setattr(presets, "_read_url", fake_read_url)
+    peers = [
+        {"id": pid, "title": f"Paper {pid}", "similarity": sim}
+        for pid, sim in [
+            ("pre1", 0.99), ("pre2", 0.95), ("pre3", 0.90),
+            ("off1", 0.85), ("ver1", 0.80), ("off2", 0.75),
+        ]
+    ]
+    result = presets.download_preset_peers({"venue": "ICLR", "year": 2026}, peers, k=2, cache_dir=tmp_path)
+    assert fetched == [
+        "https://arxiv.org/pdf/2601.00001.pdf",
+        "https://arxiv.org/pdf/2601.00002.pdf",
+        "https://publisher.example/off1.pdf",
+        "https://arxiv.org/pdf/2601.00004.pdf",
+    ]
+    assert [r["id"] for r in result["fetched_records"]] == ["off1", "ver1"]
+
+
+class _FakeHttpResponse:
+    def __init__(self, body: bytes, headers: dict[str, str] | None = None):
+        self._stream = io.BytesIO(body)
+        self.headers = headers or {}
+        self.read_calls = 0
+
+    def read(self, size: int = -1) -> bytes:
+        self.read_calls += 1
+        return self._stream.read(size)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_read_url_enforces_max_bytes_and_allows_non_pdf(monkeypatch):
+    header_too_large = _FakeHttpResponse(b"abc", {"Content-Length": "11"})
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: header_too_large)
+    with pytest.raises(ValueError, match="max_bytes"):
+        presets._read_url("https://example.org/big.pdf", 5, max_bytes=10)
+    assert header_too_large.read_calls == 0
+
+    oversized_body = b"x" * (presets._READ_CHUNK_BYTES + 1)
+    stream_too_large = _FakeHttpResponse(oversized_body, {"Content-Length": "4"})
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: stream_too_large)
+    with pytest.raises(ValueError, match="max_bytes"):
+        presets._read_url("https://example.org/stream.pdf", 5, max_bytes=presets._READ_CHUNK_BYTES)
+    assert stream_too_large.read_calls == 2
+
+    exact_xml = b"<feed/>"
+    monkeypatch.setattr(
+        urllib.request, "urlopen",
+        lambda req, timeout=0: _FakeHttpResponse(exact_xml, {"Content-Length": "not-an-int"}),
+    )
+    assert presets._read_url("https://example.org/feed.xml", 5, max_bytes=len(exact_xml)) == exact_xml
