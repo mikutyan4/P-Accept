@@ -1698,6 +1698,86 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
     assert pw_res.defender_by_paper["cand_k"][0]["verification_status"] == "supported"
 
 
+def test_v41_c2_short_circuit_when_c1_has_no_charges(tmp_path: Path) -> None:
+    from p_accept.evaluators.base import CheckpointStore
+    from p_accept.evaluators.subagent import HostSubagentOfflineEvaluator, SubagentTasksPending
+
+    class _EmptyProsecutorEval(BaseOfflineEvaluator):
+        provider, model = "mock", "gpt-6.2-sol"
+        supports_kv_cache = True
+
+        def __init__(self) -> None:
+            self.c1_calls = 0
+            self.c2_calls = 0
+            self.c3_prompts: list[str] = []
+
+        def complete_json(self, system_prompt: str, user_prompt: str, **kw):
+            if "Blind Evidence Prosecutor" in system_prompt:
+                self.c1_calls += 1
+                return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed={"charges": []})
+            if "Evidence-Bound Manuscript Defender" in system_prompt:
+                self.c2_calls += 1
+                return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed={
+                    "resolutions": [],
+                    "routing_override": {
+                        "override": True,
+                        "new_contribution_type": "theory",
+                        "new_evidence_paradigm": "proof",
+                        "evidence_reason": "Pure proof.",
+                    },
+                })
+            self.c3_prompts.append(user_prompt)
+            return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed={
+                "value_comparison": "V", "credibility_comparison": "H", "routing_override_note": "None.", "winner": "A", "verdict_reason": "A leads.",
+            })
+
+    common_kw = dict(
+        candidate_key="cand_k",
+        candidate_blind_text="Abstract\nMethod\nCandidate content.",
+        anchor_refs=[("ref_k", "Abstract\nMethod\nReference content.")],
+        bidirectional=True,
+        workers=1,
+        prompt_version=ranking_mod.V41_PROMPT_VERSION,
+        isolated_v41_arbitration=True,
+    )
+
+    ev_cand_only = _EmptyProsecutorEval()
+    pw_cand_only = ranking_mod.run_direct_pairwise_verification(
+        evaluator=ev_cand_only, v41_c1_c2_candidate_only=True, **common_kw
+    )
+    assert (ev_cand_only.c1_calls, ev_cand_only.c2_calls, len(ev_cand_only.c3_prompts)) == (1, 0, 2)
+    assert pw_cand_only.defender_by_paper["cand_k"] == []
+
+    ev_std = _EmptyProsecutorEval()
+    ranking_mod.run_direct_pairwise_verification(
+        evaluator=ev_std, v41_c1_c2_candidate_only=False, **common_kw
+    )
+    assert (ev_std.c1_calls, ev_std.c2_calls, len(ev_std.c3_prompts)) == (2, 2, 2)
+    assert all("RoutingOverride=theory/proof: Pure proof." in p for p in ev_std.c3_prompts)
+
+    ckpt = CheckpointStore(tmp_path / "empty_c1_host.jsonl")
+    sub_ev = HostSubagentOfflineEvaluator(model="subagent")
+    with pytest.raises(SubagentTasksPending) as exc_c1:
+        ranking_mod.run_direct_pairwise_verification(
+            evaluator=sub_ev, checkpoint=ckpt, v41_c1_c2_candidate_only=True, **common_kw
+        )
+    assert exc_c1.value.stage == "stage_c_isolated_pd"
+    assert len(exc_c1.value.tasks) == 1
+    assert exc_c1.value.tasks[0]["stage"] == "stage_c_prosecutor"
+    ckpt.put(exc_c1.value.tasks[0]["cache_key"], {"paper_key": "cand_k", "parsed": {"charges": []}})
+
+    with pytest.raises(SubagentTasksPending) as exc_c3:
+        ranking_mod.run_direct_pairwise_verification(
+            evaluator=HostSubagentOfflineEvaluator(model="subagent"),
+            checkpoint=ckpt,
+            v41_c1_c2_candidate_only=True,
+            **common_kw,
+        )
+    assert exc_c3.value.stage == "stage_c"
+    assert all(t["stage"] == "stage_c" for t in exc_c3.value.tasks)
+    assert len(exc_c3.value.tasks) == 2
+
+
 def test_v41_protocol_receipt_token_modes_and_oral_k_fallback(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
     from p_accept.protocol import build_protocol_receipt

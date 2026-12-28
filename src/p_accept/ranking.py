@@ -2304,6 +2304,10 @@ def run_direct_pairwise_verification(
                 if checkpoint is not None:
                     checkpoint.put(p_ck, {"paper_key": pk, "parsed": pros_parsed})
 
+            if v41_c1_c2_candidate_only and not pros_parsed["charges"]:
+                # Coverage forces resolutions == [] and candidate-only mode discards routing_override.
+                return pk, "", []
+
             import json as _json
             charges_str = _json.dumps(pros_parsed, ensure_ascii=False, indent=2)
             def_ctx = _neutral_defender_context(pk, pbrief, pex)
