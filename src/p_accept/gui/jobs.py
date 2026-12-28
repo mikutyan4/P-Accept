@@ -113,8 +113,24 @@ class JobManager:
             self._watchers[job_id] = watcher
             self._runners[job_id] = runner
         self._publish(job_id, {"kind": "state", "state": "running", "stage": "preflight", "message": "Started evaluation"})
-        watcher.start()
-        runner.start()
+        with self._lock:
+            cancelled_before_start = self._jobs[job_id]["state"] == "cancelled"
+        if cancelled_before_start:
+            watcher.stop()
+            return {"job_id": job_id, "state": "cancelled"}
+        try:
+            watcher.start()
+            runner.start()
+        except (OSError, RuntimeError, ValueError) as exc:
+            watcher.stop()
+            detail = f"Failed to start evaluation subprocess: {exc}"
+            self._mark_failed(job_id, detail, code="JOB_START_FAILED")
+            raise GuiError(500, "JOB_START_FAILED", detail) from exc
+        with self._lock:
+            cancelled_during_start = self._jobs[job_id]["state"] == "cancelled"
+        if cancelled_during_start:
+            watcher.stop()
+            return {"job_id": job_id, "state": "cancelled"}
         return {"job_id": job_id, "state": "running"}
 
     def get_job(self, job_id: str) -> dict[str, Any]:

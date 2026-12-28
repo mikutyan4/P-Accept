@@ -324,6 +324,7 @@ def _handle_post_api(handler: Any, ctx: Any, path: str, qs: dict[str, list[str]]
         _read_json_body(handler)
         handler.send_json(200, {"ok": True, "status": "shutting_down"})
         ctx.shutdown_event.set()
+        ctx.broker.close_all()
         threading.Thread(target=handler.server.shutdown, daemon=True).start()
         return True
     return _handle_post_dynamic(handler, ctx, path)

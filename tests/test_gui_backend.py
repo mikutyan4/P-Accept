@@ -1412,3 +1412,236 @@ def test_handle_cache_count_publishes_cache_hits_and_progress_pct(tmp_path: Path
     assert mgr.get_job(job_id)["cache_hits"] == 7
     missing_events, _ = broker.history("job_missing", since_seq=0)
     assert missing_events == []
+
+
+# ---------------------------------------------------------------------------
+# 6. Spawn Failure Recovery, Cancel Races, Windows Fallback & SSE Shutdown
+# ---------------------------------------------------------------------------
+
+
+def test_start_evaluation_spawn_oserror_marks_failed_and_unlocks(
+    gui_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spawn OSError must fail the job, stop watcher, raise 500 JOB_START_FAILED, and unlock 409."""
+    from p_accept.gui.contracts import EvaluationRequest, GuiError
+    from p_accept.gui.watcher import JobWatcher
+
+    ctx = gui_env["ctx"]
+    _, cfg = gui_env["client"].get_json("/api/config")
+    cand_id = cfg["prefill"]["candidate_id"]
+    req = EvaluationRequest.from_dict({
+        "candidate_id": cand_id,
+        "venue": "ICLR",
+        "year": 2027,
+        "token_mode": "save",
+        "model": "claude-cli:opus",
+    })
+
+    watcher_stops: list[str] = []
+    real_stop = JobWatcher.stop
+
+    def _recording_stop(self: JobWatcher) -> None:
+        watcher_stops.append("stopped")
+        real_stop(self)
+
+    monkeypatch.setattr(JobWatcher, "stop", _recording_stop)
+
+    def _boom_popen(*args: Any, **kwargs: Any) -> Any:
+        raise OSError("exec format error")
+
+    monkeypatch.setattr(subprocess, "Popen", _boom_popen)
+
+    with pytest.raises(GuiError) as exc_info:
+        ctx.jobs.start_evaluation(req)
+    assert exc_info.value.status == 500
+    assert exc_info.value.code == "JOB_START_FAILED"
+    assert watcher_stops, "expected watcher.stop() to be called on spawn failure"
+
+    jobs = ctx.jobs.list_jobs()
+    assert len(jobs) == 1
+    assert jobs[0]["state"] == "failed"
+    assert jobs[0]["error"]["code"] == "JOB_START_FAILED"
+
+    # Subsequent start_evaluation must NOT be blocked by 409 JOB_ALREADY_RUNNING.
+    fake_proc = _FakeProc(returncode=0)
+
+    def _ok_popen(*args: Any, **kwargs: Any) -> Any:
+        return fake_proc
+
+    monkeypatch.setattr(subprocess, "Popen", _ok_popen)
+    started = ctx.jobs.start_evaluation(req)
+    assert started["state"] == "running"
+    assert started["job_id"] != jobs[0]["job_id"]
+    ctx.jobs.cancel_job(started["job_id"])
+
+
+class _FakeProc:
+    """Minimal Popen double for deterministic cancellation unit tests."""
+
+    def __init__(self, *, returncode: int | None = None, ignore_terminate: bool = False) -> None:
+        self.pid = 99999
+        self.returncode = returncode
+        self.stdout = iter(())
+        self.terminated = False
+        self.killed = False
+        self.wait_calls: list[float | None] = []
+        self._ignore_terminate = ignore_terminate
+
+    def poll(self) -> int | None:
+        return self.returncode
+
+    def terminate(self) -> None:
+        self.terminated = True
+        if not self._ignore_terminate:
+            self.returncode = -15
+
+    def kill(self) -> None:
+        self.killed = True
+        self.returncode = -9
+
+    def wait(self, timeout: float | None = None) -> int:
+        self.wait_calls.append(timeout)
+        if self.returncode is None:
+            raise subprocess.TimeoutExpired(cmd="fake", timeout=timeout or 0.0)
+        return self.returncode
+
+
+def test_subprocess_runner_cancel_before_start_does_not_spawn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from p_accept.gui.runner import SubprocessRunner
+
+    spawned: list[Any] = []
+
+    def _forbid_popen(*args: Any, **kwargs: Any) -> Any:
+        spawned.append(args)
+        raise AssertionError("Popen should not be called after cancel")
+
+    monkeypatch.setattr(subprocess, "Popen", _forbid_popen)
+    runner = SubprocessRunner(
+        ["evaluate"],
+        progress_file=tmp_path / "progress.jsonl",
+        on_line=lambda _line: None,
+        on_exit=lambda _rc, _out: None,
+    )
+    runner.cancel()
+    runner.start()
+    assert spawned == []
+    assert runner.cancelled is True
+
+
+def test_subprocess_runner_cancel_during_popen_terminates_without_orphan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from p_accept.gui.runner import SubprocessRunner
+
+    in_popen = threading.Event()
+    release_popen = threading.Event()
+    spawned_procs: list[subprocess.Popen[str]] = []
+    real_popen = subprocess.Popen
+
+    def _delayed_popen(cmd: Any, *args: Any, **kwargs: Any) -> subprocess.Popen[str]:
+        assert kwargs.get("stdin") is subprocess.DEVNULL
+        proc = real_popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"],
+            stdin=kwargs["stdin"],
+            stdout=kwargs["stdout"],
+            stderr=kwargs["stderr"],
+            text=True,
+            start_new_session=kwargs.get("start_new_session", False),
+        )
+        spawned_procs.append(proc)
+        in_popen.set()
+        release_popen.wait(timeout=5.0)
+        return proc
+
+    monkeypatch.setattr(subprocess, "Popen", _delayed_popen)
+    exits: list[int] = []
+    runner = SubprocessRunner(
+        ["evaluate"],
+        progress_file=tmp_path / "progress.jsonl",
+        on_line=lambda _line: None,
+        on_exit=lambda rc, _out: exits.append(rc),
+    )
+    start_thread = threading.Thread(target=runner.start, daemon=True)
+    start_thread.start()
+    assert in_popen.wait(timeout=5.0)
+    runner.cancel()
+    release_popen.set()
+    start_thread.join(timeout=5.0)
+
+    assert not start_thread.is_alive()
+    assert len(spawned_procs) == 1
+    assert spawned_procs[0].poll() is not None
+    assert runner._thread is None
+    assert exits == []
+
+
+def test_subprocess_runner_windows_fallback_terminate_and_kill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from p_accept.gui.runner import _terminate_process
+
+    monkeypatch.delattr(os, "killpg", raising=False)
+
+    proc_soft = _FakeProc(returncode=None, ignore_terminate=False)
+    _terminate_process(proc_soft, timeout_s=0.1)  # type: ignore[arg-type]
+    assert proc_soft.terminated is True
+    assert proc_soft.killed is False
+    assert proc_soft.returncode == -15
+
+    proc_hard = _FakeProc(returncode=None, ignore_terminate=True)
+    _terminate_process(proc_hard, timeout_s=0.1)  # type: ignore[arg-type]
+    assert proc_hard.terminated is True
+    assert proc_hard.killed is True
+    assert proc_hard.returncode == -9
+    assert proc_hard.wait_calls[-1] is None
+
+
+def test_subscription_close_unblocks_get_and_shutdown_closes_broker(
+    gui_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from p_accept.gui.events import EventBroker
+
+    broker = EventBroker(max_history=8)
+    sub = broker.subscribe("job_sse_close")
+    result: list[Any] = []
+
+    def _wait_get() -> None:
+        result.append(sub.get(timeout=15.0))
+
+    waiter = threading.Thread(target=_wait_get, daemon=True)
+    t0 = time.monotonic()
+    waiter.start()
+    time.sleep(0.05)
+    sub.close()
+    waiter.join(timeout=0.5)
+    elapsed = time.monotonic() - t0
+    assert not waiter.is_alive()
+    assert elapsed < 0.5
+    assert result == [None]
+
+    # Full-queue close also unblocks / returns None cleanly.
+    full_sub = broker.subscribe("job_sse_full")
+    full_sub._queue = type(full_sub._queue)(maxsize=1)
+    full_sub.push({"kind": "log", "seq": 1})
+    full_sub.close()
+    assert full_sub.get(timeout=15.0) is None
+
+    # /api/shutdown must call broker.close_all().
+    ctx = gui_env["ctx"]
+    close_calls: list[str] = []
+    real_close_all = ctx.broker.close_all
+
+    def _recording_close_all() -> None:
+        close_calls.append("closed")
+        real_close_all()
+
+    monkeypatch.setattr(ctx.broker, "close_all", _recording_close_all)
+    monkeypatch.setattr(gui_env["server"], "shutdown", lambda: None)
+
+    status, payload = gui_env["client"].post_json("/api/shutdown", {})
+    assert status == 200
+    assert payload.get("ok") is True
+    assert close_calls == ["closed"]
+    assert ctx.shutdown_event.is_set()
