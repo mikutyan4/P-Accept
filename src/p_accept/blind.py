@@ -134,6 +134,7 @@ _TERMINAL_SECTION_RE = re.compile(
     r"reproducibility\s+statement|"
     r"broader\s+impact|"
     r"artifact\s+appendix|"
+    r"(?:neurips\s+)?paper\s+checklist|"
     r"appendix\b|"
     rf"{_SPACED_TERMINAL_HEADERS}"
     r")[^\S\r\n]*(?:\*{2})?[^\S\r\n]*[:.]?[^\S\r\n]*)\r?$"
@@ -277,7 +278,7 @@ _AFFILIATION_FOOTNOTE_RE = re.compile(
 )
 
 
-def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 20) -> tuple[list[str], list[str], str]:
+def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 50) -> tuple[list[str], list[str], str]:
     """Extract per-page geometry-cleaned PDF text alongside metadata title and authors."""
     doc = pymupdf.open(str(pdf_path))
     meta_title, meta_authors = _detect_pdf_title_and_authors(doc)
@@ -419,20 +420,19 @@ def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 20) -> tuple[l
                 lines.append(ln)
             if lines:
                 cleaned_blocks.append("\n".join(lines))
-        if cleaned_blocks:
-            out_pages.append("\n\n".join(cleaned_blocks))
+        out_pages.append("\n\n".join(cleaned_blocks))
 
     return out_pages, meta_authors, meta_title
 
 
-def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -> tuple[str, list[str], str]:
+def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 50) -> tuple[str, list[str], str]:
     """Extract PDF text using PyMuPDF block geometry, stripping running headers/footers.
 
     Returns:
         (cleaned_text, detected_metadata_authors, detected_metadata_title)
     """
     out_pages, meta_authors, meta_title = _extract_cleaned_pages(pdf_path, max_pages=max_pages)
-    full_text = "\n\n".join(out_pages)
+    full_text = "\n\n".join(page for page in out_pages if page)
     # Rejoin hyphenated line breaks from two-column PDFs (e.g., "architec-\nture" -> "architecture")
     full_text = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", full_text)
     return full_text, meta_authors, meta_title
@@ -440,7 +440,7 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 20) -
 
 def count_main_body_pages_from_pages(out_pages: list[str]) -> int:
     """Count PDF pages containing substantive main body before References/Appendix."""
-    if not out_pages:
+    if not any(page.strip() for page in out_pages):
         return 0
     joined = "\n\n".join(out_pages)
     main_body, _, _ = split_body_and_technical_appendix(joined)
@@ -594,6 +594,7 @@ _NON_TECHNICAL_TERMINAL_PREFIXES = (
     "reproducibility statement",
     "artifact appendix",
     "neurips paper checklist",
+    "paper checklist",
 )
 
 
@@ -1075,7 +1076,16 @@ def blind_pdf_file(
     """Load a PDF file via geometry-aware extraction into a RawPaper ready for blinding."""
     p = Path(pdf_path)
     out_pages, meta_authors, meta_title = _extract_cleaned_pages(p)
-    raw_text = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", "\n\n".join(out_pages))
+    raw_text = re.sub(
+        r"([A-Za-z])-\n([a-z])", r"\1\2", "\n\n".join(page for page in out_pages if page)
+    )
+    stripped_len = len(raw_text.strip())
+    # Scope the <200-char floor to multi-page PDFs so 1-page title-only drafts still load.
+    if stripped_len == 0 or (len(out_pages) >= 2 and stripped_len < 200):
+        raise ValueError(
+            f"PDF contains insufficient extractable text ({stripped_len} chars across "
+            f"{len(out_pages)} page(s)); it appears scanned or image-only: {p}"
+        )
     main_body_pages = count_main_body_pages_from_pages(out_pages)
     all_authors = list(authors or []) + meta_authors
     return RawPaper(
@@ -1719,7 +1729,10 @@ def render_blind_page_montages(
             if len(b) < 7 or b[6] != 0:
                 continue
             btxt = str(b[4]).strip()
-            if any(_is_terminal_heading(btxt, m) for m in _TERMINAL_SECTION_RE.finditer(btxt)):
+            if any(
+                _is_terminal_heading(btxt, m) and not _is_wrapped_appendix_prose_match(btxt, m)
+                for m in _TERMINAL_SECTION_RE.finditer(btxt)
+            ):
                 y0_f = float(b[1]) / h_pt
                 if term_y0_frac is None or y0_f < term_y0_frac:
                     term_y0_frac = y0_f
