@@ -1063,7 +1063,9 @@ def _execute_independent_dims(
     if screener is None:
         warmup_tasks = [(s, "overall") for s in perm_specs]
         fanout_tasks = [(s, d) for s in perm_specs for d in other_dims if s["perm_idx"] < _perm_cap(d)]
-        if getattr(evaluator, "supports_kv_cache", True):
+        # v4_1 forks render distinct aspect-isolated prefixes and system prompts, so
+        # there is no shared KV-cache prefix for an overall warmup barrier to populate.
+        if getattr(evaluator, "supports_kv_cache", True) and prompt_version != V41_PROMPT_VERSION:
             warmup_out = _run_batch(warmup_tasks)
             fanout_out = _run_batch(fanout_tasks)
         else:

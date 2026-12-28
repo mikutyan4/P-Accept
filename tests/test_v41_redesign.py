@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from pathlib import Path
 
 import pymupdf
@@ -1908,3 +1909,87 @@ def test_step1_page_limit_pinning_and_direct_reject(tmp_path: Path, monkeypatch)
             ])
         )
     assert reached["called"] is True
+
+
+def test_v41_stage_b_skips_overall_warmup_barrier_for_concurrent_aspects() -> None:
+    """v4_1 aspect forks share no KV-cache prefix, so overall and other dims dispatch together."""
+    from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
+
+    dossiers = [
+        TechnicalDossier(tag, "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag=tag))))
+        for tag in ("CAND", "REF1", "REF2")
+    ]
+    overall_started = threading.Event()
+    other_started = threading.Event()
+    overlap_results: list[bool] = []
+    lock = threading.Lock()
+
+    class _ConcurrentV41Eval(BaseOfflineEvaluator):
+        provider, model = "mock", "gpt-6.2-sol"
+        supports_kv_cache = True
+
+        def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            ids = re.findall(r"^### \[(Paper_\d+)\]", usr_p, flags=re.M)
+            out: dict = {"ranking": ids}
+            if "OVERALL MERIT" in usr_p:
+                overall_started.set()
+                saw_other = other_started.wait(timeout=5.0)
+                with lock:
+                    overlap_results.append(saw_other)
+                out["brief_rationales"] = {ids[0]: "Top."}
+            else:
+                other_started.set()
+                overall_started.wait(timeout=5.0)
+            return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=out)
+
+    ranking_mod.run_comparative_ranking(
+        dossiers[0], dossiers[1:], _ConcurrentV41Eval(), n_permutations=2,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True, workers=4,
+        active_dims=ranking_mod.V41_CORE_DIMENSIONS,
+    )
+    assert overlap_results == [True, True]
+    assert overall_started.is_set() and other_started.is_set()
+
+
+def test_v4_ruler_stage_b_keeps_overall_warmup_barrier() -> None:
+    """Non-v4_1 versions still finish all overall warmup tasks before starting other dims."""
+    from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
+
+    dossiers = [
+        TechnicalDossier(tag, "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag=tag))))
+        for tag in ("CAND", "REF1", "REF2")
+    ]
+    n_perms = 2
+    lock = threading.Lock()
+    overall_done = 0
+    overall_done_when_other_started: list[int] = []
+    other_started_before_overall_done: list[bool] = []
+    overall_entry_barrier = threading.Barrier(n_perms, timeout=5.0)
+
+    class _BarrierRulerEval(BaseOfflineEvaluator):
+        provider, model = "mock", "gpt-6.2-sol"
+        supports_kv_cache = True
+
+        def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            nonlocal overall_done
+            ids = re.findall(r"^### \[(Paper_\d+)\]", usr_p, flags=re.M)
+            out: dict = {"ranking": ids}
+            if "OVERALL MERIT" in usr_p:
+                overall_entry_barrier.wait()
+                with lock:
+                    other_started_before_overall_done.append(bool(overall_done_when_other_started))
+                    overall_done += 1
+                out["brief_rationales"] = {ids[0]: "Top."}
+            else:
+                with lock:
+                    overall_done_when_other_started.append(overall_done)
+            return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=out)
+
+    ranking_mod.run_comparative_ranking(
+        dossiers[0], dossiers[1:], _BarrierRulerEval(), n_permutations=n_perms,
+        prompt_version=ranking_mod.RULER_PROMPT_VERSION, independent_dims=True, workers=4,
+        active_dims=ranking_mod.V41_CORE_DIMENSIONS,
+    )
+    assert other_started_before_overall_done == [False] * n_perms
+    assert len(overall_done_when_other_started) == n_perms * (len(ranking_mod.V41_CORE_DIMENSIONS) - 1)
+    assert all(count == n_perms for count in overall_done_when_other_started)
