@@ -1347,6 +1347,31 @@ def _start_minimal_job(client: _GuiClient, cand_id: str) -> str:
     return created["job_id"]
 
 
+def test_unicode_handoff_survives_non_utf8_stdio(gui_env, monkeypatch):
+    client = gui_env["client"]
+    _, cfg = client.get_json("/api/config")
+    monkeypatch.setenv("PYTHONIOENCODING", "ascii")
+    script = gui_env["tmp_path"] / "handoff.py"
+    script.write_text(
+        r"""
+import sys
+print("• 评审任务", flush=True)
+sys.stderr.buffer.write(b"diagnostic \xff\n")
+print("Exported 1 isolated blind task(s) to:")
+print("  论文/tasks.json")
+sys.exit(3)
+""",
+        encoding="utf-8",
+    )
+    _patch_evaluate_popen(monkeypatch, script)
+    job_id = _start_minimal_job(client, cfg["prefill"]["candidate_id"])
+    job = _wait_for_job_state(client, job_id, {"awaiting_host", "failed"})
+    assert job["state"] == "awaiting_host"
+    assert "• 评审任务" in job["logs_tail"]
+    assert "diagnostic \ufffd" in job["logs_tail"]
+    assert Path(job["handoff"]["tasks_path"]) == Path("论文/tasks.json")
+
+
 def test_watcher_waits_for_delayed_pdf_and_exit_0(
     gui_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -227,6 +227,8 @@ class SubprocessRunner:
         env = dict(os.environ)
         env[PROGRESS_ENV_VAR] = str(self._progress_file)
         env["PYTHONUNBUFFERED"] = "1"
+        # Match both ends of the pipe even when the system code page cannot encode the report.
+        env["PYTHONIOENCODING"] = "utf-8"
         src_dir = Path(__file__).resolve().parents[2]
         if src_dir.is_dir():
             cur = env.get("PYTHONPATH", "")
@@ -240,6 +242,8 @@ class SubprocessRunner:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             bufsize=1,
             start_new_session=(os.name != "nt"),
             shell=False,
