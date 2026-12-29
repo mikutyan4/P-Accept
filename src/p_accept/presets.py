@@ -445,13 +445,16 @@ def _pdf_page_count(data: bytes) -> int:
         return 0
     try:
         with pymupdf.open(stream=data, filetype="pdf") as document:
-            return len(document) if not document.is_repaired else 0
+            # PyMuPDF can count the pages of a locked PDF even when it cannot read them.
+            if document.needs_pass or document.is_repaired:
+                return 0
+            return len(document)
     except (RuntimeError, ValueError):
         return 0
 
 
 def is_valid_pdf(data: bytes, min_pages: int = 4) -> bool:
-    """Check the PDF signature, integrity and page count."""
+    """Check the PDF signature, password requirement, integrity and page count."""
     return _pdf_page_count(data) >= min_pages
 
 

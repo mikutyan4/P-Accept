@@ -397,6 +397,53 @@ def test_preset_page_minimum(tmp_path, monkeypatch, venue, expected):
     assert [path.name for path in result["pdf_paths"]] == expected
 
 
+@pytest.fixture
+def protected_pdfs():
+    with pymupdf.open() as doc:
+        for i in range(7):
+            doc.new_page().insert_text((72, 90), f"Experiment {i}: measurements of sparse graph kernels.")
+        options = {"encryption": pymupdf.PDF_ENCRYPT_AES_256, "owner_pw": "owner"}
+        locked = doc.tobytes(**options, user_pw="reader")
+        readable = doc.tobytes(**options, user_pw="", permissions=pymupdf.PDF_PERM_COPY)
+        return locked, readable
+
+
+def test_locked_preset_pdf_does_not_fill_download_quota(tmp_path, monkeypatch, protected_pdfs):
+    from p_accept.fetchers import load_local_pdf_dir
+
+    locked, readable = protected_pdfs
+    # Both copies have enough pages. Only the second opens without a password.
+    first = "https://openreview.net/pdf?id=peer"
+    second = "https://api2.openreview.net/pdf?id=peer"
+    monkeypatch.setattr(presets, "_read_url", lambda url, _: {first: locked, second: readable}[url])
+    result = presets.download_preset_peers(
+        {"venue": "ICLR", "year": 2026},
+        [{"id": "peer", "title": "Sparse graphs", "openreview_id": "peer"}],
+        k=1, cache_dir=tmp_path,
+    )
+    assert result["pdf_paths"] == [tmp_path / "peer.pdf"]
+    assert presets.read_peer_provenance(tmp_path)["peer.pdf"]["source_url"] == second
+    assert [peer.paper_id for peer in load_local_pdf_dir(tmp_path)] == ["peer"]
+
+
+def test_locked_sourced_pdf_is_not_cached_or_reused(tmp_path, monkeypatch, protected_pdfs):
+    from p_accept.fetchers import datasets
+
+    locked, readable = protected_pdfs
+    dest = tmp_path / "peer.pdf"
+    source = {"source_url": "https://example.org/peer.pdf", "venue": "ICLR"}
+    provenance = {}
+    copies = iter([locked, readable])
+    monkeypatch.setattr(datasets, "_read_url", lambda url, timeout: next(copies))
+    assert not datasets._save_sourced_pdf(dest, source, provenance)
+    assert not dest.exists() and not provenance
+
+    dest.write_bytes(locked)
+    provenance[dest.name] = {**source, "pages": 7}
+    assert datasets._save_sourced_pdf(dest, source, provenance)
+    assert dest.read_bytes() == readable
+
+
 def test_openreview_id_tries_official_endpoints_even_with_arxiv_id(tmp_path, monkeypatch):
     seen = []
 
