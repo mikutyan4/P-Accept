@@ -84,7 +84,7 @@ from p_accept.oral import (
     recency_adjusted_score,
     search_oral_peers,
 )
-from p_accept.peer_search import local_scores
+from p_accept.peer_search import benchmark_mismatch_flags, local_scores
 from p_accept.presets import (
     ICLR_2027_ALTERNATIVES,
     PROVISIONAL_TOP,
@@ -1139,10 +1139,17 @@ def _load_stage1_pool(
 
     eligible = list(zip(pool.valid_refs, pool.peer_audits))
     if ref_selection == "topic_matched":
-        scores = local_scores(candidate.title, abstract, [(r.title, retrieval_text(r)) for r in pool.valid_refs])
-        # Keep matches retrieved for this paper ahead of leftovers from previous searches.
+        peer_texts = [(r.title, retrieval_text(r)) for r in pool.valid_refs]
+        scores = local_scores(candidate.title, abstract, peer_texts)
+        bench_mismatches = benchmark_mismatch_flags(
+            candidate.title,
+            abstract,
+            [(title, text, str(r.metadata.get("area") or "")) for r, (title, text) in zip(pool.valid_refs, peer_texts)],
+        )
+        # Isolate benchmark peers from non-benchmark peers and keep fresh search hits ahead of cache leftovers.
         # The independent relevance and near-duplicate audit still runs on the final K.
         order = sorted(range(len(eligible)), key=lambda i: (
+            bench_mismatches[i],
             peer_source_priority(eligible[i][1].provenance) if auto_fetched else 0,
             Path(eligible[i][1].source_path) not in preferred_paths,
             -scores[i],

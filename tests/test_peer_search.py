@@ -6,7 +6,13 @@ import pytest
 
 from p_accept import presets
 from p_accept.peer_search import (
-    Contribution, PeerIndex, contribution_type, facets, local_scores,
+    Contribution,
+    PeerIndex,
+    benchmark_mismatch_flags,
+    contribution_type,
+    facets,
+    is_benchmark_paper,
+    local_scores,
 )
 
 
@@ -228,3 +234,113 @@ def test_strict_body_proxy_excludes_run_in_experiments():
     assert body_type(mixed, strict=True) == "other"
     method = "Introduction\nOur method\nExperiments\nTable 1: A.\nTable 2: B.\nTable 3: C."
     assert body_type(method, strict=True) == "method"
+
+
+@pytest.mark.parametrize(("title", "abstract", "area", "expected"), [
+    ("UniG2U-Bench: Do Unified Models Advance Multimodal Understanding?", "", "", True),
+    ("FATE: First Agent Teams Exam", "", "", True),
+    ("What Defines a High-Quality Generated Material? Stress-Testing Generative Models on Amorphous Matter", "", "", True),
+    ("PoseX: AI Defeats Physics-based Methods", "", "datasets and benchmarks", True),
+    ("Should, Say, Do", "We introduce Should-Say-Do, a benchmark of 2,000 matched scenarios.", "", True),
+    ("Social Sycophancy", "To address this gap, we introduce social sycophancy, and present ELEPHANT, a benchmark for LLMs.", "", True),
+    ("Dataset Distillation via Gradient Matching", "We propose a dataset distillation algorithm.", "", False),
+    ("Improving Tool Agents on SWE-Bench", "We propose a planning method that outperforms prior agents on SWE-Bench.", "", False),
+    ("Universal In-Context Learning", "We adapt a model and curate a benchmark. Our model reaches 0.88 ROC-AUC, improving on the strongest baseline.", "", False),
+    ("", "", "", False),
+])
+def test_is_benchmark_paper_precision_and_guards(title, abstract, area, expected):
+    assert is_benchmark_paper(title, abstract, area) is expected
+
+
+def test_benchmark_mismatch_flags_and_scarce_pool_priority(tmp_path, monkeypatch):
+    assert benchmark_mismatch_flags("FooBench", "", []) == []
+    peers = [
+        ("AlphaBench: A Benchmark for Agents", "", "datasets and benchmarks"),
+        ("FastKV: Sparse Attention Caching", "", "foundation models"),
+        ("Regret Bounds for Bandit Learning", "", "learning theory"),
+    ]
+    assert benchmark_mismatch_flags("GammaBench: Agent Benchmark", "", peers) == [False, True, True]
+    assert benchmark_mismatch_flags("Efficient KV Caching", "We propose a caching method.", peers) == [True, False, False]
+
+    # When fewer than top_k benchmarks exist, same-class peers still sort first without starving top_k.
+    papers = [
+        {"id": "b1", "title": "AlphaBench: A Benchmark for Agents", "tier": "main", "area": "datasets and benchmarks"},
+        {"id": "m1", "title": "Agent Policy Learning", "tier": "main", "area": "reinforcement learning"},
+        {"id": "m2", "title": "Agent Planning Methods", "tier": "main", "area": "reinforcement learning"},
+    ]
+    monkeypatch.setattr(presets, "resolve_preset", lambda *a, **kw: {"key": "demo"})
+    monkeypatch.setattr(presets, "load_preset_papers", lambda preset: papers)
+    monkeypatch.setattr(presets, "_presets_dir", lambda: tmp_path)
+    hits = presets.search_preset_peers(
+        "We introduce GammaBench, a benchmark for agents.",
+        "ICLR", candidate_title="GammaBench: Agent Benchmark", top_k=2,
+    )[1]
+    assert len(hits) == 2 and hits[0]["id"] == "b1"
+
+
+def test_search_preset_peers_isolates_benchmarks_and_replaces_excluded(tmp_path, monkeypatch):
+    papers = [
+        {"id": "b1", "title": "AgentBench: A Benchmark for Tool Agents", "tier": "main", "area": "datasets and benchmarks"},
+        {"id": "b2", "title": "EvalBench: Stress-Testing Language Models", "tier": "main", "area": "datasets and benchmarks"},
+        {"id": "m1", "title": "Adaptive Tool Agent Planning", "tier": "main", "area": "reinforcement learning"},
+        {"id": "m2", "title": "Policy Optimization for Tool Agents", "tier": "main", "area": "reinforcement learning"},
+    ]
+    monkeypatch.setattr(presets, "resolve_preset", lambda *a, **kw: {"key": "demo"})
+    monkeypatch.setattr(presets, "load_preset_papers", lambda preset: papers)
+    monkeypatch.setattr(presets, "_presets_dir", lambda: tmp_path)
+
+    bench_hits = presets.search_preset_peers(
+        "We introduce ToolExam, a benchmark for tool agents.",
+        "ICLR", candidate_title="ToolExam: Benchmark for Tool Agents", top_k=2,
+    )[1]
+    assert {p["id"] for p in bench_hits} == {"b1", "b2"}
+
+    method_hits = presets.search_preset_peers(
+        "We propose a reinforcement learning method for tool agents.",
+        "ICLR", candidate_title="Reinforcement Learning for Tool Agents", top_k=2,
+    )[1]
+    assert {p["id"] for p in method_hits} == {"m1", "m2"}
+
+
+def test_iclr_2027_real_catalog_benchmark_isolation(monkeypatch):
+    monkeypatch.delenv("P_ACCEPT_PRESETS_DIR", raising=False)
+    bench_hits = presets.search_preset_peers(
+        "We introduce MoralBench, a benchmark of 2,000 ethical agent scenarios.",
+        "ICLR", candidate_title="MoralBench: Benchmarking Ethical LLM Agents", ref_year=2027, top_k=10,
+    )[1]
+    assert len(bench_hits) == 10
+    assert all(is_benchmark_paper(p["title"], "", p.get("area") or "") for p in bench_hits)
+
+    method_hits = presets.search_preset_peers(
+        "We propose a relative advantage reinforcement learning algorithm for open-ended interactive tool agents.",
+        "ICLR", candidate_title="Fair Relative Advantage RL for Interactive Agents", ref_year=2027, top_k=10,
+    )[1]
+    assert len(method_hits) == 10
+    assert all(not is_benchmark_paper(p["title"], "", p.get("area") or "") for p in method_hits)
+
+
+def test_local_selection_and_stage2_isolate_benchmarks(monkeypatch):
+    from types import SimpleNamespace
+    from p_accept import oral
+    from p_accept.blind import RawPaper
+    from p_accept.fetchers.datasets import select_reference_pool
+
+    records = [
+        {"paper_id": "b1", "title": "ToolBench: Benchmark for Tool Agents", "abstract": "We introduce ToolBench, a benchmark for tool agents."},
+        {"paper_id": "m1", "title": "Tool Agent Policy Learning", "abstract": "We propose a reinforcement learning method for tool agents."},
+        {"paper_id": "m2", "title": "Multi-Turn Tool Agent Optimization", "abstract": "We propose an optimization algorithm for tool agents."},
+    ]
+    picked = select_reference_pool(
+        "We propose a reinforcement learning method for tool agents.",
+        records, k=2, strategy="topic_matched",
+    )
+    assert {r["paper_id"] for r in picked} == {"m1", "m2"}
+
+    candidate = RawPaper("q", "Tool Agent RL", "", abstract="We propose a reinforcement learning method for tool agents.")
+    peers = [
+        RawPaper("b1", "ToolBench: Benchmark for Tool Agents", "", abstract="We introduce ToolBench, a benchmark for tool agents."),
+        RawPaper("m1", "Tool Agent Policy Learning", "", abstract="We propose a reinforcement learning method for tool agents."),
+    ]
+    monkeypatch.setattr(oral, "audit_reference_pool", lambda _, refs, **kw:
+                        SimpleNamespace(valid_refs=refs, low_relevance=False))
+    assert oral.closest_pool(candidate, peers, k=1).valid_refs == [peers[1]]

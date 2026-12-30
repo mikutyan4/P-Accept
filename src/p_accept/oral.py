@@ -23,7 +23,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from p_accept.blind import RawPaper, _strip_preamble_keep_from_abstract, blind_pdf_file
-from p_accept.peer_search import contribution_type, contribution_weights
+from p_accept.peer_search import benchmark_mismatch_flags, contribution_type, contribution_weights
 from p_accept.presets import (
     PROVISIONAL_TOP,
     download_preset_peers,
@@ -315,7 +315,12 @@ def closest_pool(
             scores[i] += 0.08
     kinds = [contribution_type(p.title, text) for p, text in zip([candidate, *pool.valid_refs], corpus)]
     scores *= contribution_weights(kinds[0], np.array(kinds[1:]))
-    ranked = sorted(range(len(scores)), key=lambda i: -scores[i])
+    bench_mismatches = benchmark_mismatch_flags(
+        candidate.title,
+        corpus[0],
+        [(p.title, text, str(p.metadata.get("area") or "")) for p, text in zip(pool.valid_refs, corpus[1:])],
+    )
+    ranked = sorted(range(len(scores)), key=lambda i: (bench_mismatches[i], -scores[i]))
 
     def _check(indices: list[int]) -> PoolAuditResult:
         return audit_reference_pool(

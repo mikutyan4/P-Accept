@@ -24,7 +24,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 from p_accept.blind import RawPaper, blind_pdf_file, retrieval_text
 from p_accept.resources import bundled_path
-from p_accept.peer_search import local_scores
+from p_accept.peer_search import benchmark_mismatch_flags, local_scores
 from p_accept.presets import (
     _arxiv_entry_source,
     _cache_pdf,
@@ -546,14 +546,19 @@ def iter_local_pdfs(
         if not readable:
             return
         sims = local_scores("", candidate_text, snippets)
+        bench_mismatches = benchmark_mismatch_flags(
+            "",
+            candidate_text,
+            [(title, text, str(provenance.get(path.name, {}).get("area") or "")) for path, (title, text) in zip(readable, snippets)],
+        )
 
         # Keep the shortlist independent of filenames, even for identical cover pages.
         counts = Counter(snippets)
 
-        def topic_key(i: int) -> tuple[int, float, tuple[str, str], bytes]:
+        def topic_key(i: int) -> tuple[bool, int, float, tuple[str, str], bytes]:
             path, text = readable[i], snippets[i]
             digest = hashlib.sha256(path.read_bytes()).digest() if counts[text] > 1 else b""
-            return preferences[path], -sims[i], text, digest
+            return bench_mismatches[i], preferences[path], -sims[i], text, digest
 
         chosen_pdfs = [readable[i] for i in sorted(range(len(readable)), key=topic_key)]
     else:
@@ -902,7 +907,12 @@ def select_reference_pool(
         docs = [(r.get("title") or "", r.get("abstract") or r.get("abstract_snippet")
                  or r.get("raw_text") or r.get("blind_text") or "") for r in eligible]
         sims = local_scores("", candidate_text, docs)
-        top_idx = np.argsort(-sims, kind="stable")[:k]
-        return [eligible[int(i)] for i in top_idx]
+        bench_mismatches = benchmark_mismatch_flags(
+            "",
+            candidate_text,
+            [(title, text, str(r.get("area") or "")) for r, (title, text) in zip(eligible, docs)],
+        )
+        top_idx = sorted(range(len(eligible)), key=lambda i: (bench_mismatches[i], -float(sims[i])))[:k]
+        return [eligible[i] for i in top_idx]
 
     raise ValueError(f"Unknown selection strategy: {strategy!r}")

@@ -67,6 +67,90 @@ _TESTED = re.compile(
     r"\b(?:experiments?|benchmarks?|datasets?|ablations?|empirically|outperform\w*|"
     r"state.of.the.art|accuracy|we evaluate|empirical results)\b", re.I)
 
+_BENCH_AREA = re.compile(r"\bdatasets?\s+and\s+benchmarks?\b", re.I)
+_NON_BENCH_DATASET_TOPIC = re.compile(
+    r"\bdatasets?\s+(?:distillation|condensation|pruning|selection|compression|shift|bias|memorization|"
+    r"watermark\w*|poison\w*|unlearning|attribution|valuation|cleaning|augmentation|synthesis|generation)\b",
+    re.I,
+)
+_BENCH_TITLE_STRONG = re.compile(
+    r"(?:^|[\s:(])(?:[A-Za-z0-9α-ωΑ-Ω$\\{}^_-]{2,24}(?:-?Bench(?:mark)?|Arena)\b"
+    r"|(?:A |An |The )?(?:[\w-]+\s+){0,3}(?:Benchmark(?:ing)?|Evaluation (?:Suite|Benchmark|Framework|Platform)|Testbed)\b"
+    r"|Benchmarking\b"
+    r"|Stress-Testing\b[^:]{0,60}\bModels?\b)",
+    re.I,
+)
+_BENCH_TITLE_ON_GUARD = re.compile(
+    r"\b(?:on|for|across|beyond|in|from|via|using|with)\s+(?:the\s+)?[A-Za-z0-9-]{2,24}(?:-?Bench(?:mark)?|Arena)\b",
+    re.I,
+)
+_BENCH_TITLE_DATASET = re.compile(
+    r"(?::\s*(?:A |An |The )?(?:[\w-]+\s+){0,5}(?:Dataset|Benchmark|Corpus|Suite|Exam|Arena)\b"
+    r"|\b(?:A |An )?(?:New |Large-Scale |Comprehensive |Multimodal |Synthetic |Open )?(?:[\w-]+\s+){0,2}(?:Dataset|Benchmark|Corpus)\s+for\b)",
+    re.I,
+)
+_BENCH_ABSTRACT_CLAIM = re.compile(
+    r"(?:\b(?:we\s+(?:also\s+|first\s+|here\s+|hereby\s+)?(?:introduce|present|propose|construct|build|release|curate|create|develop|establish)"
+    r"|this\s+(?:paper|work)\s+(?:introduces|presents|proposes|constructs|releases|curates|establishes)"
+    r"|we\s+fill\s+this\s+gap\s+with"
+    r"|(?:and|also)\s+(?:introduce|present|release|curate|construct))\s+)"
+    r"(?:(?:the\s+)?[A-Z][A-Za-z0-9$\\{}^_-]*(?:\s+[A-Z0-9][A-Za-z0-9$\\{}^_-]*){0,5}(?:\s*\([A-Za-z0-9-]{2,16}\))?\s*,\s*)?"
+    r"(?:a|an|the|our)?\s*(?:new\s+|first\s+|largest\s+|publicly\s+available\s+|large-scale\s+|comprehensive\s+|open\s+|standardized\s+|unified\s+|synthetic\s+|challenging\s+|multimodal\s+|diverse\s+|realistic\s+)*"
+    r"(?:[\w-]+\s+){0,4}"
+    r"(?:benchmark(?:ing)?(?:\s+(?:suite|framework|dataset|platform))?|dataset|evaluation\s+(?:suite|benchmark|framework|platform)|testbed|arena|corpus|exam)\b",
+    re.I,
+)
+_BENCH_ABSTRACT_NAMED = re.compile(
+    r"\b(?:we\s+(?:also\s+|first\s+|here\s+)?(?:introduce|present|propose|release|construct)|(?:and|also)\s+(?:introduce|present|release))\s+"
+    r"[A-Za-z0-9α-ωΑ-Ω$\\{}^_-]{2,24}(?:-?Bench(?:mark)?|Arena)\b",
+    re.I,
+)
+# Distinguish primary benchmark papers from method papers that introduce a secondary test suite for their own model.
+_PRIMARY_METHOD_WIN = re.compile(
+    r"\b(?:we\s+(?:propose|introduce|present|develop|adapt|design)\s+(?:a\s+|an\s+|the\s+)?[^.!?]{0,80}\b(?:model|method|algorithm|framework|architecture|predictor|reinforcement learning framework)\b"
+    r"[^.!?]{0,220}?\b(?:outperform\w*|improv\w+\s+on\s+the\s+strongest|state-of-the-art|surpass\w*)\b"
+    r"|we\s+further\s+propose\s+[A-Z][A-Za-z0-9-]+\s*,\s*(?:a|an)\s+[^.!?]{0,60}\b(?:method|model|framework|algorithm|approach)\b"
+    r"|our\s+(?:model|method|algorithm)\s+(?:reaches|achieves|outperforms|improves\s+on))",
+    re.I,
+)
+
+
+def _has_benchmark_title(title: str) -> bool:
+    if not title or _NON_BENCH_DATASET_TOPIC.search(title):
+        return False
+    if _BENCH_TITLE_DATASET.search(title):
+        return True
+    match = _BENCH_TITLE_STRONG.search(title)
+    if not match:
+        return False
+    return not _BENCH_TITLE_ON_GUARD.search(title) or ":" in title[:match.end() + 2] or match.start() < 3
+
+
+def _has_benchmark_abstract(abstract: str) -> bool:
+    text = " ".join(abstract[:3000].split())
+    if not text:
+        return False
+    claimed = bool(_BENCH_ABSTRACT_NAMED.search(text)) or any(
+        not _NON_BENCH_DATASET_TOPIC.search(text[m.start():m.end() + 24])
+        for m in _BENCH_ABSTRACT_CLAIM.finditer(text)
+    )
+    return claimed and not _PRIMARY_METHOD_WIN.search(text)
+
+
+def is_benchmark_paper(title: str, abstract: str = "", area: str = "") -> bool:
+    """Identify papers whose primary contribution is a benchmark, dataset, or evaluation suite."""
+    if area and _BENCH_AREA.search(area):
+        return True
+    return _has_benchmark_title(title) or _has_benchmark_abstract(abstract)
+
+
+def benchmark_mismatch_flags(
+    query_title: str, query_abstract: str, peer_specs: list[tuple[str, str, str]]
+) -> list[bool]:
+    """Flag peers whose benchmark/non-benchmark class disagrees with the query."""
+    query_is_benchmark = is_benchmark_paper(query_title, query_abstract)
+    return [is_benchmark_paper(title, abstract, area) != query_is_benchmark for title, abstract, area in peer_specs]
+
 
 def contribution_type(title: str, abstract: str) -> Contribution:
     """Identify strong signals only. A paper can contribute both a method and a proof."""

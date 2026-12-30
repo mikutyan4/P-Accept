@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
-from p_accept.peer_search import catalog_scores
+from p_accept.peer_search import benchmark_mismatch_flags, catalog_scores
 from p_accept.resources import bundled_path
 
 _VENUES = {
@@ -210,6 +210,17 @@ def search_preset_peers(
         papers = [papers[i] for i in keep]
         scores = scores[keep]
 
+    # Isolate benchmark vs non-benchmark peers; keep full pool (same-class first) only when scarce (< top_k).
+    peer_specs = [(p.get("title") or "", p.get("abstract") or "", p.get("area") or "") for p in papers]
+    mismatches = benchmark_mismatch_flags(candidate_title, candidate_text, peer_specs)
+    same_class = np.flatnonzero(~np.asarray(mismatches, dtype=bool))
+    if len(same_class) >= min(top_k, len(papers)):
+        papers = [papers[i] for i in same_class]
+        scores = scores[same_class]
+        rank_order = np.argsort(-scores, kind="stable")
+    else:
+        rank_order = sorted(range(len(papers)), key=lambda i: (mismatches[i], -float(scores[i])))
+
     tiers = {str(paper.get("tier") or "").lower() for paper in papers}
     mixed_tiers = balanced_tiers and "poster" in tiers and bool(tiers & _FEATURED_TIERS)
     cap = max(3, int(round(0.30 * top_k))) if mixed_tiers else top_k
@@ -217,7 +228,7 @@ def search_preset_peers(
     candidate_tokens = title_tokens(candidate_title)
 
     ranked_pool: list[tuple[dict, float]] = []
-    for i in np.argsort(-scores, kind="stable"):
+    for i in rank_order:
         paper = papers[i]
         if candidate_tokens and title_jaccard(candidate_tokens, title_tokens(paper.get("title") or "")) >= 0.80:
             continue
