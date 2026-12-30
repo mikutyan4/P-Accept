@@ -8,6 +8,7 @@ or browse the internet.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -18,6 +19,7 @@ from p_accept.evaluators.base import BaseOfflineEvaluator, EvalResponse, extract
 
 DEFAULT_CODEX_EFFORT = "medium"
 CODEX_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+DEFAULT_CODEX_TIMEOUT = 240.0
 # Stay below the Windows CreateProcess ~32 KiB command-line limit when passing prompts via argv.
 CLAUDE_ARGV_MAX_BYTES = 30_000
 
@@ -44,11 +46,21 @@ class CodexCLIOfflineEvaluator(BaseOfflineEvaluator):
     def __init__(
         self,
         model: str = "gpt-6-luna",
-        timeout: float = 240.0,
+        timeout: float | None = None,
         *,
         reasoning_effort: str | None = None,
     ) -> None:
         self.model = model
+        # P_ACCEPT_CODEX_TIMEOUT (seconds) overrides the default for long inputs,
+        # e.g. 50+ page reference papers with page montages.
+        if timeout is None:
+            raw = os.environ.get("P_ACCEPT_CODEX_TIMEOUT", "").strip()
+            try:
+                timeout = float(raw) if raw else DEFAULT_CODEX_TIMEOUT
+            except ValueError as exc:
+                raise ValueError(
+                    f"P_ACCEPT_CODEX_TIMEOUT must be a number of seconds, got {raw!r}"
+                ) from exc
         self.timeout = timeout
         self.reasoning_effort = reasoning_effort if reasoning_effort is not None else DEFAULT_CODEX_EFFORT
         if self.reasoning_effort not in CODEX_REASONING_EFFORTS:
