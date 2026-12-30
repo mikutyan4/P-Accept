@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
@@ -2073,6 +2074,9 @@ def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
         ]
         if os.name != "nt":
             cmd.insert(3, "--no-sandbox")
+        if sys.platform == "darwin":
+            # The temporary print profile needs no credentials, even with an isolated HOME.
+            cmd.append("--use-mock-keychain")
         cmd.append(hp.as_uri())
         subprocess.run(
             cmd,

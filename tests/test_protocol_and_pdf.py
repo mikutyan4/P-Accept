@@ -186,6 +186,22 @@ def test_reference_pool_audit_catches_duplicates_short_self_and_offtopic(tmp_pat
     assert res_off.low_relevance is True
 
 
+@pytest.mark.parametrize("platform", ["darwin", "linux", "win32"])
+def test_chrome_pdf_uses_mock_keychain_only_on_macos(tmp_path, monkeypatch, platform) -> None:
+    from p_accept import pdf_report
+
+    def fake_run(cmd, **kwargs):
+        assert ("--use-mock-keychain" in cmd) == (platform == "darwin")
+        target = next(arg.split("=", 1)[1] for arg in cmd if arg.startswith("--print-to-pdf="))
+        profile = next(arg.split("=", 1)[1] for arg in cmd if arg.startswith("--user-data-dir="))
+        assert Path(profile).parent == Path(target).parent
+        Path(target).write_bytes(b"%PDF-1.7")
+
+    monkeypatch.setattr("sys.platform", platform)
+    monkeypatch.setattr(pdf_report.subprocess, "run", fake_run)
+    pdf_report._render_via_chrome("<p>Test</p>", tmp_path / "report.pdf", "chrome")
+
+
 def test_pdf_report_renderer_chrome_and_matplotlib_and_override_banner(tmp_path) -> None:
     sample_json = Path("examples/example_report_ICLR2025_Oral.json")
     payload = json.loads(sample_json.read_text(encoding="utf-8"))
