@@ -757,7 +757,7 @@ def _run_blind_cohort_pipeline(
         ref_imgs_list = [imgs_by_pid[r.paper_id] for r in refs]
 
         dim_mode = (
-            ("KV-cached 6-dim aspect forks (1-perm clarity/veto)" if dim_perm_limits else "KV-cached 6-dim aspect forks")
+            ("KV-cached 6-dim aspect forks (1-perm clarity)" if dim_perm_limits else "KV-cached 6-dim aspect forks")
             if use_indep
             else "joint 6-dim"
         )

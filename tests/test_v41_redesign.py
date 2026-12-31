@@ -292,10 +292,13 @@ def test_v41_calibration_vh_antitoy_support_and_conflict() -> None:
 
     vh_corner = compute_vh_contribution_features({
         "r_overall": 1.0, "r_novelty": 0.99, "r_methodology": 0.99,
-        "r_experiments": 0.99, "pl_margin": 3.92,
+        "r_experiments": 0.99, "r_veto_resistance": 0.99, "pl_margin": 3.92,
     })
-    warns = check_calibration_support(vh_corner, (cal_lw.metadata or {}).get("feature_support"))
-    assert len(warns) == 1 and "pl_margin=3.920" in warns[0]
+    assert check_calibration_support(vh_corner, (cal_lw.metadata or {}).get("feature_support")) == []
+    warns_bound = check_calibration_support({"r_overall": 1.05}, (cal_lw.metadata or {}).get("feature_support"))
+    assert len(warns_bound) == 1 and "r_overall=1.050" in warns_bound[0]
+    warns_pl = check_calibration_support(vh_corner, {"pl_margin": {"min": -6.849, "max": 3.286}})
+    assert len(warns_pl) == 1 and "pl_margin=3.920" in warns_pl[0]
 
     clean_res = predict_v41_fused_with_ci(
         cal_lw, cal_pw, real, {"pw_win_rate": 0.67}, venue_accept_rate=0.317,
@@ -2477,3 +2480,146 @@ def test_v41_stage_a_max_tokens_floor() -> None:
     sub = HostSubagentOfflineEvaluator(model="subagent")
     evaluate_paper_v41("P2", "Blind text.", sub)
     assert sub.pending_tasks[0]["max_tokens"] == V41_STAGE_A_MAX_TOKENS
+
+
+def test_v41_scheme4_dawes4_toy_guard_and_primacy_offset() -> None:
+    """Verify Scheme-4 Dawes-4 equal weights, listwise toy_guard monotonicity, perm-cap alignment, and A1 primacy."""
+    import numpy as np
+    from p_accept.calibration import V41_FEATURE_COLUMNS
+    from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
+
+    # 1. Dawes-4 schema & synced zero-fit equal-weight calibrator
+    assert V41_FEATURE_COLUMNS == ("r_overall", "r_novelty", "r_methodology", "r_veto_resistance")
+    cal_lw = PriorAdjustedCalibrator.load(cli_mod.DEFAULT_WEIGHTS_V41_LW_JSON)
+    assert tuple(cal_lw.feature_names) == V41_FEATURE_COLUMNS
+    assert cal_lw.feature_means == [0.5, 0.5, 0.5, 0.5]
+    assert cal_lw.feature_stds == [1.0, 1.0, 1.0, 1.0]
+    assert len(set(cal_lw.weights)) == 1 and cal_lw.weights[0] > 0.0
+    assert cal_lw.prior_centered_temperature is True
+    assert cal_lw.temperature == pytest.approx(1.0)
+    assert len(cal_lw.boot_weights) == 200 and all(len(set(bw)) == 1 for bw in cal_lw.boot_weights)
+
+    # 2. Listwise toy_guard damping (only on positive LLR), strict [0,1]^4 monotonicity, and auto-slop separation
+    slop_feat = {"r_overall": 0.4444, "r_novelty": 0.1481, "r_methodology": 0.9630, "r_veto_resistance": 0.9259}
+    real_feat = {"r_overall": 0.8148, "r_novelty": 0.9259, "r_methodology": 0.7407, "r_veto_resistance": 0.6667}
+    res_slop = cal_lw.predict_with_ci(
+        slop_feat, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5, k_refs=9, n_mc=300, seed=42
+    )
+    res_real = cal_lw.predict_with_ci(
+        real_feat, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5, k_refs=9, n_mc=300, seed=42
+    )
+    x_slop = np.array([[slop_feat[c] for c in V41_FEATURE_COLUMNS]], dtype=float)
+    p_slop_direct = float(
+        cal_lw.predict_proba(x_slop, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5)[0]
+    )
+    assert res_slop["p_single_shot"] == pytest.approx(p_slop_direct, abs=1e-12)
+    assert res_slop["toy_guard_factor"] < 0.25
+    assert res_real["toy_guard_factor"] == pytest.approx(1.0)
+    assert res_real["p_accept"] > res_slop["p_accept"] + 0.20
+    assert 0.0 < res_slop["ci_low"] <= res_slop["p_accept"] <= res_slop["ci_high"] < 1.0
+
+    # Negative-LLR safe-toy must NOT be damped upward
+    neg_slop = np.array([[0.0, 0.0, 0.6, 0.6]], dtype=float)
+    raw_llr_neg = float(cal_lw.predict_log_likelihood_ratio(neg_slop)[0])
+    assert raw_llr_neg < 0.0
+    p_neg = float(cal_lw.predict_proba(neg_slop, venue_accept_rate=0.33)[0])
+    from scipy.special import expit, logit
+    assert p_neg == pytest.approx(float(expit(logit(0.33) + raw_llr_neg)), abs=1e-12)
+
+    # Strict monotonicity across [0, 1]^4 grid
+    grid = np.linspace(0.0, 1.0, 11)
+    eps = 1e-3
+    for nov in grid:
+        for meth in grid[::2]:
+            for vet in (0.2, 0.6, 1.0):
+                base = np.array([0.8, nov, meth, vet], dtype=float)
+                p_base = float(cal_lw.predict_proba(base, venue_accept_rate=0.33))
+                for axis in range(4):
+                    if base[axis] + eps <= 1.0:
+                        bumped = base.copy()
+                        bumped[axis] += eps
+                        assert float(cal_lw.predict_proba(bumped, venue_accept_rate=0.33)) > p_base
+
+    # 3. Perm-cap alignment: veto_resistance in V41_CORE_DIMENSIONS and never capped in V41_SAVE_DIM_PERMS
+    assert "veto_resistance" in ranking_mod.V41_CORE_DIMENSIONS
+    assert "veto_resistance" not in ranking_mod.V41_SAVE_DIM_PERMS
+    assert ranking_mod.V41_SAVE_DIM_PERMS == {"clarity": 1}
+
+    # 4. A1 exponential primacy offset: boundary cases, zero-sum, Slot-1 cap, and M=1 vs M=3 attenuation
+    assert ranking_mod._exp_primacy_offset(1, 2) == 0.0
+    assert ranking_mod._exp_primacy_offset(0, 11) == 0.0
+    assert ranking_mod._exp_primacy_offset(12, 11) == 0.0
+    offsets_11 = [ranking_mod._exp_primacy_offset(s, 11) for s in range(1, 12)]
+    assert abs(sum(offsets_11)) < 1e-12
+    assert 0.040 < offsets_11[0] <= 0.043
+    assert offsets_11[0] > offsets_11[1] > offsets_11[2] > offsets_11[-1]
+
+    cand_dos = TechnicalDossier("CAND", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag="CAND"))))
+    ref_doses = [
+        TechnicalDossier(f"PEER_{i:02d}", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag=f"PEER_{i:02d}"))))
+        for i in range(10)
+    ]
+    dim_counts: dict[str, int] = {}
+
+    class _MidRankEval(BaseOfflineEvaluator):
+        provider, model = "mock", "gpt-6.2-sol"
+
+        def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            dim = "overall" if "OVERALL MERIT" in usr_p else re.search(r"on `([a-z_]+)` ONLY", usr_p).group(1)
+            dim_counts[dim] = dim_counts.get(dim, 0) + 1
+            ids = re.findall(r"^### \[(Paper_\d+)\]", usr_p, flags=re.M)
+            cand_aid = next(
+                aid for aid in ids
+                if "(CAND)" in usr_p.split(f"### [{aid}]")[1].split("### [")[0].split("INDEPENDENT SINGLE-ASPECT")[0]
+            )
+            others = [aid for aid in ids if aid != cand_aid]
+            # Place candidate strictly at rank #6/11 (raw percentile 0.50) on every dim/perm
+            order = others[:5] + [cand_aid] + others[5:]
+            out = {"ranking": order}
+            if dim == "overall":
+                out["brief_rationales"] = {order[0]: "Top."}
+            return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=out)
+
+    # Verify M=3 with V41_SAVE_DIM_PERMS runs veto_resistance 3x and clarity 1x, and stays in [0, 1]
+    rk_m3 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=3, seed=42,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+        dim_perm_limits=ranking_mod.V41_SAVE_DIM_PERMS,
+    )
+    assert dim_counts["veto_resistance"] == 3 and dim_counts["clarity"] == 1
+    assert all(0.0 <= v <= 1.0 for v in rk_m3.dim_percentiles.values())
+    assert all(0.0 <= v <= 1.0 for k, v in rk_m3.feature_dict_v2().items() if k.startswith("r_"))
+
+    # Find seeds placing candidate in Slot 1 vs Slot 11 for M=1 and verify Slot 1 > 0.54 vs Slot 11 < 0.50
+    slot1_seed = next(
+        s for s in range(200)
+        if ranking_mod._build_perm_specs(
+            [cand_dos] + ref_doses, [r.paper_key for r in ref_doses],
+            cand_key="CAND", n_permutations=1, seed=s, prompt_version=V41_PROMPT_VERSION,
+            evaluator=_MidRankEval(), build_joint_prefix=False,
+        )[0]["idx_to_anon"][0] == "Paper_01"
+    )
+    slot11_seed = next(
+        s for s in range(200)
+        if ranking_mod._build_perm_specs(
+            [cand_dos] + ref_doses, [r.paper_key for r in ref_doses],
+            cand_key="CAND", n_permutations=1, seed=s, prompt_version=V41_PROMPT_VERSION,
+            evaluator=_MidRankEval(), build_joint_prefix=False,
+        )[0]["idx_to_anon"][0] == "Paper_11"
+    )
+    rk_s1 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=1, seed=slot1_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    rk_s11 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=1, seed=slot11_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    assert rk_s1.dim_percentiles["overall"] == pytest.approx(0.5 + offsets_11[0], abs=1e-9)
+    assert rk_s11.dim_percentiles["overall"] == pytest.approx(0.5 + offsets_11[-1], abs=1e-9)
+    # Multi-perm attenuation: starting from Slot-1 seed, M=3 averages down from the M=1 Slot-1 peak
+    rk_s1_m3 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=3, seed=slot1_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    assert abs(rk_s1_m3.dim_percentiles["overall"] - 0.5) < abs(rk_s1.dim_percentiles["overall"] - 0.5)

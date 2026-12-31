@@ -55,12 +55,12 @@ V41_CORE_DIMENSIONS: tuple[str, ...] = (
     "novelty",
     "methodology",
     "experiments",
+    "veto_resistance",
     "overall",
 )
 
 V41_SAVE_DIM_PERMS: dict[str, int] = {
     "clarity": 1,
-    "veto_resistance": 1,
 }
 
 V2_PROMPT_VERSIONS: frozenset[str] = frozenset({"v3_full_veto", "v4_rubric", RULER_PROMPT_VERSION, V41_PROMPT_VERSION})
@@ -1280,6 +1280,21 @@ def _execute_joint_dims(
     return outputs
 
 
+def _exp_primacy_offset(
+    slot_1based: int,
+    n_items: int,
+    *,
+    lam: float = 0.05,
+    tau: float = 1.0,
+) -> float:
+    """Zero-sum exponential primacy offset correcting Slot-1/2 under-ranking in listwise panels."""
+    # Boundary cases: n_items < 3 (no primacy tail) or out-of-range slot -> 0.0.
+    if n_items < 3 or slot_1based < 1 or slot_1based > n_items:
+        return 0.0
+    weights = [math.exp(-idx / tau) for idx in range(n_items)]
+    return lam * (weights[slot_1based - 1] - sum(weights) / n_items)
+
+
 def run_comparative_ranking(
     candidate: TechnicalDossier,
     references: list[TechnicalDossier],
@@ -1363,6 +1378,7 @@ def run_comparative_ranking(
 
     # Store per-dimension rankings in internal item indices [0..n_items-1]
     dim_rankings_idx: dict[str, list[list[int]]] = {d: [] for d in eval_dims}
+    dim_perm_offsets: dict[str, list[float]] = {d: [] for d in eval_dims}
     all_pl_rankings: list[list[int]] = []
     cand_rel_scores: list[float] = []
     ref_rel_scores_all: list[list[float]] = []
@@ -1376,6 +1392,12 @@ def run_comparative_ranking(
         anon_to_idx = spec["anon_to_idx"]
         idx_to_anon = spec["idx_to_anon"]
         anon_ids = spec["anon_ids"]
+        cand_slot_1based = anon_ids.index(idx_to_anon[0]) + 1
+        primacy_off = (
+            _exp_primacy_offset(cand_slot_1based, n_items)
+            if prompt_version == V41_PROMPT_VERSION
+            else 0.0
+        )
         total_pt += pt
         total_ct += ct
         total_lat += lat
@@ -1387,10 +1409,11 @@ def run_comparative_ranking(
             cleaned_aids = _sanitize_ranking_list(rankings_obj.get(dim), anon_ids, strict=True)
             idx_rank = [anon_to_idx[a] for a in cleaned_aids]
             dim_rankings_idx[dim].append(idx_rank)
+            dim_perm_offsets[dim].append(primacy_off)
             if dim == "overall":
                 all_pl_rankings.append(idx_rank)
                 cand_rank_1based = idx_rank.index(0) + 1
-                pct = 1.0 - (cand_rank_1based - 1.0) / max(k_refs, 1)
+                pct = float(np.clip(1.0 - (cand_rank_1based - 1.0) / max(k_refs, 1) + primacy_off, 0.0, 1.0))
                 per_perm_overall_pct.append(pct)
 
         # Extract relative scores only when prompt regime actually emits them (not v4_ruler)
@@ -1424,7 +1447,11 @@ def run_comparative_ranking(
         ranks = [r.index(0) + 1 for r in dim_rankings_idx[dim]]
         mean_r = float(np.mean(ranks))
         dim_mean_ranks[dim] = mean_r
-        dim_percentiles[dim] = float(1.0 - (mean_r - 1.0) / max(k_refs, 1))
+        adj_pcts = [
+            1.0 - (rk - 1.0) / max(k_refs, 1) + off
+            for rk, off in zip(ranks, dim_perm_offsets[dim])
+        ]
+        dim_percentiles[dim] = float(np.clip(np.mean(adj_pcts), 0.0, 1.0))
 
     n_done_perms = max((len(dim_rankings_idx[d]) for d in eval_dims), default=0)
     per_perm_borda_means = [

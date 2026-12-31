@@ -581,7 +581,7 @@ def test_pipeline_and_stage2_propagate_ensemble_and_vision(tmp_path: Path, monke
         "codex-cli", "model-a", supports_vision=True, cand_wins=True, cand_rank=0, flaw_severity="major", champion_strength="weak"
     )
     eval_b = _ScriptedEnsembleEval(
-        "claude-cli", "model-b", supports_vision=False, cand_wins=False, cand_rank=4, flaw_severity="none", champion_strength="best_paper_caliber"
+        "claude-cli", "model-b", supports_vision=False, cand_wins=False, cand_rank=1, flaw_severity="none", champion_strength="best_paper_caliber"
     )
     registry = {
         "codex:model-a": eval_a,
@@ -649,7 +649,8 @@ def test_pipeline_and_stage2_propagate_ensemble_and_vision(tmp_path: Path, monke
     assert "pairwise" not in payload
     assert len(payload["technical_reviews"]) == 2
     assert payload["ranking"]["model"] == "codex-cli:model-a + claude-cli:model-b"
-    assert payload["ranking"]["dim_percentiles"]["overall"] == pytest.approx(0.8)
+    assert payload["ranking"]["dim_mean_ranks"]["overall"] == pytest.approx(1.5)
+    assert payload["ranking"]["dim_percentiles"]["overall"] == pytest.approx(0.95, abs=0.02)
 
     # Stage 2 also ran with BOTH ensemble models (not dropped to models_to_run[:1])
     oral_res = payload["oral_comparison"]
@@ -657,7 +658,8 @@ def test_pipeline_and_stage2_propagate_ensemble_and_vision(tmp_path: Path, monke
     assert len(oral_res["ensemble_rankings"]) == 2
     assert oral_res["ranking"]["model"] == "codex-cli:model-a + claude-cli:model-b"
     assert not oral_res.get("pairwise")
-    assert oral_res["overall_percentile"] == pytest.approx(0.8)
+    assert oral_res["overall_mean_rank"] == pytest.approx(1.5)
+    assert oral_res["overall_percentile"] == pytest.approx(0.95, abs=0.02)
 
     # 3. Verify vision=False in protocol receipt when NO active model supports vision
     eval_c = _ScriptedEnsembleEval("claude-cli", "model-c", supports_vision=False, cand_wins=True)

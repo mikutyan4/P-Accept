@@ -213,7 +213,7 @@ def _solve_subagent_task(task: dict) -> dict:
                 m_idx = re.search(r"Incremental tweak (\d+)", body)
                 peers.append((int(m_idx.group(1)) if m_idx else 99, aid))
         others = [aid for _, aid in sorted(peers)]
-        ranked = [*others[:3], cand_id, *others[3:]] if (cand_id and others) else ([cand_id] if cand_id else others)
+        ranked = [cand_id, *others] if cand_id else others
         return {
             "ranking": ranked,
             "brief_rationales": {cand_id: "Strongest paper"} if cand_id else {},

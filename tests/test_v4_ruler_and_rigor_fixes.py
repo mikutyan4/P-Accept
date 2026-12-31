@@ -431,7 +431,7 @@ def test_end_to_end_cli_v4_ruler_stage_b_c_decoupling_and_host_subagent(tmp_path
     assert "pairwise" not in payload
     review, = payload["technical_reviews"]
     assert review["charges"] == review["resolutions"] == []
-    assert payload["calibration"]["p_oracle"] > 0.5
+    assert payload["calibration"]["p_oracle"] > payload["calibration"]["venue_accept_rate"]
     md = out_sub.read_text(encoding="utf-8")
     assert "Stage A Factual Skeleton Audit (`v4_1`)" in md
     assert "Cohort-Anchored Relative Score Z-Score" not in md

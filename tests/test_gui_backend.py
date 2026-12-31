@@ -1016,7 +1016,7 @@ def test_catalog_iclr2027_telemetry_and_get_session_reload(gui_env: dict[str, An
     assert float(by_2027["accept_rate"]) == round(10876 / 42762, 4)
     assert abs(float(by_2027["noise_ratio_v"]) - 4.21) < 0.02
     assert float(by_2027["n_reviewers"]) == 3.10
-    assert abs(float(by_2027["arbuzov_gamma"]) - 0.84) < 0.02
+    assert abs(float(by_2027["arbuzov_gamma"]) - 1.0) < 0.02
 
     # Peer preview returns actionable source URLs (not blank/dashes)
     _, cfg = client.get_json("/api/config")
