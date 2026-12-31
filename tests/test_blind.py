@@ -14,6 +14,7 @@ from PIL import Image
 from p_accept.blind import (
     RawPaper,
     _author_pattern,
+    _budget_technical_appendix,
     _extract_page0_blind_figure,
     _strip_terminal_sections,
     audit_blinding,
@@ -21,6 +22,7 @@ from p_accept.blind import (
     blind_pdf_file,
     create_sealed_pool,
     render_blind_page_montages,
+    split_body_and_technical_appendix,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -630,3 +632,175 @@ def test_symmetric_pdf_compat_math_preservation_and_damaged_glyph_hygiene() -> N
     assert bp_c.blind_text.count("[UNREADABLE_GLYPH]") == 4
     for bad in ("\x01", "\x02", "\x03", "\ufffd", "\ue001", "\uf025", "\U000f0001"):
         assert bad not in bp_c.blind_text
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "A Background",
+        "A Notation",
+        "A Dataset",
+        "A Experimental Details",
+        "A Implementation",
+        "A.1 Setup",
+        "A\nImplementation Details",
+        "A\nRELATED WORKS",
+        "Appendix A",
+        "APPENDIX\n\nA\nTRAINING AND IMPLEMENTATION DETAILS",
+        "Appendix\n\nA. Approximate equivalence and variance",
+        "I. Proof of Main Theorem",
+    ],
+)
+def test_technical_appendix_detects_all_conference_heading_formats(heading: str) -> None:
+    """High-recall detection of ICLR/NeurIPS/ICML post-References technical appendix headers."""
+    main = "1 Introduction\n" + ("Core empirical and theoretical contribution. " * 60) + "\n5 Conclusion\nMain findings hold.\n"
+    refs = "References\n[1] A. Author and B. Writer. Prior study. 2024.\n"
+    app = f"{heading}\nLemma 1: Under bounded gradient variance, the estimator converges at rate O(n^-1/2).\n"
+    main_b, tech_app, meta = split_body_and_technical_appendix(main + "\n" + refs + "\n" + app)
+    assert meta["appendix_available"] is True
+    assert "Main findings hold." in main_b
+    assert "Prior study." not in main_b
+    assert "Prior study." not in tech_app
+    assert "Lemma 1:" in tech_app
+
+
+def test_technical_appendix_strips_post_references_boilerplate_and_llm_disclosures() -> None:
+    """Ethics/Reproducibility/LLM-Usage/Checklist declarations after References must never leak into appendix."""
+    main = "1 Introduction\n" + ("We propose a sparse routing mechanism. " * 60) + "\n5 Conclusion\nDone.\n"
+    tail = (
+        "References\n[1] Jane Roe. Foundation models. 2024.\n\n"
+        "Ethics Statement\nThis paper raises no ethical concerns.\n\n"
+        "Reproducibility Statement\nAll random seeds and scripts are documented.\n\n"
+        "Use of Large Language Models\nLLMs were used solely to polish grammar.\n\n"
+        "NeurIPS Paper Checklist\n1. Claims: [Yes] The abstract reflects our contributions.\n\n"
+        "A\nTHE USE OF LARGE LANGUAGE MODELS\nWe used an LLM for spelling checks.\n\n"
+        "A.1\nPROMPTING POLICY\nNo LLM generated proofs.\n\n"
+        "B\nPROOFS OF MAIN THEOREMS\nTheorem 3.1: The spectral gap is bounded below by gamma/2.\n\n"
+        "References\n[A1] Secondary Appendix Citation. 2023.\n"
+    )
+    main_b, tech_app, meta = split_body_and_technical_appendix(main + "\n" + tail)
+    assert meta["appendix_available"] is True
+    assert "Done." in main_b
+    assert "Theorem 3.1:" in tech_app
+    for forbidden in (
+        "Foundation models",
+        "no ethical concerns",
+        "All random seeds and scripts",
+        "solely to polish grammar",
+        "The abstract reflects",
+        "spelling checks",
+        "No LLM generated proofs",
+        "Secondary Appendix Citation",
+    ):
+        assert forbidden not in tech_app, f"Boilerplate leaked into appendix: {forbidden!r}"
+
+
+def test_pure_paper_without_appendix_never_leaks_references_or_checklists() -> None:
+    """References with author initials/wrapped paper titles and checklists must produce empty appendix."""
+    main = "1 Introduction\n" + ("We evaluate low-rank compression across language benchmarks. " * 65) + "\n5 Conclusion\nSummary.\n"
+    refs = (
+        "References\n"
+        "A. Taylan Cemgil, Sumedh Ghaisas, Krishnamurthy Dvijotham, and Pushmeet Kohli.\n"
+        "Robust classification via smoothing. Journal of ML, 2023.\n\n"
+        "Smith, J. and Doe,\n"
+        "A. Rethinking thinking tokens: Llms as improvement\n"
+        "arXiv preprint arXiv:2503.20783, 2025.\n\n"
+        "A Recurrent Depth Approach. arxiv:2502.05171[cs].\n\n"
+        "J. Shortcut learning in generalist robot policies: The role of data diversity. 2024.\n\n"
+        "P.\nMcCrory, Consensus statement on metrics. 2023.\n\n"
+        "Ethics Statement\nNo human subjects were involved.\n\n"
+        "Reproducibility Statement\nCode will be released.\n\n"
+        "NeurIPS Paper Checklist\n1. Claims: [Yes]\n"
+    )
+    main_b, tech_app, meta = split_body_and_technical_appendix(main + "\n" + refs)
+    assert meta["appendix_available"] is False
+    assert tech_app == ""
+    assert "Summary." in main_b
+    assert "Cemgil" not in main_b
+
+
+def test_mid_body_appendix_and_supplementary_prose_never_splits_main_body() -> None:
+    """Inline/wrapped prose sentences mentioning Appendix A.3, Supplementary Material, or 'A setup ...' stay in body."""
+    body = (
+        "1 Introduction\n" + ("Main narrative discussing sparse attention kernels. " * 55) + "\n\n"
+        "3 Method\n"
+        "Appendix A.3 provides the model architecture and parameter counts.\n"
+        "Appendix C.4.2 illustrates their complementary diagnostic value across tasks.\n"
+        "We compare five functional families (Supplementary\n"
+        "Appendix A) use 1,200/800/1,000 train/val/test samples on each split.\n"
+        "Extended tables appear in Supplementary\n"
+        "Appendix A, Tables S1-S10), replacing static baselines.\n"
+        "Full derivations are deferred to\n"
+        "Supplementary Material.\n"
+        "supplementary material. The complete codebase will be open-sourced.\n"
+        "A setup script loads the checkpoint and runs all five seeds.\n"
+        "A preliminary attempt to harmonize features failed under shift.\n\n"
+        "5 Conclusion\nFinal main-body conclusion stays intact.\n\n"
+        "References\n[1] Prior work. 2024.\n\n"
+        "A. Experimental Details\nBatch size is 256 with cosine learning rate decay.\n"
+    )
+    main_b, tech_app, meta = split_body_and_technical_appendix(body)
+    assert meta["appendix_available"] is True
+    assert "Final main-body conclusion stays intact." in main_b
+    assert "Appendix A.3 provides the model architecture" in main_b
+    assert "A setup script loads the checkpoint" in main_b
+    assert "Batch size is 256" in tech_app
+    assert "Final main-body conclusion" not in tech_app
+
+
+def test_technical_appendix_full_remaining_budget_and_overflow_prioritization() -> None:
+    """Appendices fitting inside max_body_chars stay intact; overflow prioritizes proofs/ablations over related work."""
+    main_body = "1 Introduction\n" + ("Main body technical exposition with concrete findings. " * 120)
+    toc = "Appendix Contents\n" + "\n".join(f"A.{i} Section {i} " + (". " * 35) + f"{10 + i}" for i in range(1, 25))
+    rel_work = "A. Extended Related Work\n" + ("Historical survey of prior literature and taxonomy. " * 260)
+    proofs = "B. Proofs of Main Theorems\nTheorem 1 proof: " + ("Applying Cauchy-Schwarz and concentration bounds yields delta. " * 120)
+    ablations = "C. Additional Ablation Studies\nTable 9 ablation: " + ("Removing component X drops accuracy by 4.2 points across 5 seeds. " * 120)
+    impl = "D. Implementation and Hyperparameter Details\n" + ("AdamW lr=3e-4, weight_decay=0.01, batch=512 on 8 GPUs. " * 120)
+
+    raw = RawPaper(
+        paper_id="BUDGET1",
+        title="Full Remaining Budget Appendix Test",
+        abstract="We evaluate full remaining appendix budget and overflow prioritization.",
+        raw_text=f"{main_body}\n\nReferences\n[1] Ref. 2024.\n\n{toc}\n\n{rel_work}\n\n{proofs}\n\n{ablations}\n\n{impl}\n",
+    )
+
+    # Case 1: Fits inside 70,000 total budget -> keeps 100% of clean technical appendix (with TOC dots compacted)
+    bp_full = blind_paper(raw, "Paper_01", max_body_chars=70000, include_title=False, strict=True, preserve_technical_appendix=True)
+    assert bp_full.audit_passed
+    assert bp_full.visibility["body_truncated"] is False
+    assert bp_full.visibility["appendix_included"] is True
+    assert bp_full.visibility["appendix_truncated"] is False
+    assert bp_full.visibility["appendix_chars_kept"] > 30000
+    full_app = bp_full.blind_text.split("## Technical Appendix (Sanitized Proofs & Extended Results)", 1)[1]
+    assert ". . . . . . . . ." not in full_app
+    for sec_title in (
+        "A. Extended Related Work",
+        "B. Proofs of Main Theorems",
+        "C. Additional Ablation Studies",
+        "D. Implementation and Hyperparameter Details",
+    ):
+        assert sec_title in full_app
+
+    # Case 2: Overflows total budget -> preserves full Main Body and prioritizes Proofs/Ablations/Impl over Related Work
+    budget = 24000
+    bp_ovf = blind_paper(raw, "Paper_02", max_body_chars=budget, include_title=False, strict=True, preserve_technical_appendix=True)
+    assert bp_ovf.audit_passed
+    assert bp_ovf.visibility["body_truncated"] is False
+    assert bp_ovf.visibility["appendix_included"] is True
+    assert bp_ovf.visibility["appendix_truncated"] is True
+    remaining = budget - bp_ovf.visibility["body_chars_kept"]
+    assert bp_ovf.visibility["appendix_chars_kept"] <= remaining
+
+    app_text = bp_ovf.blind_text.split("## Technical Appendix (Sanitized Proofs & Extended Results)", 1)[1]
+    assert ". . . . . . . . ." not in app_text
+    assert "B. Proofs of Main Theorems" in app_text
+    assert "C. Additional Ablation Studies" in app_text
+    assert "D. Implementation and Hyperparameter Details" in app_text
+    assert app_text.index("B. Proofs of Main Theorems") < app_text.index("C. Additional Ablation Studies")
+    assert app_text.index("C. Additional Ablation Studies") < app_text.index("D. Implementation and Hyperparameter Details")
+    assert "A. Extended Related Work" not in app_text
+
+    # Tight boundary budgets (400..473) must strictly obey len(out) <= budget
+    for tight_budget in (400, 440):
+        trimmed, is_trunc = _budget_technical_appendix(full_app, tight_budget)
+        assert is_trunc is True and len(trimmed) <= tight_budget
