@@ -284,6 +284,12 @@ class FileRegistry:
                     remaining -= len(chunk)
             if total == 0:
                 raise GuiError(400, "EMPTY_UPLOAD", "Uploaded file is empty.")
+            if content_length > 0 and total != content_length:
+                raise GuiError(
+                    400,
+                    "INCOMPLETE_UPLOAD",
+                    f"Upload ended after {total} of {content_length} declared bytes.",
+                )
             # Keep the on-disk name safe for the HTTP Content-Disposition header.
             prefix = digest.hexdigest()[:16] if digest is not None else secrets.token_hex(4)
             dest = directory / f"{prefix}_{_SAFE_NAME_RE.sub('_', name)}"
