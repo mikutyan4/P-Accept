@@ -331,6 +331,12 @@ def test_http_security_guards_and_csp(gui_env: dict[str, Any]) -> None:
         ctx.files.save_upload("huge.pdf", io.BytesIO(b""), 101 * 1024 * 1024, role="candidate")
     assert getattr(exc.value, "status", None) == 413
 
+    # Truncated upload (stream ends before declared Content-Length) rejected, not stored
+    with pytest.raises(Exception) as exc:
+        ctx.files.save_upload("short.pdf", io.BytesIO(b"%PDF-1.4"), 100, role="candidate")
+    assert getattr(exc.value, "status", None) == 400
+    assert getattr(exc.value, "code", None) == "INCOMPLETE_UPLOAD"
+
     # And HTTP Content-Length header > 100 MiB rejected with 413 without buffering
     conn = http.client.HTTPConnection(client.host, client.port, timeout=10)
     try:
