@@ -212,6 +212,24 @@ class BlindedPaper:
     audit_passed: bool
     audit_findings: list[str] = field(default_factory=list)
     visibility: dict[str, Any] = field(default_factory=dict)
+    appendix_text: str = ""
+
+    def full_blind_text_with_appendix(self, *, max_appendix_chars: int | None = None) -> str:
+        """Return blind_text with sanitized technical appendix appended (used by Stage C)."""
+        if (
+            not self.appendix_text
+            or "## Technical Appendix (Sanitized Proofs & Extended Results)" in self.blind_text
+        ):
+            return self.blind_text
+        base = self.blind_text
+        omitted_hdr = "\n\n## Technical Appendix\n[... technical appendix omitted"
+        omitted_idx = base.find(omitted_hdr)
+        if omitted_idx != -1:
+            base = base[:omitted_idx]
+        app = self.appendix_text
+        if max_appendix_chars is not None and len(app) > max_appendix_chars:
+            app, _ = _budget_technical_appendix(app, max_appendix_chars)
+        return f"{base}\n\n## Technical Appendix (Sanitized Proofs & Extended Results)\n{app}"
 
 
 @dataclass
@@ -654,16 +672,18 @@ _CITATION_METADATA_RE = re.compile(
     r"\bvol\.\s*\d|\bisbn\b|\bproceedings\s+of\b|\bconference\s+on\b|\bjournal\s+of\b|\btransactions\s+on\b|"
     r"\badvances\s+in\s+neural\b|\bworkshop\s+on\b|\bpreprint\b|\bspringer\b|\belsevier\b|\bpmlr\b|\bcurran\s+associates\b)"
 )
-_MATH_NOISE_RE = re.compile(r"[=≤≥∑∫∈∀∃→∇±×÷ˆ˜|{}<>+]")
+_MATH_NOISE_RE = re.compile(r"[=≤≥∑∫∈∀∃→∇±×÷ˆ˜|{}<>]|(?:\s\+\s)")
 _TITLE_STOPWORDS = frozenset(
     {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "over", "the", "to", "under", "via", "with"}
 )
 _HIGH_PRIORITY_APPENDIX_RE = re.compile(
     r"(?i)\b(?:proofs?|theorems?|lemmas?|propositions?|corollar(?:y|ies)|derivations?|convergence|bounds?|"
-    r"theor(?:y|etical)|ablations?|experiments?|experimental|results?|evaluation|benchmarks?|baselines?|"
+    r"theor(?:y|etical)|ablations?|experiments?|experimental|evaluation|benchmarks?|baselines?|"
     r"implementation|hyperparameters?|training|architectures?|algorithms?|pseudocode|setup|settings?|"
-    r"datasets?|metrics?|notations?|preliminar(?:y|ies)|complexity|statistical|analysis|details?|reproducib)\b"
+    r"datasets?|metrics?|notations?|preliminar(?:y|ies)|complexity|statistical|reproducib\w*)\b"
 )
+# Generic headings ("Extended Results", "Error Analysis") rank high only when not paired with explicit low-priority cues.
+_GENERIC_HIGH_PRIORITY_APPENDIX_RE = re.compile(r"(?i)\b(?:results?|analysis)\b")
 _LOW_PRIORITY_APPENDIX_RE = re.compile(
     r"(?i)\b(?:table\s+of\s+contents|contents|overview|index|related\s+works?|literature|limitations?|"
     r"future\s+works?|discussions?|qualitative|visualizations?|case\s+stud(?:y|ies)|examples?|"
@@ -846,6 +866,14 @@ def _looks_like_citation_context(text: str, start: int, end: int) -> bool:
     )
 
 
+def _is_mostly_upper_header(header: str) -> bool:
+    stripped = header.rstrip()
+    if stripped.endswith(",") or re.search(r",\s+[A-Z]\.\s+[A-Z]", stripped):
+        return False
+    alphas = [ch for ch in stripped if ch.isalpha()]
+    return len(alphas) >= 4 and (sum(1 for ch in alphas if ch.isupper()) / len(alphas)) >= 0.85
+
+
 def _is_entry_section_label(label: str, *, wrapped: bool, has_sep: bool) -> bool:
     """Only allow 'A' / 'A.1' (or explicit Roman 'I.' / 'I\\n') to enter the appendix zone from References."""
     if label == "A" or label.startswith("A."):
@@ -923,7 +951,10 @@ def _scan_post_body_events(
         if not in_appendix:
             if not _is_entry_section_label(c.label, wrapped=c.wrapped, has_sep=c.has_sep):
                 continue
-            if _looks_like_citation_context(post_text, c.start, c.end):
+            # Wrapped ALL-CAPS headings (e.g. "A\nRELATED WORK") never come from wrapped bibliography entries.
+            if not (c.wrapped and _is_mostly_upper_header(c.header)) and _looks_like_citation_context(
+                post_text, c.start, c.end
+            ):
                 continue
             in_appendix = True
         elif not c.wrapped and len(c.label) == 1 and not c.has_sep and _looks_like_citation_context(post_text, c.start, c.end):
@@ -1073,22 +1104,134 @@ def _compact_appendix_noise(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", compacted).strip()
 
 
-def _trim_section_to_budget(section: str, limit: int) -> str:
-    """Trim a single appendix section cleanly at a paragraph or sentence boundary."""
+def _head_trim_section(section: str, limit: int, marker: str) -> str:
+    keep = limit - len(marker)
+    head = section[:keep]
+    min_cut = max(int(0.65 * keep), keep - 600)
+    last_para = head.rfind("\n\n")
+    last_sent = head.rfind(". ")
+    if last_para > min_cut:
+        cut = head[:last_para].rstrip()
+    elif last_sent > min_cut:
+        cut = head[: last_sent + 1].rstrip()
+    else:
+        last_nl = head.rfind("\n")
+        cut = head[:last_nl].rstrip() if last_nl > min_cut else head.rstrip()
+    return f"{cut}{marker}"
+
+
+_BARE_SECTION_LABEL_LINE_RE = re.compile(
+    r"^[#*\s]*(?:(?i:appendix|app\.?|section|sec\.?|supp(?:lementary)?\.?)\s+)?"
+    r"(?:[A-Z](?:\.\d+)*|(?:II|III|IV|VI|VII|VIII|IX|I|V|X))[.:)]?[#*\s]*$"
+)
+
+
+def _extract_section_header(section: str, limit: int) -> str:
+    nl = section.find("\n")
+    if 0 < nl <= 120:
+        line1 = section[:nl].rstrip()
+        if _BARE_SECTION_LABEL_LINE_RE.fullmatch(line1.strip()):
+            line2_start = nl + 2 if section[nl + 1 : nl + 2] == "\n" else nl + 1
+            nl2 = section.find("\n", line2_start)
+            line2_end = nl2 if nl2 != -1 else len(section)
+            line2 = section[line2_start:line2_end].strip()
+            if line2 and len(line2) <= 180 and line2_end <= 200:
+                return section[:line2_end].rstrip()
+        return line1
+    max_open = min(80, max(20, limit // 8))
+    raw = section[:max_open]
+    last_space = raw.rfind(" ")
+    return (raw[:last_space] if last_space > max_open // 2 else raw).rstrip()
+
+
+def _snap_window_bounds(
+    section: str,
+    raw_start: int,
+    win_budget: int,
+    anchor_pos: int,
+) -> tuple[int, int]:
+    """Align `[start, end]` to nearby paragraph/line/sentence boundaries around `anchor_pos`."""
+    n = len(section)
+    start = raw_start
+    snap_cap = max(0, min(anchor_pos - 40 - raw_start, win_budget // 5))
+    if snap_cap > 0:
+        look = section[raw_start : raw_start + snap_cap]
+        for delim in ("\n\n", "\n", ". "):
+            pos = look.find(delim)
+            if pos != -1:
+                start = raw_start + pos + len(delim)
+                break
+        else:
+            sp = look.find(" ")
+            if sp != -1:
+                start = raw_start + sp + 1
+
+    end = min(n, start + win_budget)
+    if end < n:
+        min_end = max(anchor_pos + 40, start + int(0.65 * win_budget))
+        if min_end < end:
+            tail_look = section[min_end:end]
+            for delim in ("\n\n", "\n", ". "):
+                pos = tail_look.rfind(delim)
+                if pos != -1:
+                    end = min_end + pos + (1 if delim == ". " else 0)
+                    break
+            else:
+                sp = tail_look.rfind(" ")
+                if sp != -1:
+                    end = min_end + sp
+    return start, end
+
+
+def _trim_section_to_budget(section: str, limit: int, *, anchor_pos: int | None = None) -> str:
+    """Trim a single appendix section cleanly, centering on `anchor_pos` when past head budget."""
+    # Cases: fits whole / limit too small for marker+content / no or head anchor / middle or tail anchor.
     if len(section) <= limit:
         return section
     marker = "\n[... section trimmed for token budget ...]"
-    keep = max(120, limit - len(marker))
-    head = section[:keep]
-    last_para = head.rfind("\n\n")
-    last_sent = head.rfind(". ")
-    if last_para > int(0.65 * keep):
-        cut = head[:last_para].rstrip()
-    elif last_sent > int(0.65 * keep):
-        cut = head[: last_sent + 1].rstrip()
-    else:
-        cut = head.rstrip()
-    return f"{cut}{marker}"
+    # Never emit markerless mid-word stubs when a budget slice cannot hold content plus the marker.
+    if limit < len(marker) + 40:
+        return ""
+
+    head_out = _head_trim_section(section, limit, marker)
+    if anchor_pos is None or anchor_pos < 0:
+        return head_out
+
+    clamped_anchor = min(anchor_pos, len(section) - 1)
+    head_cut_len = len(head_out) - len(marker)
+    margin = min(250, max(40, (limit - len(marker)) // 4))
+    if clamped_anchor + margin <= head_cut_len:
+        return head_out
+
+    header = _extract_section_header(section, limit)
+    max_hdr_len = max(0, limit - 2 * len(marker) - 42)
+    if len(header) > max_hdr_len:
+        header = header[:max_hdr_len].rstrip()
+    top_prefix = f"{header}{marker}\n" if header else f"{marker.lstrip()}\n"
+    win_budget = limit - len(top_prefix) - len(marker)
+    if win_budget < 40:
+        return head_out
+
+    min_start = len(header)
+    raw_start = max(min_start, clamped_anchor - win_budget // 2)
+    if raw_start - min_start <= len(marker) + 2 and clamped_anchor < head_cut_len:
+        return head_out
+
+    if raw_start + win_budget >= len(section):
+        expanded_budget = limit - len(top_prefix)
+        raw_start = max(min_start, len(section) - expanded_budget)
+        if raw_start - min_start <= len(marker) + 2 and clamped_anchor < head_cut_len:
+            return head_out
+        win_budget = expanded_budget
+
+    win_start, win_end = _snap_window_bounds(section, raw_start, win_budget, clamped_anchor)
+    window = section[win_start:win_end].strip()
+    if not window:
+        return head_out
+
+    tail_suffix = marker if win_end < len(section) else ""
+    out = f"{top_prefix}{window}{tail_suffix}"
+    return out if len(out) <= limit else head_out
 
 
 def _classify_appendix_section_tier(header: str) -> int:
@@ -1096,6 +1239,8 @@ def _classify_appendix_section_tier(header: str) -> int:
         return 0
     if _LOW_PRIORITY_APPENDIX_RE.search(header):
         return 2
+    if _GENERIC_HIGH_PRIORITY_APPENDIX_RE.search(header):
+        return 0
     return 1
 
 
@@ -1151,6 +1296,7 @@ def _budget_technical_appendix(clean_app: str, budget: int) -> tuple[str, bool]:
 
     chosen: dict[int, str] = {}
     used = 0
+    omitted = False
     for tier in (0, 1, 2):
         tier_secs = by_tier[tier]
         if not tier_secs:
@@ -1161,12 +1307,16 @@ def _budget_technical_appendix(clean_app: str, budget: int) -> tuple[str, bool]:
             sep_cost = 2 if chosen else 0
             remaining = avail - used - sep_cost
             if remaining < 300:
+                omitted = True
                 break
-            # Fair-share Tier 0 when core technical sections collectively exceed the budget so one
-            # giant proof section cannot crowd out ablations or implementation details.
-            fair_cap = max(900, remaining // rem_slots) if (tier == 0 and tier_total > avail) else remaining
+            # Equal remaining-share cap (floored at 300) prevents early Tier-0 sections from starving later ones.
+            fair_cap = max(300, remaining // rem_slots) if (tier == 0 and tier_total > avail) else remaining
             slice_limit = min(remaining, fair_cap)
             piece = body if len(body) <= slice_limit else _trim_section_to_budget(body, slice_limit)
+            if not piece:
+                omitted = True
+                rem_slots -= 1
+                continue
             chosen[idx] = piece
             used += len(piece) + sep_cost
             rem_slots -= 1
@@ -1175,7 +1325,519 @@ def _budget_technical_appendix(clean_app: str, budget: int) -> tuple[str, bool]:
         return _truncate_body_head_tail(compacted, budget, head_ratio=0.85)
 
     ordered = "\n\n".join(chosen[i] for i in sorted(chosen))
-    return f"{ordered}{omission_note}".strip(), True
+    return f"{ordered}{omission_note}".strip() if (omitted or len(ordered) < len(compacted)) else ordered, True
+
+
+_APP_ID_TOKEN = r"[A-Z](?:\.\d+)*(?![A-Za-z0-9])"
+_GAP_APP_REF_RE = re.compile(
+    rf"\b(?i:appendic(?:es|x)|appendix|sections?|supplementary|apps?(?:\.\s*|\s+)|secs?(?:\.\s*|\s+)|supps?(?:\.\s*|\s+))\s*({_APP_ID_TOKEN}(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*[–—-]\s*){_APP_ID_TOKEN})*)"
+)
+_APP_REF_PART_RE = re.compile(rf"({_APP_ID_TOKEN})(?:\s*[–—-]\s*({_APP_ID_TOKEN}))?")
+_ENTITY_KIND_PATTERN = (
+    r"theorems?|thms?\.?|lemmas?|lems?\.?|propositions?|props?\.?|corollar(?:y|ies)|cors?\.?|"
+    r"tables?|tabs?\.?|algorithms?|algs?\.?|figures?|figs?\.?|equations?|eqs?\.?"
+)
+_ENTITY_ID_PATTERN = r"[A-Z](?:\.\d+)+|[A-Z]?\d+(?:\.\d+)*"
+_GAP_ENTITY_REF_RE = re.compile(
+    rf"\b({_ENTITY_KIND_PATTERN})\s*\(?\s*({_ENTITY_ID_PATTERN})\b",
+    re.IGNORECASE,
+)
+_GAP_ENTITY_LIST_RE = re.compile(
+    rf"\b({_ENTITY_KIND_PATTERN})\s*(\(?\s*(?:{_ENTITY_ID_PATTERN})(?:\s*\))?(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*[–—-]\s*)\(?\s*(?:{_ENTITY_ID_PATTERN})(?:\s*\))?)*)",
+    re.IGNORECASE,
+)
+_ENTITY_NUM_PAIR_RE = re.compile(rf"({_ENTITY_ID_PATTERN})\s*\)?(?:\s*[–—-]\s*\(?\s*({_ENTITY_ID_PATTERN}))?")
+_SECTION_LABEL_RE = re.compile(
+    r"^[#*\s]*(?:(?i:appendix|app\.?|section|sec\.?|supp(?:lementary)?\.?)\s+)?([A-Z](?:\.\d+)*)(?:[\s.:)\-*]|$)"
+)
+_ENTITY_KIND_CANON: dict[str, str] = {
+    "thm": "theorem",
+    "thms": "theorem",
+    "theorems": "theorem",
+    "lem": "lemma",
+    "lems": "lemma",
+    "lemmas": "lemma",
+    "prop": "proposition",
+    "props": "proposition",
+    "propositions": "proposition",
+    "cor": "corollary",
+    "cors": "corollary",
+    "corollaries": "corollary",
+    "tab": "table",
+    "tabs": "table",
+    "tables": "table",
+    "alg": "algorithm",
+    "algs": "algorithm",
+    "algorithms": "algorithm",
+    "fig": "figure",
+    "figs": "figure",
+    "figures": "figure",
+    "eq": "equation",
+    "eqs": "equation",
+    "equations": "equation",
+}
+_GAP_QUERY_STOPWORDS = frozenset({
+    "that", "this", "with", "from", "have", "been", "were", "will", "would", "could", "should",
+    "only", "also", "such", "than", "then", "into", "over", "under", "between", "across", "their",
+    "there", "these", "those", "does", "without", "within", "about", "after", "before", "while",
+    "paper", "claim", "claims", "method", "methods", "model", "models", "result", "results",
+    "section", "sections", "appendix", "main", "body", "evidence", "missing", "unverified",
+    "omitted", "reported", "shown", "provided", "visible", "manuscript", "paper_core_claim",
+})
+_INTENT_SIGNAL_PATTERNS: tuple[tuple[str, re.Pattern[str], re.Pattern[str]], ...] = (
+    ("proof", re.compile(r"\b(?:proof|theorem|lemma|proposition|corollary|bound|convergence|derivation)\b", re.I),
+     re.compile(r"\b(?:proof|theorem|lemma|proposition|corollary|bound)\b", re.I)),
+    ("ablation", re.compile(r"\b(?:ablat\w*|control|sensitivity|confound\w*|isolat\w*)\b", re.I),
+     re.compile(r"\b(?:ablat\w*|control|sensitivity)\b", re.I)),
+    ("hyperparam", re.compile(r"\b(?:hyperparam\w*|lr|learning rate|batch|epoch|seed|schedule|protocol|setup|implementation)\b", re.I),
+     re.compile(r"\b(?:hyperparam\w*|implementation|training|protocol|setup)\b", re.I)),
+    ("baseline", re.compile(r"\b(?:baseline|rival|prior|benchmark|dataset|comparison|sota)\b", re.I),
+     re.compile(r"\b(?:baseline|experiment\w*|benchmark|dataset)\b", re.I)),
+)
+
+
+def _canon_entity_ref(raw_kind: str, raw_num: str) -> tuple[str, str]:
+    norm_kind = raw_kind.lower().rstrip(".:")
+    return (_ENTITY_KIND_CANON.get(norm_kind, norm_kind), raw_num.upper())
+
+
+def _canonical_entity_refs(text: str) -> set[tuple[str, str]]:
+    return {_canon_entity_ref(kind, num) for kind, num in _GAP_ENTITY_REF_RE.findall(text)}
+
+
+_CLAIM_ID_SPLIT_RE = re.compile(r"[,;/+&]+|\band\b", re.IGNORECASE)
+_QUERY_RAW_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|[A-Za-z0-9_]{4,}")
+_BODY_LOWER_TOKEN_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+|[a-z0-9_]{4,}")
+_QUANT_EVIDENCE_CUE_RE = re.compile(
+    r"(?:±|\\pm\b|\b(?:lr|batch(?:\s+size)?)\s*=|\b(?:baseline|ablation|hyperparam\w*|epoch\w*|learning\s+rate|seed\w*|std|stddev)\b|\b\d+\.\d+\b)",
+    re.IGNORECASE,
+)
+_PROOF_EVIDENCE_CUE_RE = re.compile(
+    r"\b(?:proof|q\.e\.d\.?|theorem|lemma|proposition|corollary|assumption)\b",
+    re.IGNORECASE,
+)
+_QUANT_INTENTS: frozenset[str] = frozenset({"baseline", "ablation", "hyperparam"})
+_APPENDIX_LOC_WINDOW_CHARS = 1400
+
+
+@dataclass(frozen=True)
+class _ClosureQuerySignals:
+    app_refs: frozenset[str]
+    entity_refs: frozenset[tuple[str, str]]
+    query_tokens: frozenset[str]
+    specific_tokens: frozenset[str]
+    intent_flags: frozenset[str]
+
+
+def _is_specific_query_token(raw_tok: str) -> bool:
+    if "-" in raw_tok:
+        return any(ch.isdigit() for ch in raw_tok) or any(ch.isupper() for ch in raw_tok[1:])
+    if len(raw_tok) < 4:
+        return False
+    if any(ch.isdigit() for ch in raw_tok) and any(ch.isalpha() for ch in raw_tok):
+        return True
+    return any(raw_tok[i].islower() and raw_tok[i + 1].isupper() for i in range(len(raw_tok) - 1))
+
+
+def _expand_dotted_or_alpha_range(start: str, end: str) -> list[str]:
+    if len(start) == 1 and len(end) == 1 and start.isalpha() and end.isalpha():
+        lo, hi = ord(start.upper()), ord(end.upper())
+        if 0 <= hi - lo <= 12:
+            return [chr(code) for code in range(lo, hi + 1)]
+    if start.isdigit() and end.isdigit():
+        lo, hi = int(start), int(end)
+        if 0 <= hi - lo <= 12:
+            return [str(val) for val in range(lo, hi + 1)]
+    if "." in start and "." in end:
+        s_pref, s_last = start.rsplit(".", 1)
+        e_pref, e_last = end.rsplit(".", 1)
+        if s_pref.upper() == e_pref.upper() and s_last.isdigit() and e_last.isdigit():
+            lo, hi = int(s_last), int(e_last)
+            if 0 <= hi - lo <= 12:
+                return [f"{s_pref}.{val}" for val in range(lo, hi + 1)]
+    if "." in start and end.isdigit():
+        s_pref, s_last = start.rsplit(".", 1)
+        if s_last.isdigit():
+            lo, hi = int(s_last), int(end)
+            if 0 <= hi - lo <= 12:
+                return [f"{s_pref}.{val}" for val in range(lo, hi + 1)]
+    sm = re.fullmatch(r"([A-Za-z]+)(\d+)", start)
+    em = re.fullmatch(r"([A-Za-z]+)(\d+)", end)
+    if sm and em and sm.group(1).upper() == em.group(1).upper():
+        lo, hi = int(sm.group(2)), int(em.group(2))
+        if 0 <= hi - lo <= 12:
+            return [f"{sm.group(1)}{val}" for val in range(lo, hi + 1)]
+    return [start, end]
+
+
+def _extract_app_refs(query_blob: str) -> set[str]:
+    app_refs: set[str] = set()
+    for span in _GAP_APP_REF_RE.findall(query_blob):
+        for start, end in _APP_REF_PART_RE.findall(span):
+            items = _expand_dotted_or_alpha_range(start, end) if end else [start]
+            for item in items:
+                up = item.upper()
+                app_refs.add(up)
+                app_refs.add(up.split(".", 1)[0])
+    return app_refs
+
+
+def _extract_query_entity_refs(query_blob: str) -> set[tuple[str, str]]:
+    refs = _canonical_entity_refs(query_blob)
+    for raw_kind, tail in _GAP_ENTITY_LIST_RE.findall(query_blob):
+        canon_kind = _canon_entity_ref(raw_kind, "")[0]
+        for start, end in _ENTITY_NUM_PAIR_RE.findall(tail):
+            items = _expand_dotted_or_alpha_range(start, end) if end else [start]
+            for item in items:
+                refs.add((canon_kind, item.upper()))
+    return refs
+
+
+def _extract_closure_query_signals(
+    open_gaps: list[dict[str, Any]],
+    claims_by_id: dict[str, dict[str, Any]] | None,
+) -> _ClosureQuerySignals:
+    norm_claims = {str(k).strip().upper(): v for k, v in (claims_by_id or {}).items()}
+    chunks: list[str] = []
+    for gap in open_gaps:
+        chunks.append(str(gap.get("detail") or ""))
+        chunks.append(str(gap.get("causal_path") or ""))
+        chunks.extend(str(s) for s in (gap.get("source_spans") or []))
+        raw_cid = str(gap.get("claim_id") or "").strip()
+        for cid in _CLAIM_ID_SPLIT_RE.split(raw_cid):
+            claim = norm_claims.get(cid.strip(" `()[]").upper())
+            if isinstance(claim, dict):
+                chunks.append(str(claim.get("statement") or ""))
+                chunks.append(str(claim.get("scope") or ""))
+                chunks.extend(str(s) for s in (claim.get("source_spans") or []))
+    query_blob = " ".join(chunks)
+
+    app_refs = _extract_app_refs(query_blob)
+    entity_refs = _extract_query_entity_refs(query_blob)
+    query_tokens: set[str] = set()
+    specific_tokens: set[str] = set()
+    for raw_tok in _QUERY_RAW_TOKEN_RE.findall(query_blob):
+        low = raw_tok.lower()
+        if low in _GAP_QUERY_STOPWORDS:
+            continue
+        if "-" in low:
+            if _is_specific_query_token(raw_tok):
+                specific_tokens.add(low)
+            for part in low.split("-"):
+                if len(part) >= 4 and part not in _GAP_QUERY_STOPWORDS:
+                    query_tokens.add(part)
+        else:
+            query_tokens.add(low)
+            if _is_specific_query_token(raw_tok):
+                specific_tokens.add(low)
+    intent_flags = {name for name, q_pat, _ in _INTENT_SIGNAL_PATTERNS if q_pat.search(query_blob)}
+    return _ClosureQuerySignals(
+        app_refs=frozenset(app_refs),
+        entity_refs=frozenset(entity_refs),
+        query_tokens=frozenset(query_tokens),
+        specific_tokens=frozenset(specific_tokens),
+        intent_flags=frozenset(intent_flags),
+    )
+
+
+def _collect_body_evidence_hits(
+    body: str,
+    signals: _ClosureQuerySignals,
+) -> list[tuple[int, str, str, int]]:
+    """Scan the full section body once for `(pos, category, key, weight)` evidence hits."""
+    hits: list[tuple[int, str, str, int]] = []
+    if signals.entity_refs:
+        for m in _GAP_ENTITY_REF_RE.finditer(body):
+            ref = _canon_entity_ref(m.group(1), m.group(2))
+            if ref in signals.entity_refs:
+                hits.append((m.start(), "entity", f"{ref[0]}:{ref[1]}", 40))
+
+    body_lower = body.lower()
+    if signals.query_tokens or signals.specific_tokens:
+        for m in _BODY_LOWER_TOKEN_RE.finditer(body_lower):
+            tok = m.group(0)
+            if tok in signals.specific_tokens:
+                hits.append((m.start(), "spec", tok, 14))
+            elif tok in signals.query_tokens:
+                hits.append((m.start(), "kw", tok, 4))
+            elif "-" in tok:
+                for part in tok.split("-"):
+                    if part in signals.query_tokens:
+                        hits.append((m.start(), "kw", part, 4))
+
+    if signals.intent_flags & _QUANT_INTENTS:
+        for m in _QUANT_EVIDENCE_CUE_RE.finditer(body_lower):
+            norm_raw = re.sub(r"\s+", "", m.group(0))
+            key = "num" if norm_raw[0].isdigit() else ("pm" if norm_raw in {"±", "\\pm"} else norm_raw[:6])
+            hits.append((m.start(), "cue", f"q:{key}", 4))
+    if "proof" in signals.intent_flags:
+        for m in _PROOF_EVIDENCE_CUE_RE.finditer(body_lower):
+            key = m.group(0).rstrip(".")
+            hits.append((m.start(), "cue", f"p:{key}", 4))
+    return hits
+
+
+_CATEGORY_SCORE_CAPS: dict[str, int] = {"entity": 120, "spec": 56, "kw": 40, "cue": 16}
+
+
+def _compute_hit_totals(hits: list[tuple[int, str, str, int]]) -> int:
+    seen_keys: set[tuple[str, str]] = set()
+    cat_scores: dict[str, int] = {"entity": 0, "spec": 0, "kw": 0, "cue": 0}
+    for _pos, cat, key, weight in hits:
+        pair = (cat, key)
+        if pair not in seen_keys:
+            seen_keys.add(pair)
+            cat_scores[cat] += weight
+    return sum(min(cat_scores[cat], cap) for cat, cap in _CATEGORY_SCORE_CAPS.items())
+
+
+def _window_anchor_pos(window_hits: list[tuple[int, str, str, int]]) -> int:
+    entity_pos = [h[0] for h in window_hits if h[1] == "entity"]
+    if entity_pos:
+        return (min(entity_pos) + max(entity_pos)) // 2
+    token_pos = [h[0] for h in window_hits if h[1] in {"spec", "kw"}]
+    if token_pos:
+        return (min(token_pos) + max(token_pos)) // 2
+    return (window_hits[0][0] + window_hits[-1][0]) // 2
+
+
+def _best_localized_window(hits: list[tuple[int, str, str, int]]) -> tuple[int, int | None]:
+    """Find highest-density `_APPENDIX_LOC_WINDOW_CHARS` cluster in O(hits)."""
+    if not hits:
+        return 0, None
+    ordered = sorted(hits, key=lambda h: h[0])
+    counts: dict[tuple[str, str], int] = {}
+    cat_scores: dict[str, int] = {"entity": 0, "spec": 0, "kw": 0, "cue": 0}
+    left = 0
+    best_score = 0
+    best_query_key = (-1, -1)
+    best_query_span: tuple[int, int] | None = None
+    for right, (pos, cat, key, weight) in enumerate(ordered):
+        pair = (cat, key)
+        prev = counts.get(pair, 0)
+        counts[pair] = prev + 1
+        if prev == 0:
+            cat_scores[cat] += weight
+        while pos - ordered[left][0] > _APPENDIX_LOC_WINDOW_CHARS:
+            _lpos, lcat, lkey, lweight = ordered[left]
+            lpair = (lcat, lkey)
+            nxt = counts[lpair] - 1
+            if nxt == 0:
+                del counts[lpair]
+                cat_scores[lcat] -= lweight
+            else:
+                counts[lpair] = nxt
+            left += 1
+        win_score = sum(min(cat_scores[c], cap) for c, cap in _CATEGORY_SCORE_CAPS.items())
+        if win_score > best_score:
+            best_score = win_score
+        # Rank query-bearing windows by specificity tier (entity > spec > kw) so early cues/generic words never drop late anchors.
+        if (cat_scores["entity"] + cat_scores["spec"] + cat_scores["kw"]) > 0:
+            spec_tier = 2 if cat_scores["entity"] > 0 else (1 if cat_scores["spec"] > 0 else 0)
+            cand_key = (spec_tier, win_score)
+            if cand_key > best_query_key:
+                best_query_key = cand_key
+                best_query_span = (left, right)
+    if best_query_span is None:
+        return best_score, None
+    best_hits = ordered[best_query_span[0] : best_query_span[1] + 1]
+    return best_query_key[1], _window_anchor_pos(best_hits)
+
+
+def _score_appendix_section(
+    header: str,
+    body: str,
+    signals: _ClosureQuerySignals,
+) -> tuple[int, int, int | None]:
+    score = 0
+    lbl_m = _SECTION_LABEL_RE.match(header.strip())
+    if lbl_m:
+        label = lbl_m.group(1).upper()
+        if label in signals.app_refs:
+            score += 120 if "." in label else 100
+        elif label.split(".", 1)[0] in signals.app_refs:
+            score += 100
+
+    if header and (signals.query_tokens or signals.specific_tokens):
+        hdr_lower = header.lower()
+        hdr_toks = set(_BODY_LOWER_TOKEN_RE.findall(hdr_lower))
+        hdr_spec_hits = len(signals.specific_tokens & hdr_toks)
+        hdr_kw_hits = len(signals.query_tokens & (hdr_toks - signals.specific_tokens))
+        score += min(48, 18 * hdr_spec_hits + 12 * hdr_kw_hits)
+
+    for name, _, hdr_pat in _INTENT_SIGNAL_PATTERNS:
+        if header and name in signals.intent_flags and hdr_pat.search(header):
+            score += 20
+            break
+
+    hits = _collect_body_evidence_hits(body, signals)
+    global_body_score = _compute_hit_totals(hits)
+    win_score, anchor_pos = _best_localized_window(hits)
+    # Combine global coverage with localized cluster density while keeping cue-only sections < 20.
+    has_non_cue = any(h[1] != "cue" for h in hits)
+    score += global_body_score + (win_score // 2 if has_non_cue else 0)
+    return score, _classify_appendix_section_tier(header), anchor_pos
+
+
+def _water_fill_caps(lengths: list[int], budget: int, *, first_sep: int) -> list[int]:
+    """Allocate exact progressive water-filled caps so short sections donate slack to large ones."""
+    m = len(lengths)
+    while m > 0:
+        content_budget = budget - first_sep - 2 * (m - 1)
+        if content_budget < 0:
+            m -= 1
+            continue
+        caps = [0] * m
+        rem_budget = content_budget
+        rem_count = m
+        for i in sorted(range(m), key=lambda idx: lengths[idx]):
+            alloc = min(lengths[i], rem_budget // rem_count)
+            caps[i] = alloc
+            rem_budget -= alloc
+            rem_count -= 1
+        # Never assign a trimmed section below 300 chars; drop lowest-priority slot and refill.
+        if any(caps[i] < lengths[i] and caps[i] < 300 for i in range(m)):
+            m -= 1
+            continue
+        return caps
+    return []
+
+
+def _pack_section_group(
+    sections: list[tuple[int, str, str, int | None]],
+    *,
+    avail: int,
+    chosen: dict[int, str],
+    used: int,
+    fair_share: bool,
+) -> tuple[int, bool]:
+    if not sections:
+        return used, False
+    if fair_share:
+        first_sep = 2 if chosen else 0
+        caps = _water_fill_caps([len(s[2]) for s in sections], avail - used, first_sep=first_sep)
+        if not caps:
+            return used, True
+        omitted = len(caps) < len(sections)
+        for (idx, _hdr, body, anchor_pos), cap in zip(sections, caps):
+            sep_cost = 2 if chosen else 0
+            remaining = avail - used - sep_cost
+            slice_limit = min(remaining, cap)
+            if len(body) <= slice_limit:
+                piece = body
+            elif anchor_pos is None:
+                piece = _trim_section_to_budget(body, slice_limit)
+            else:
+                piece = _trim_section_to_budget(body, slice_limit, anchor_pos=anchor_pos)
+            if not piece:
+                omitted = True
+                continue
+            chosen[idx] = piece
+            used += len(piece) + sep_cost
+        return used, omitted
+
+    omitted = False
+    for idx, _hdr, body, anchor_pos in sections:
+        sep_cost = 2 if chosen else 0
+        remaining = avail - used - sep_cost
+        if remaining <= 0 or (remaining < 300 and len(body) > remaining):
+            return used, True
+        if len(body) <= remaining:
+            piece = body
+        elif anchor_pos is None:
+            piece = _trim_section_to_budget(body, remaining)
+        else:
+            piece = _trim_section_to_budget(body, remaining, anchor_pos=anchor_pos)
+        if not piece:
+            omitted = True
+            continue
+        chosen[idx] = piece
+        used += len(piece) + sep_cost
+    return used, omitted
+
+
+def _select_monolithic_appendix(
+    compacted: str,
+    signals: _ClosureQuerySignals,
+    max_chars: int,
+) -> tuple[str, bool]:
+    fallback_out, _ = _truncate_body_head_tail(compacted, max_chars, head_ratio=0.85)
+    score, _tier, anchor_pos = _score_appendix_section("", compacted, signals)
+    if anchor_pos is None or score <= 0:
+        return fallback_out, True
+    m_pos = fallback_out.find("[... middle section omitted")
+    if m_pos != -1:
+        m_end = fallback_out.find("...]", m_pos)
+        actual_head_end = len(fallback_out[:m_pos].rstrip())
+        actual_tail_len = len(fallback_out[m_end + 4 :].lstrip()) if m_end != -1 else 0
+        actual_tail_start = len(compacted) - actual_tail_len
+        if anchor_pos + 250 <= actual_head_end or (
+            actual_tail_len > 250 and anchor_pos >= actual_tail_start + 250
+        ):
+            return fallback_out, True
+    anchored = _trim_section_to_budget(compacted, max_chars, anchor_pos=anchor_pos)
+    return (anchored if anchored else fallback_out), True
+
+
+def select_targeted_appendix_sections(
+    appendix_text: str,
+    open_gaps: list[dict[str, Any]],
+    claims_by_id: dict[str, dict[str, Any]] | None = None,
+    *,
+    max_chars: int = 48000,
+) -> tuple[str, bool]:
+    """Select appendix sections targeting `open_gaps` within `max_chars` (read-only closure)."""
+    # Cases: empty appendix / max_chars <= 0 / fits whole / 0-1 sections / matched + Tier-0 fallback / ultra-tight budget.
+    compacted = _compact_appendix_noise(appendix_text)
+    if not compacted or max_chars <= 0:
+        return "", bool(compacted)
+    if len(compacted) <= max_chars:
+        return compacted, False
+
+    signals = _extract_closure_query_signals(open_gaps, claims_by_id)
+    sections = _split_appendix_sections(compacted)
+    if len(sections) <= 1:
+        return _select_monolithic_appendix(compacted, signals, max_chars)
+
+    omission_note = "\n\n[... lower-priority appendix sections omitted for uniform token budget ...]"
+    if max_chars <= len(omission_note) + 40:
+        return _truncate_body_head_tail(compacted, max_chars, head_ratio=0.85)
+    avail = max_chars - len(omission_note)
+
+    matched: list[tuple[int, int, int, str, str, int | None]] = []
+    fallback: list[tuple[int, int, str, str, int | None]] = []
+    for idx, hdr, body in sections:
+        score, tier, anchor_pos = _score_appendix_section(hdr, body, signals)
+        if score >= 20:
+            matched.append((score, tier, idx, hdr, body, anchor_pos))
+        else:
+            fallback.append((tier, idx, hdr, body, anchor_pos))
+
+    matched.sort(key=lambda item: (-item[0], item[1], item[2]))
+    fallback.sort(key=lambda item: (item[0], item[1]))
+
+    chosen: dict[int, str] = {}
+    used = 0
+    matched_secs = [(idx, hdr, body, anchor_pos) for _, _, idx, hdr, body, anchor_pos in matched]
+    used, omit_matched = _pack_section_group(
+        matched_secs, avail=avail, chosen=chosen, used=used, fair_share=True
+    )
+    omit_fallback = False
+    for tier in (0, 1, 2):
+        tier_secs = [(idx, hdr, body, anchor_pos) for t, idx, hdr, body, anchor_pos in fallback if t == tier]
+        used, tier_omit = _pack_section_group(
+            tier_secs, avail=avail, chosen=chosen, used=used, fair_share=(tier == 0)
+        )
+        omit_fallback = omit_fallback or tier_omit
+
+    if not chosen:
+        return _truncate_body_head_tail(compacted, max_chars, head_ratio=0.85)
+
+    ordered = "\n\n".join(chosen[i] for i in sorted(chosen))
+    needs_note = omit_matched or omit_fallback or len(ordered) < len(compacted)
+    if needs_note:
+        return f"{ordered}{omission_note}".strip()[:max_chars], True
+    return ordered, False
 
 
 def _truncate_body_head_tail(clean_text: str, budget: int, *, head_ratio: float = 0.80) -> tuple[str, bool]:
@@ -1186,7 +1848,13 @@ def _truncate_body_head_tail(clean_text: str, budget: int, *, head_ratio: float 
         "\n\n[... middle section omitted due to uniform cohort character budget; "
         "record omitted material as unobservable rather than nonexistent ...]\n\n"
     )
-    avail = max(400, budget - len(omission_marker))
+    # Boundary cases: budget <= 0, budget < len(stripped_marker), avail < 40, normal budget.
+    stripped_marker = omission_marker.strip()
+    if budget <= 0 or budget < len(stripped_marker):
+        return "", True
+    avail = budget - len(omission_marker)
+    if avail < 40:
+        return stripped_marker, True
     head_budget = int(head_ratio * avail)
     tail_budget = avail - head_budget
 
@@ -1353,6 +2021,7 @@ def blind_paper(
     include_title: bool = False,
     strict: bool = True,
     preserve_technical_appendix: bool = False,
+    inline_appendix: bool = True,
 ) -> BlindedPaper:
     """Convert a RawPaper into a uniformly formatted, length-equalized BlindedPaper."""
     raw_text = paper.raw_text
@@ -1370,6 +2039,7 @@ def blind_paper(
     )[:max_abstract_chars].strip()
 
     visibility: dict[str, Any]
+    clean_app_compacted = ""
     if preserve_technical_appendix:
         main_raw, app_raw, split_meta = split_body_and_technical_appendix(body_text)
         clean_main = _sanitize_text_block(
@@ -1380,26 +2050,31 @@ def blind_paper(
             if app_raw
             else ""
         )
+        clean_app_compacted = _compact_appendix_noise(clean_app) if clean_app else ""
         app_available = bool(clean_app)
         # Main-Body-First priority: never truncate the main body just to reserve space for appendices.
-        main_budget = max_body_chars
-
-        clean_body, body_truncated = _truncate_body_head_tail(clean_main, main_budget)
-        remaining_budget = max(0, max_body_chars - len(clean_body))
+        clean_body, body_truncated = _truncate_body_head_tail(clean_main, max_body_chars)
         app_part = ""
         app_truncated = False
-        if app_available and remaining_budget >= 400:
-            app_part, app_truncated = _budget_technical_appendix(clean_app, remaining_budget)
+        if inline_appendix:
+            remaining_budget = max(0, max_body_chars - len(clean_body))
+            if app_available and remaining_budget >= 400:
+                app_part, app_truncated = _budget_technical_appendix(clean_app, remaining_budget)
+            app_included = bool(app_part)
+            app_chars_kept = len(app_part)
+        else:
+            app_included = False
+            app_chars_kept = 0
 
         visibility = {
             "body_truncated": body_truncated,
             "appendix_available": app_available,
-            "appendix_included": bool(app_part),
+            "appendix_included": app_included,
             "appendix_truncated": app_truncated,
             "body_chars_raw": len(clean_main),
             "body_chars_kept": len(clean_body),
             "appendix_chars_raw": len(clean_app),
-            "appendix_chars_kept": len(app_part),
+            "appendix_chars_kept": app_chars_kept,
             "mid_sentence_guard_triggered": bool(split_meta.get("mid_sentence_guard_triggered", False)),
         }
     else:
@@ -1409,6 +2084,7 @@ def blind_paper(
         )
         clean_body, body_truncated = _truncate_body_head_tail(clean_main, max_body_chars)
         app_part = ""
+        app_available = False
         visibility = {
             "body_truncated": body_truncated,
             "appendix_available": False,
@@ -1427,8 +2103,15 @@ def blind_paper(
         sections.append(f"## Title\n{clean_title}")
     sections.append(f"## Abstract\n{clean_abstract}")
     sections.append(f"## Main Body\n{clean_body}")
-    if app_part:
-        sections.append(f"## Technical Appendix (Sanitized Proofs & Extended Results)\n{app_part}")
+    if inline_appendix:
+        if app_part:
+            sections.append(f"## Technical Appendix (Sanitized Proofs & Extended Results)\n{app_part}")
+        elif app_available:
+            sections.append(
+                "## Technical Appendix\n"
+                "[... technical appendix omitted due to uniform cohort character budget; "
+                "record omitted material as unobservable rather than nonexistent ...]"
+            )
 
     blind_text = "\n\n".join(sections)
 
@@ -1437,6 +2120,14 @@ def blind_paper(
         known_authors=known_authors,
         forbidden_title=title_to_scrub,
     )
+    if clean_app_compacted and not inline_appendix:
+        app_passed, app_findings = audit_blinding(
+            clean_app_compacted,
+            known_authors=known_authors,
+            forbidden_title=title_to_scrub,
+        )
+        passed = passed and app_passed
+        findings.extend(f"appendix:{f}" for f in app_findings)
     if strict and not passed:
         raise ValueError(
             f"Blinding audit FAILED for {paper.paper_id} ({anon_id}): {findings[:5]}"
@@ -1449,6 +2140,7 @@ def blind_paper(
         audit_passed=passed,
         audit_findings=findings,
         visibility=visibility,
+        appendix_text=clean_app_compacted,
     )
 
 
@@ -2178,6 +2870,7 @@ def compute_equalized_cohort_budget(
     max_montages: int = 3,
     length_headroom: float = 1.15,
     preserve_technical_appendix: bool = False,
+    inline_appendix: bool = True,
 ) -> tuple[int, int]:
     """Compute uniform (body_chars, max_montages) caps matched to the reference venue's page format.
 
@@ -2198,6 +2891,7 @@ def compute_equalized_cohort_budget(
             include_title=False,
             strict=False,
             preserve_technical_appendix=preserve_technical_appendix,
+            inline_appendix=inline_appendix,
         )
         ref_chars.append(bp.char_count)
         ref_body_raw.append(int((bp.visibility or {}).get("body_chars_raw", bp.char_count)))
