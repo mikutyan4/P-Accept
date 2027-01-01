@@ -40,10 +40,11 @@ def test_accepted_snapshot_and_provisional_tier():
     assert resolve_preset("ICLR", target_year=2028)["year"] == 2027
     assert provisional_preset("ICLR", 2028) is None
     assert provisional_preset("ICML", 2027) is None
-    assert cli.lookup_venue_params("ICLR", 2027) == (pytest.approx(10876/42762), 4.21, 3.10)
+    assert cli.lookup_venue_params("ICLR", 2027) == (pytest.approx(10876/32932), 4.21, 3.10)
     assert cli.lookup_venue_params("ICLR", 2026)[0] == .274
     info = yaml.safe_load(cli.DEFAULT_VENUES_YAML.read_text())["venues"]["ICLR"]["by_year"][2027]
     assert info["decided_accept_rate"] == pytest.approx(10876/32932)
+    assert info["public_accept_rate"] == pytest.approx(10876/42762)
     assert cli.DEFAULT_VENUES_YAML.read_bytes() == Path(".agents/skills/p-accept/references/venues.yaml").read_bytes()
 
 

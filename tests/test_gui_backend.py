@@ -1013,7 +1013,7 @@ def test_catalog_iclr2027_telemetry_and_get_session_reload(gui_env: dict[str, An
     assert iclr_list, f"ICLR missing from venues: {presets['venues'][:3]}"
     iclr = iclr_list[0]
     by_2027 = iclr.get("by_year", {}).get("2027") or iclr
-    assert float(by_2027["accept_rate"]) == round(10876 / 42762, 4)
+    assert float(by_2027["accept_rate"]) == round(10876 / 32932, 4)
     assert abs(float(by_2027["noise_ratio_v"]) - 4.21) < 0.02
     assert float(by_2027["n_reviewers"]) == 3.10
     assert abs(float(by_2027["arbuzov_gamma"]) - 1.0) < 0.02
