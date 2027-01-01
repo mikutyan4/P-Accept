@@ -304,6 +304,18 @@ def test_reports_show_the_review_next_to_the_measurements(tmp_path: Path) -> Non
     assert "<script" not in page and "http://" not in page and "https://" not in page
 
 
+def test_review_summary_stays_in_one_markdown_table_cell(tmp_path: Path) -> None:
+    result = check_figures(_paper(tmp_path, [{"text_size": 4.5}]))
+    answer = _answer([1])
+    answer["figures"][0]["one_line"] = "P(Y|X) rises\r\nas X increases."
+    apply_review(result, [parse_answers(answer, [1])], scope="all", model="mock:vision")
+
+    report = format_review_markdown(result)
+    assert r"| 1 | 1 | results plot | P(Y\|X) rises as X increases. | ● Fix |" in report
+    assert r"P(Y\|X) rises as X increases." in format_review_markdown(result, lang="zh")
+    assert result["figures"][0]["review"]["one_line"] == "P(Y|X) rises\r\nas X increases."
+
+
 def test_command_line_review_through_the_host_subagent_route(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     pdf = _paper(tmp_path, [{}, {}])
     out, cache = tmp_path / "out" / "check.md", tmp_path / "cache.jsonl"
