@@ -488,6 +488,7 @@ def _run_single_model_stages(
     independent_dims: bool = True,
     evaluator: BaseOfflineEvaluator | None = None,
     visibility_by_pid: dict[str, dict[str, Any]] | None = None,
+    appendix_by_pid: dict[str, str] | None = None,
     active_dims: tuple[str, ...] | None = None,
     dim_perm_limits: dict[str, int] | None = None,
 ) -> tuple[TechnicalDossier, list[TechnicalDossier], Any]:
@@ -510,6 +511,7 @@ def _run_single_model_stages(
             prompt_version=prompt_ver,
             image_paths=imgs,
             visibility_override=(visibility_by_pid or {}).get(pid),
+            appendix_text=(appendix_by_pid or {}).get(pid) or None,
         )
 
     dossiers_by_id: dict[str, TechnicalDossier] = {}
@@ -533,7 +535,11 @@ def _run_single_model_stages(
     if getattr(ev, "is_host_subagent", False) and ev.pending_tasks:
         pending = ev.consume_pending_tasks()
         stages = {str(t.get("stage") or "stage_a") for t in pending}
-        pending_stage = next(iter(stages)) if len(stages) == 1 else "stage_a"
+        pending_stage = (
+            "stage_a_v41"
+            if "stage_a_v41" in stages
+            else (next(iter(stages)) if len(stages) == 1 else "stage_a")
+        )
         raise SubagentTasksPending(pending_stage, pending)
     rank_res = run_comparative_ranking(
         cand_dossier,
@@ -695,7 +701,11 @@ def _run_blind_cohort_pipeline(
     is_low_token_mode = norm_token_mode in ("save", "min")
     dim_perm_limits = dict(V41_SAVE_DIM_PERMS) if (is_v41 and use_indep and is_low_token_mode and permutations > 1) else None
     eff_max_chars, eff_max_montages = compute_equalized_cohort_budget(
-        refs, max_body_chars=max_chars, max_montages=3, preserve_technical_appendix=is_v41
+        refs,
+        max_body_chars=max_chars,
+        max_montages=3,
+        preserve_technical_appendix=is_v41,
+        inline_appendix=not is_v41,
     )
     if eff_max_chars < max_chars or eff_max_montages < 3:
         print(
@@ -711,9 +721,11 @@ def _run_blind_cohort_pipeline(
         unit="papers",
     )
     blind_by_pid: dict[str, str] = {}
+    appendix_by_pid: dict[str, str] = {}
+    stage_c_cand_text = ""
     slot_by_pid: dict[str, int] = {}
     visibility_by_pid: dict[str, dict[str, Any]] = {}
-    for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
+    for slot_idx, (is_cand, raw_p, _) in enumerate(all_raw_items, start=1):
         bp = blind_paper(
             raw_p,
             f"Paper_{slot_idx:02d}",
@@ -721,10 +733,14 @@ def _run_blind_cohort_pipeline(
             include_title=False,
             strict=True,
             preserve_technical_appendix=is_v41,
+            inline_appendix=not is_v41,
         )
         blind_by_pid[raw_p.paper_id] = bp.blind_text
+        appendix_by_pid[raw_p.paper_id] = bp.appendix_text
         slot_by_pid[raw_p.paper_id] = slot_idx
         visibility_by_pid[raw_p.paper_id] = bp.visibility
+        if is_cand:
+            stage_c_cand_text = bp.full_blind_text_with_appendix()
 
     cand_blind_text = blind_by_pid[cand.paper_id]
     ref_blind_texts = [blind_by_pid[r.paper_id] for r in refs]
@@ -790,6 +806,7 @@ def _run_blind_cohort_pipeline(
                 independent_dims=use_indep,
                 evaluator=evaluators_by_spec[m_spec],
                 visibility_by_pid=visibility_by_pid,
+                appendix_by_pid=appendix_by_pid,
                 dim_perm_limits=dim_perm_limits,
             )
             per_model_results.append((m_spec, c_dos, r_res))
@@ -825,7 +842,7 @@ def _run_blind_cohort_pipeline(
         progress.emit_stage("stage_c1", "running", f"{stage_prefix}Checking candidate claims")
         for spec, dossier, _ in per_model_results:
             dossier.technical_review = run_candidate_verification(
-                dossier, cand_blind_text, evaluators_by_spec[spec], ckpt
+                dossier, stage_c_cand_text or cand_blind_text, evaluators_by_spec[spec], ckpt
             )
         progress.emit_stage("stage_c1", "completed", "Candidate challenges complete")
         if any(dossier.technical_review["charges"] for _, dossier, _ in per_model_results):

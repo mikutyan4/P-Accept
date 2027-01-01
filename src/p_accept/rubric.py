@@ -10,6 +10,8 @@ Loads the built-in prompt specifications from ``prompts/`` via
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Sequence
 import copy
 from dataclasses import dataclass
 import hashlib
@@ -18,6 +20,7 @@ from pathlib import Path
 import re
 from typing import Any, Callable
 
+from p_accept.blind import _normalize_pdf_compat, select_targeted_appendix_sections
 from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, effective_vision_support
 from p_accept.resources import bundled_path
 
@@ -44,6 +47,43 @@ V41_GAP_IMPACTS: frozenset[str] = frozenset(
     {"thesis_fatal", "core_gap", "localized_caveat", "none", "undetermined"}
 )
 V41_STAGE_A_MAX_TOKENS = 8192
+V41_CLOSURE_MAX_APPENDIX_CHARS = 48000
+V41_CLOSURE_MAX_TOKENS = 4096
+V41_CLOSURE_ACTIONS: frozenset[str] = frozenset(
+    {"unchanged", "close_supported", "downgrade_localized", "mark_contradicted"}
+)
+V41_CLOSURE_EVIDENCE_CATEGORIES: frozenset[str] = frozenset(
+    {"proof", "table_or_numbers", "ablation_control", "hyperparameter_protocol", "prose_assertion", "none"}
+)
+V41_CLOSURE_CONCRETE_CATEGORIES: frozenset[str] = frozenset(
+    {"proof", "table_or_numbers", "ablation_control", "hyperparameter_protocol"}
+)
+V41_CLOSURE_GUARDRAIL_VERSION = "v1"
+V41_APPENDIX_CLOSURE_SYSTEM_PROMPT = """You are a strictly read-only technical appendix verification lookup.
+
+Rules:
+1. You receive ONLY pre-identified open main-body `evidence_gaps` (indexed by `gap_index`), their linked claims, and a `TECHNICAL APPENDIX EXCERPT`.
+2. FORBIDDEN from inventing new gaps or auditing unrelated appendix sections. Return at most one entry per provided `gap_index` only.
+3. Allowed `action` values:
+   - "unchanged": Appendix excerpt does not concretely close, partially resolve, or contradict this gap (ALWAYS use "unchanged" if the needed section was omitted/truncated).
+   - "close_supported": Appendix supplies concrete evidence that fully resolves this specific gap.
+   - "downgrade_localized": Appendix supplies concrete partial evidence (only for `core_gap`/`undetermined` gaps) that resolves the primary dependency, leaving only a secondary caveat.
+   - "mark_contradicted": Appendix table, numbers, or formal proof directly contradicts the main-body claim cited in this specific gap (NEVER infer contradiction from omitted/truncated text).
+4. STRICT CONCRETE-EVIDENCE & VERBATIM-QUOTE RULE:
+   - "close_supported", "downgrade_localized", and "mark_contradicted" MUST set `evidence_category` to one of "proof", "table_or_numbers", "ablation_control", "hyperparameter_protocol" — NEVER "prose_assertion". Verbal claims, excuses, or future-work promises without concrete proof/numbers/controls MUST remain "unchanged".
+   - MUST copy an exact verbatim 20-200 char `evidence_quote` directly from `TECHNICAL APPENDIX EXCERPT` (preserving exact numbers and symbols). Quotes failing verbatim match are automatically rejected.
+5. Return ONLY a single valid JSON object:
+{"resolutions": [{"gap_index": 0, "action": "...", "evidence_category": "...", "evidence_quote": "...", "evidence_span": "...", "note": "..."}]}"""
+V41_APPENDIX_CLOSURE_USER_TEMPLATE = """APPENDIX_TRUNCATED={appendix_truncated}
+
+LINKED CLAIMS:
+{linked_claims_json}
+
+OPEN MAIN-BODY EVIDENCE GAPS TO VERIFY (ONLY these gap_index values):
+{open_gaps_json}
+
+TECHNICAL APPENDIX EXCERPT (READ-ONLY LOOKUP):
+{appendix_excerpt}"""
 V41_BASELINE_TYPES: frozenset[str] = frozenset(
     {"naive_one_line", "strong_prior", "stripped_core", "same_budget", "analytical_bound"}
 )
@@ -427,6 +467,19 @@ def v41_prompt_digest(*keys: str) -> str:
         hasher.update(key.encode("utf-8"))
         hasher.update(b"\0")
         hasher.update(load_v41_prompt_text(key).encode("utf-8"))
+        hasher.update(b"\0")
+    return hasher.hexdigest()[:12]
+
+
+def v41_appendix_closure_digest() -> str:
+    """Return a content hash of the closure prompt and guardrail version."""
+    hasher = hashlib.sha256()
+    for part in (
+        V41_CLOSURE_GUARDRAIL_VERSION,
+        V41_APPENDIX_CLOSURE_SYSTEM_PROMPT,
+        V41_APPENDIX_CLOSURE_USER_TEMPLATE,
+    ):
+        hasher.update(part.encode("utf-8"))
         hasher.update(b"\0")
     return hasher.hexdigest()[:12]
 
@@ -1874,6 +1927,479 @@ def validate_v41_defender_charge_coverage(
     return def_parsed
 
 
+_UNOBSERVABLE_APP_HINT_RE = re.compile(
+    r"(?i)\b(?:appendix|app\.|supp(?:lementary)?|proof|theorem|lemma|ablation|table|hyperparam|protocol|implementation|deferred|omitted\s+section)\b"
+)
+_GROUNDING_TRUNC_MARKERS: tuple[str, ...] = (
+    "middle text omitted",
+    "middle section omitted",
+    "appendix tail trimmed",
+    "section trimmed for token budget",
+    "lower-priority appendix sections omitted",
+    "technical appendix omitted",
+)
+_ELLIPSIS_SPLIT_RE = re.compile(r"(?:\[\s*\.\.\.\s*\]|\.\.\.|…)")
+_DECIMAL_NUM_RE = re.compile(r"(?:(?<=^)|(?<=[\s(\[{=<>±,:;/]))-\d+(?:\.\d+)?|\d+(?:\.\d+)?")
+_GROUNDING_WORD_RE = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)?")
+
+
+def select_v41_closure_gap_indices(gaps: list[dict[str, Any]]) -> list[int]:
+    """Return eligible gap indices for read-only appendix closure, or [] to skip lookup."""
+    trigger_indices = [
+        idx
+        for idx, g in enumerate(gaps)
+        if str(g.get("status") or "").lower() in {"unsupported", "scope_limited"}
+        and str(g.get("impact") or "undetermined").lower() != "none"
+    ]
+    if not trigger_indices:
+        # Zero material open gaps -> skip closure call completely (0 extra tokens).
+        return []
+    eligible = list(trigger_indices)
+    for idx, g in enumerate(gaps):
+        if idx in eligible or str(g.get("status") or "").lower() != "unobservable":
+            continue
+        blob = f"{g.get('detail', '')} {g.get('causal_path', '')} {' '.join(g.get('source_spans') or [])}"
+        if "glyph" in blob.lower():
+            continue
+        if _UNOBSERVABLE_APP_HINT_RE.search(blob):
+            eligible.append(idx)
+    return sorted(eligible)
+
+
+_CLAIM_ID_SPLIT_RE = re.compile(r"[,;/+&]+|\band\b", re.IGNORECASE)
+
+
+def _split_claim_ids(claim_ref: Any) -> list[str]:
+    raw = str(claim_ref or "").strip()
+    if not raw:
+        return []
+    return [tok.strip(" `()[]").upper() for tok in _CLAIM_ID_SPLIT_RE.split(raw) if tok.strip(" `()[]")]
+
+
+def _normalize_for_grounding(text: str) -> str:
+    norm = _normalize_pdf_compat(text).lower()
+    norm = re.sub(r"[\u2212\u2013](?=\d)", "-", norm)
+    norm = re.sub(r"(?<![.\d])\d{1,3}(?:,\d{3})+(?!\d)", lambda m: m.group(0).replace(",", ""), norm)
+    norm = re.sub(r"\s*(?:±|\+/-|\\pm(?![a-z]))\s*", "±", norm)
+    norm = re.sub(r"([a-z])-\s+([a-z])", r"\1\2", norm)
+    norm = re.sub(r"\s+", " ", norm).strip()
+    return norm.strip("\"'`“”‘’[]() .…")
+
+
+def _collapse_word_hyphens(text: str) -> str:
+    return re.sub(r"(?<=[a-z]{2})-(?=[a-z])|(?<=[a-z])-(?=[a-z]{2})", "", text)
+
+
+def _exact_substring_grounded(norm_q: str, norm_app: str) -> bool:
+    if not (len(norm_q) >= 2 and norm_q[0] == "-" and norm_q[1].isdigit()):
+        return norm_q in norm_app
+    cursor = 0
+    while True:
+        idx = norm_app.find(norm_q, cursor)
+        if idx == -1:
+            return False
+        if idx == 0 or not norm_app[idx - 1].isalnum():
+            return True
+        cursor = idx + 1
+
+
+def _match_ordered_ellipsis_segments(raw_quote: str, norm_app: str) -> bool:
+    segments = [_normalize_for_grounding(seg) for seg in _ELLIPSIS_SPLIT_RE.split(raw_quote)]
+    kept = [seg for seg in segments if len(seg) >= 10]
+    if len(kept) < 2:
+        return False
+    if sum(len(_GROUNDING_WORD_RE.findall(seg)) for seg in kept) < 4:
+        return False
+    first_pos: int | None = None
+    cursor = 0
+    for seg in kept:
+        pos = norm_app.find(seg, cursor)
+        if pos == -1:
+            return False
+        if first_pos is None:
+            first_pos = pos
+        cursor = pos + len(seg)
+    return first_pos is not None and (cursor - first_pos) <= 4000
+
+
+def _extract_signed_numbers(text: str, start: int = 0, end: int | None = None) -> list[str]:
+    """Extract numeric tokens preserving unary +/- (and normalized minus) while ignoring word/range hyphens."""
+    hi = len(text) if end is None else end
+    tokens: list[str] = []
+    for m in _DECIMAL_NUM_RE.finditer(text, start, hi):
+        raw = m.group(0)
+        if raw.startswith("-"):
+            tokens.append(raw)
+            continue
+        pos = m.start()
+        sign = ""
+        if pos > 0 and text[pos - 1] in "+-\u2212\u2013":
+            prev = text[pos - 2] if pos >= 2 else " "
+            if not (prev.isalnum() or prev in ".)]"):
+                sign = "-" if text[pos - 1] in "-\u2212\u2013" else "+"
+        tokens.append(f"{sign}{raw}")
+    return tokens
+
+
+def _window_preserves_signed_numbers(
+    q_signed_nums: Counter[str], norm_app: str, span_start: int, span_end: int
+) -> bool:
+    if not q_signed_nums:
+        return True
+    win_signed_nums = Counter(_extract_signed_numbers(norm_app, span_start, span_end))
+    return all(win_signed_nums[num] >= cnt for num, cnt in q_signed_nums.items())
+
+
+def _match_numeric_token_window(norm_q: str, norm_app: str) -> bool:
+    q_alnum = re.findall(r"[a-z0-9]+", norm_q)
+    a_matches = list(re.finditer(r"[a-z0-9]+", norm_app))
+    a_alnum = [m.group(0) for m in a_matches]
+    if not q_alnum or len(q_alnum) > len(a_alnum):
+        return False
+    q_len = len(q_alnum)
+    q_signed_nums = Counter(_extract_signed_numbers(norm_q))
+    for i in range(len(a_alnum) - q_len + 1):
+        if a_alnum[i : i + q_len] == q_alnum and _window_preserves_signed_numbers(
+            q_signed_nums, norm_app, a_matches[i].start(), a_matches[i + q_len - 1].end()
+        ):
+            return True
+    if q_len < 6:
+        return False
+    q_counts = Counter(q_alnum)
+    q_nums = Counter(tok for tok in q_alnum if any(ch.isdigit() for ch in tok))
+    anchors = {q_alnum[0], q_alnum[1]}
+    win_len = int(q_len * 1.5) + 4
+    min_overlap = int(-(-85 * q_len // 100))  # ceil(0.85 * q_len)
+    for start, tok in enumerate(a_alnum):
+        if tok not in anchors:
+            continue
+        end = min(start + win_len, len(a_alnum))
+        win_counts = Counter(a_alnum[start:end])
+        if q_nums and any(win_counts[num] < cnt for num, cnt in q_nums.items()):
+            continue
+        overlap = sum(min(cnt, win_counts[t]) for t, cnt in q_counts.items())
+        if overlap < min_overlap:
+            continue
+        # Verify exact signed/decimal tokens inside this window (reject +2.4% vs -2.4% and 84.2% from 84.1%+81.2%).
+        if not _window_preserves_signed_numbers(
+            q_signed_nums, norm_app, a_matches[start].start(), a_matches[end - 1].end()
+        ):
+            continue
+        return True
+    return False
+
+
+def _verify_appendix_quote_grounding(quote: str, appendix_excerpt: str) -> tuple[bool, str]:
+    """Verify `quote` is grounded verbatim (or with exact numeric fidelity) in `appendix_excerpt`."""
+    # Cases: empty / short (<18 chars) / truncation marker / <4 tokens / exact / ellipsis / token window.
+    norm_q = _normalize_for_grounding(quote)
+    if len(norm_q) < 18:
+        return False, "quote_too_short"
+    if any(marker in norm_q for marker in _GROUNDING_TRUNC_MARKERS):
+        return False, "truncation_marker_quote"
+    if len(_GROUNDING_WORD_RE.findall(norm_q)) < 4:
+        return False, "too_few_tokens"
+    norm_app = _normalize_for_grounding(appendix_excerpt)
+    if _exact_substring_grounded(norm_q, norm_app):
+        return True, "exact_substring"
+    if _match_ordered_ellipsis_segments(quote, norm_app):
+        return True, "ordered_segments"
+    if _match_numeric_token_window(norm_q, norm_app):
+        return True, "token_window"
+    # Fallback for compound words wrapped across PDF lines ("cherry-\npick" -> "cherrypick" vs "cherry-pick").
+    q_dehyph = _collapse_word_hyphens(norm_q)
+    a_dehyph = _collapse_word_hyphens(norm_app)
+    if q_dehyph != norm_q or a_dehyph != norm_app:
+        if _exact_substring_grounded(q_dehyph, a_dehyph):
+            return True, "exact_substring"
+        if _match_numeric_token_window(q_dehyph, a_dehyph):
+            return True, "token_window"
+    return False, "quote_not_grounded"
+
+
+def validate_v41_appendix_closure_payload(
+    parsed: Any,
+    *,
+    eligible_indices: Sequence[int] | None = None,
+) -> dict[str, Any]:
+    """Validate schema of a read-only appendix closure response (non-concrete quotes rejected later)."""
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("resolutions"), list):
+        raise ValueError("v4_1 appendix closure payload must include a 'resolutions' list.")
+    allowed_idx = set(eligible_indices) if eligible_indices is not None else None
+    seen_idx: set[int] = set()
+    resolutions: list[dict[str, Any]] = []
+    for pos, raw in enumerate(parsed["resolutions"]):
+        if not isinstance(raw, dict):
+            raise ValueError(f"v4_1 appendix closure resolution[{pos}] must be an object.")
+        gap_idx = raw.get("gap_index")
+        if isinstance(gap_idx, bool) or not isinstance(gap_idx, int) or gap_idx < 0:
+            raise ValueError(f"v4_1 appendix closure resolution[{pos}] has invalid gap_index: {gap_idx!r}.")
+        if allowed_idx is not None and gap_idx not in allowed_idx:
+            raise ValueError(f"v4_1 appendix closure gap_index={gap_idx} is not eligible ({sorted(allowed_idx)}).")
+        if gap_idx in seen_idx:
+            raise ValueError(f"v4_1 appendix closure contains duplicate gap_index={gap_idx}.")
+        seen_idx.add(gap_idx)
+        action = str(raw.get("action") or "").strip().lower()
+        if action not in V41_CLOSURE_ACTIONS:
+            raise ValueError(f"v4_1 appendix closure invalid action={action!r}.")
+        category = str(raw.get("evidence_category") or "").strip().lower()
+        if category not in V41_CLOSURE_EVIDENCE_CATEGORIES:
+            raise ValueError(f"v4_1 appendix closure invalid evidence_category={category!r}.")
+        resolutions.append(
+            {
+                "gap_index": gap_idx,
+                "action": action,
+                "evidence_category": category,
+                "evidence_quote": str(raw.get("evidence_quote") or "").strip(),
+                "evidence_span": str(raw.get("evidence_span") or "N/A").strip() or "N/A",
+                "note": str(raw.get("note") or "").strip(),
+            }
+        )
+    return {"resolutions": resolutions}
+
+
+def _append_closure_annotation(gap: dict[str, Any], prefix: str, span: str, note: str) -> None:
+    if note:
+        gap["detail"] = f"{gap.get('detail', '')} [{prefix} ({span}): {note}]".strip()
+    spans = list(gap.get("source_spans") or [])
+    if span and span != "N/A" and span not in spans:
+        spans.append(span)
+    gap["source_spans"] = spans
+
+
+def apply_v41_appendix_closure(
+    skeleton: dict[str, Any],
+    closure_parsed: dict[str, Any],
+    *,
+    eligible_indices: Sequence[int],
+    appendix_excerpt: str,
+) -> tuple[dict[str, Any], dict[str, int]]:
+    """Apply grounded appendix resolutions monotonically without mutating non-gap fields."""
+    updated = copy.deepcopy(skeleton)
+    old_gaps = list(updated["technical_validity_audit"]["evidence_gaps"])
+    allowed_set = set(eligible_indices)
+    res_by_idx: dict[int, dict[str, Any]] = {}
+    for res in closure_parsed.get("resolutions") or []:
+        if not isinstance(res, dict):
+            continue
+        gidx = res.get("gap_index")
+        if isinstance(gidx, bool) or not isinstance(gidx, int):
+            continue
+        if gidx in allowed_set and gidx not in res_by_idx:
+            res_by_idx[gidx] = res
+
+    central_ids = {
+        str(c.get("id") or "").strip().upper()
+        for c in (updated.get("claims") or [])
+        if isinstance(c, dict) and c.get("central") is True
+    }
+    stats = {"resolved": 0, "downgraded": 0, "contradicted": 0, "rejected": 0}
+    new_gaps: list[dict[str, Any]] = []
+    for idx, gap in enumerate(old_gaps):
+        res = res_by_idx.get(idx)
+        if res is None:
+            new_gaps.append(gap)
+            continue
+        action = str(res.get("action") or "unchanged").strip().lower()
+        if action == "unchanged":
+            new_gaps.append(gap)
+            continue
+        cat = str(res.get("evidence_category") or "").strip().lower()
+        quote = str(res.get("evidence_quote") or "")
+        span = str(res.get("evidence_span") or "N/A").strip() or "N/A"
+        note = str(res.get("note") or "").strip()
+        grounded = _verify_appendix_quote_grounding(quote, appendix_excerpt)[0]
+        if cat not in V41_CLOSURE_CONCRETE_CATEGORIES or not grounded:
+            stats["rejected"] += 1
+            new_gaps.append(gap)
+            continue
+
+        status = str(gap.get("status") or "").lower()
+        impact = str(gap.get("impact") or "undetermined").lower()
+        if action == "close_supported" and status in {"unsupported", "scope_limited", "unobservable"}:
+            stats["resolved"] += 1
+            continue
+        if (
+            action == "downgrade_localized"
+            and status in {"unsupported", "scope_limited"}
+            and impact in {"core_gap", "undetermined"}
+        ):
+            gap["impact"] = "localized_caveat"
+            _append_closure_annotation(gap, "Appendix", span, note)
+            stats["downgraded"] += 1
+        elif action == "mark_contradicted" and status in {"unsupported", "scope_limited", "unobservable"}:
+            gap["status"] = "contradicted"
+            if impact in {"core_gap", "undetermined"}:
+                gap["impact"] = "core_gap"
+            elif impact == "localized_caveat":
+                gap["impact"] = "localized_caveat"
+            else:
+                gap_cids = _split_claim_ids(gap.get("claim_id"))
+                gap["impact"] = "core_gap" if any(cid in central_ids for cid in gap_cids) else "localized_caveat"
+            _append_closure_annotation(gap, "Appendix contradiction", span, note)
+            stats["contradicted"] += 1
+        new_gaps.append(gap)
+
+    updated["technical_validity_audit"]["evidence_gaps"] = new_gaps
+    updated = validate_v41_stage_a_payload(updated)
+    return updated, stats
+
+
+def _render_v41_closure_prompts(
+    open_gaps_payload: list[dict[str, Any]],
+    linked_claims_payload: list[dict[str, Any]],
+    appendix_excerpt: str,
+    *,
+    appendix_truncated: bool,
+) -> tuple[str, str]:
+    user_prompt = _substitute_placeholders(
+        V41_APPENDIX_CLOSURE_USER_TEMPLATE,
+        {
+            "appendix_truncated": str(bool(appendix_truncated)),
+            "linked_claims_json": json.dumps(linked_claims_payload, ensure_ascii=False, indent=2),
+            "open_gaps_json": json.dumps(open_gaps_payload, ensure_ascii=False, indent=2),
+            "appendix_excerpt": appendix_excerpt,
+        },
+    )
+    return V41_APPENDIX_CLOSURE_SYSTEM_PROMPT, user_prompt
+
+
+def _run_v41_appendix_closure(
+    paper_key: str,
+    skeleton_data: dict[str, Any],
+    appendix_text: str,
+    evaluator: BaseOfflineEvaluator,
+    checkpoint: CheckpointStore | None,
+) -> tuple[dict[str, Any], dict[str, Any], int, int, float, bool]:
+    """Run optional Wave 1.5 read-only appendix closure.
+
+    Returns ``(updated_skeleton, vis_updates, pt, ct, lat, pending_subagent)``.
+    """
+    gaps = skeleton_data["technical_validity_audit"]["evidence_gaps"]
+    eligible_indices = select_v41_closure_gap_indices(gaps)
+    if not eligible_indices:
+        return skeleton_data, {}, 0, 0, 0.0, False
+
+    claims_by_id = {str(c["id"]).strip().upper(): c for c in skeleton_data["claims"]}
+    open_gaps_payload = [
+        {
+            "gap_index": idx,
+            "claim_id": gaps[idx].get("claim_id"),
+            "status": gaps[idx].get("status"),
+            "impact": gaps[idx].get("impact"),
+            "detail": gaps[idx].get("detail"),
+            "causal_path": gaps[idx].get("causal_path"),
+            "source_spans": gaps[idx].get("source_spans") or [],
+        }
+        for idx in eligible_indices
+    ]
+    linked_ids = {cid for g in open_gaps_payload for cid in _split_claim_ids(g.get("claim_id"))}
+    linked_claims_payload = [claims_by_id[cid] for cid in sorted(linked_ids) if cid in claims_by_id]
+    appendix_excerpt, app_truncated = select_targeted_appendix_sections(
+        appendix_text, open_gaps_payload, claims_by_id, max_chars=V41_CLOSURE_MAX_APPENDIX_CHARS
+    )
+    if not appendix_excerpt.strip():
+        return skeleton_data, {}, 0, 0, 0.0, False
+    gaps_sig = hashlib.sha256(
+        json.dumps({"gaps": open_gaps_payload, "claims": linked_claims_payload}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:16]
+    app_sig = hashlib.sha256(appendix_excerpt.encode("utf-8")).hexdigest()[:16]
+    closure_cache_key = CheckpointStore.make_key(
+        "v41_stage_a_closure_v1",
+        V41_PROMPT_VERSION,
+        v41_appendix_closure_digest(),
+        *CheckpointStore.evaluator_key_parts(evaluator),
+        gaps_sig,
+        app_sig,
+    )
+    model_label = f"{evaluator.provider}:{evaluator.model}"
+
+    closure_parsed: dict[str, Any] | None = None
+    c_pt = c_ct = 0
+    c_lat = 0.0
+    if checkpoint is not None:
+        cached = checkpoint.get(closure_cache_key)
+        if isinstance(cached, dict) and isinstance(cached.get("closure"), dict):
+            try:
+                closure_parsed = validate_v41_appendix_closure_payload(
+                    cached["closure"], eligible_indices=eligible_indices
+                )
+                c_pt = int(cached.get("prompt_tokens", 0))
+                c_ct = int(cached.get("completion_tokens", 0))
+                c_lat = float(cached.get("latency_s", 0.0))
+            except ValueError:
+                closure_parsed = None
+
+    if closure_parsed is None:
+        c_sys, c_usr = _render_v41_closure_prompts(
+            open_gaps_payload,
+            linked_claims_payload,
+            appendix_excerpt,
+            appendix_truncated=app_truncated,
+        )
+        if getattr(evaluator, "is_host_subagent", False):
+            evaluator.queue_task(
+                cache_key=closure_cache_key,
+                stage="stage_a_appendix_closure",
+                result_field="closure",
+                system_prompt=c_sys,
+                user_prompt=c_usr,
+                image_paths=None,
+                max_tokens=V41_CLOSURE_MAX_TOKENS,
+                record_template={
+                    "model": model_label,
+                    "eligible_gap_indices": eligible_indices,
+                },
+            )
+            return skeleton_data, {}, 0, 0, 0.0, True
+
+        req = _RubricPromptRequest(c_sys, c_usr, None, V41_CLOSURE_MAX_TOKENS)
+        try:
+            closure_parsed, c_pt, c_ct, c_lat, _ = _run_validated_step(
+                req,
+                evaluator,
+                lambda p: validate_v41_appendix_closure_payload(p, eligible_indices=eligible_indices),
+                "v41_stage_a_closure",
+            )
+        except (ValueError, RuntimeError, TimeoutError, OSError) as exc:
+            if type(exc).__name__ in {"AuthenticationError", "PermissionDeniedError"}:
+                raise
+            # Fail open to clean main-body Stage A skeleton without caching failed closure calls.
+            return skeleton_data, {"appendix_closure_checked": False}, 0, 0, 0.0, False
+
+        if checkpoint is not None:
+            checkpoint.put(
+                closure_cache_key,
+                {
+                    "paper_key": paper_key,
+                    "model": model_label,
+                    "closure": closure_parsed,
+                    "prompt_tokens": c_pt,
+                    "completion_tokens": c_ct,
+                    "latency_s": c_lat,
+                },
+            )
+
+    updated_skeleton, stats = apply_v41_appendix_closure(
+        skeleton_data,
+        closure_parsed,
+        eligible_indices=eligible_indices,
+        appendix_excerpt=appendix_excerpt,
+    )
+    vis_updates = {
+        "appendix_available": True,
+        "appendix_included": True,
+        "appendix_truncated": app_truncated,
+        "appendix_chars_kept": len(appendix_excerpt),
+        "appendix_closure_checked": True,
+        "appendix_gaps_resolved": stats["resolved"],
+        "appendix_gaps_downgraded": stats["downgraded"],
+        "appendix_gaps_contradicted": stats["contradicted"],
+        "appendix_resolutions_rejected": stats["rejected"],
+    }
+    return updated_skeleton, vis_updates, c_pt, c_ct, c_lat, False
+
+
 def evaluate_paper_v41(
     paper_key: str,
     paper_text: str,
@@ -1882,8 +2408,9 @@ def evaluate_paper_v41(
     checkpoint: CheckpointStore | None = None,
     image_paths: list[str | Path] | None = None,
     visibility_override: dict[str, Any] | None = None,
+    appendix_text: str | None = None,
 ) -> dict[str, Any] | None:
-    """Run scoreless v4_1 Stage A factual skeleton extraction on one blind manuscript."""
+    """Run scoreless v4_1 Stage A factual skeleton extraction and optional appendix closure."""
     eval_supports_vision = effective_vision_support(evaluator, checkpoint)
     eff_images: list[str | Path] | None = (
         [p for p in image_paths if Path(p).exists()] if (image_paths and eval_supports_vision) else None
@@ -1895,7 +2422,7 @@ def evaluate_paper_v41(
     text_sha = hashlib.sha256(paper_text.encode("utf-8")).hexdigest()[:16]
     prompt_digest = v41_prompt_digest("v41_stage_a_system", "v41_stage_a_user")
     cache_key = CheckpointStore.make_key(
-        "v41_stage_a_v1",
+        "v41_stage_a_v2",
         V41_PROMPT_VERSION,
         prompt_digest,
         image_hashes,
@@ -1904,7 +2431,7 @@ def evaluate_paper_v41(
     )
     txt_cache_key = (
         CheckpointStore.make_key(
-            "v41_stage_a_v1",
+            "v41_stage_a_v2",
             V41_PROMPT_VERSION,
             prompt_digest,
             "txt",
@@ -1967,15 +2494,27 @@ def evaluate_paper_v41(
                 checkpoint.mark_vision_unsupported(evaluator)
 
     skeleton_data, pt, ct, lat, actual_vis = loaded
+    eff_vis = dict(visibility_override) if visibility_override else {}
+    closure_pt = closure_ct = 0
+    closure_lat = 0.0
+    clean_appendix = (appendix_text or "").strip()
+    if clean_appendix:
+        skeleton_data, vis_updates, closure_pt, closure_ct, closure_lat, pending = _run_v41_appendix_closure(
+            paper_key, skeleton_data, clean_appendix, evaluator, checkpoint
+        )
+        if pending:
+            return None
+        eff_vis.update(vis_updates)
+
     return {
         "schema_version": V41_PROMPT_VERSION,
         "paper_key": paper_key,
         "model": model_label,
-        "dossier": v41_to_dossier(skeleton_data, visibility_override=visibility_override),
+        "dossier": v41_to_dossier(skeleton_data, visibility_override=eff_vis or None),
         "usage": {
-            "prompt_tokens": int(pt),
-            "completion_tokens": int(ct),
-            "latency_s": round(float(lat), 3),
+            "prompt_tokens": int(pt) + int(closure_pt),
+            "completion_tokens": int(ct) + int(closure_ct),
+            "latency_s": round(float(lat) + float(closure_lat), 3),
             "vision_used": bool(actual_vis if eff_images else False),
         },
     }

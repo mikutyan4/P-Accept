@@ -29,6 +29,7 @@ STAGE_DESCRIPTIONS: dict[str, str] = {
     "stage_a_rubric": "Stage A blind unified Novelty + 5-Dimension calibrated rubric extraction",
     "stage_a_ruler": "Stage A blind scoreless forensic audit & pre-comparison routing lock",
     "stage_a_v41": "Stage A blind factual skeleton & perturbation probe extraction (v4_1)",
+    "stage_a_appendix_closure": "Stage A read-only technical appendix closure lookup (v4_1)",
     "stage_b": "Stage B blind multi-permutation aspect & overall ranking",
     "stage_c": "Stage C blind bidirectional A/B + B/A pairwise duels",
     "stage_c_prosecutor": "Stage C1 blind isolated auto-slop / triviality prosecutor",
@@ -275,6 +276,13 @@ def _validate_subagent_payload(task: dict[str, Any], parsed: dict[str, Any]) -> 
         from p_accept.rubric import validate_v41_stage_a_payload
 
         validate_v41_stage_a_payload(parsed)
+        return
+    if stage == "stage_a_appendix_closure":
+        from p_accept.rubric import validate_v41_appendix_closure_payload
+
+        raw_elig = tpl.get("eligible_gap_indices")
+        elig = [int(i) for i in raw_elig] if isinstance(raw_elig, list) else None
+        validate_v41_appendix_closure_payload(parsed, eligible_indices=elig)
         return
     if stage == "stage_c_prosecutor":
         from p_accept.rubric import validate_v41_prosecutor_payload

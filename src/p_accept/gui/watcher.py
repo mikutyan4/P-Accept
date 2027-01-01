@@ -11,6 +11,7 @@ from typing import Any, Callable
 STAGE_NAME_MAP: dict[str, str] = {
     "stage_a": "stage_a",
     "stage_a_v41": "stage_a",
+    "stage_a_appendix_closure": "stage_a",
     "stage_a_ruler": "stage_a",
     "stage_a_rubric": "stage_a",
     "stage_b": "stage_b",
