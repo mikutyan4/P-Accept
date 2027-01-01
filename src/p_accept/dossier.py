@@ -92,10 +92,12 @@ def _clip_text(val: Any, limit: int) -> str:
     return f"{cut}..."
 
 
-def _v41_central_claim_ids(claims: list[dict[str, Any]] | None) -> frozenset[str]:
+def _v41_central_claim_ids(claims: Any) -> frozenset[str]:
+    if not isinstance(claims, (list, tuple)):
+        return frozenset()
     return frozenset(
         str(c.get("id") or "").strip().upper()
-        for c in (claims or [])
+        for c in claims
         if isinstance(c, dict) and c.get("central") is True and str(c.get("id") or "").strip()
     )
 
@@ -155,6 +157,18 @@ def _format_v41_ablation_line(ab: dict[str, Any]) -> str:
         f"(eq_budget={ab.get('equivalent_budget_preserved', 'unknown')}): "
         f"{_clip_text(ab.get('observed_delta', ''), _V41_MAX_ITEM_CHARS)}"
     )
+
+
+def _format_v41_visibility_fields(vis: dict[str, Any]) -> str:
+    """Format visibility flags while omitting `appendix_truncated` on legacy dossiers."""
+    fields = [
+        f"body_truncated={vis.get('body_truncated', False)}",
+        f"appendix_available={vis.get('appendix_available', False)}",
+        f"appendix_included={vis.get('appendix_included', False)}",
+    ]
+    if "appendix_truncated" in vis and vis["appendix_truncated"] is not None:
+        fields.append(f"appendix_truncated={bool(vis['appendix_truncated'])}")
+    return ", ".join(fields)
 
 
 def _format_v41_gap_line(gap: dict[str, Any]) -> str:
@@ -562,8 +576,7 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             "- **Operational Claims, Preconditions & Dependencies:**",
         ]
         for c in _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS):
@@ -606,8 +619,7 @@ class TechnicalDossier:
         tva = d.get("technical_validity_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             f"- **Compute Footprint & Reproducibility:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Baseline, Seed & Budget Parity:** {_clip_text(tva.get('baseline_fairness_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
         ]
@@ -653,8 +665,7 @@ class TechnicalDossier:
         tva = d.get("technical_validity_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             f"- **Exposition, Notation & Specification Completeness:** {_clip_text(tva.get('clarity_and_spec_status') or tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Compute & Artifact Availability:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             "- **Claim & Assumption Precision:**",
@@ -696,8 +707,7 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             f"- **Premise Origin & Artificiality Check (P2a/P2c):** origin={apa.get('origin', 'N/A')} | {_clip_text(apa.get('boundary_scientific_value', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Relaxation Collapse Audit (P2b):** {_clip_text(apa.get('relaxation_delta_vs_baseline', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Leakage / Circularity Audit:** {_clip_text(tva.get('leakage_or_circularity_check', 'None observed'), _V41_MAX_PROSE_CHARS)}",
@@ -741,8 +751,7 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             f"- **Formal Proof & Logic:** {_clip_text(tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Baseline & Budget Fairness:** {_clip_text(tva.get('baseline_fairness_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             f"- **Leakage / Circularity:** {_clip_text(tva.get('leakage_or_circularity_check', 'None observed'), _V41_MAX_PROSE_CHARS)}",
@@ -799,9 +808,7 @@ class TechnicalDossier:
         vis = d.get("visibility") or {}
         lines = [
             f"Soft Routing: {self.locked_routing_header()}",
-            f"- Manuscript Visibility: body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, "
-            f"appendix_included={vis.get('appendix_included', False)}"
+            f"- Manuscript Visibility: {_format_v41_visibility_fields(vis)}"
             + (f", stage_c_truncated={bool(stage_c_truncated)}" if stage_c_truncated is not None else ""),
             "- Operational Claims & Preconditions:",
         ]
@@ -961,6 +968,7 @@ def extract_dossier(
     image_paths: list[str | Path] | None = None,
     strict: bool = True,
     visibility_override: dict[str, Any] | None = None,
+    appendix_text: str | None = None,
 ) -> TechnicalDossier:
     """Extract (or load from checkpoint) a Stage A Forensic Technical Dossier for one blind paper."""
     neutral_text = blind_text
@@ -987,6 +995,7 @@ def extract_dossier(
                 checkpoint=checkpoint,
                 image_paths=image_paths,
                 visibility_override=visibility_override,
+                appendix_text=appendix_text,
             )
         elif prompt_version == RULER_PROMPT_VERSION:
             res = evaluate_paper_ruler(

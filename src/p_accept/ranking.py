@@ -748,8 +748,7 @@ def _v41_stage_b_rubric_text(dim: str) -> tuple[str, str]:
             "METHODOLOGY (DESIGN RIGOR)",
             "`methodology`: Rank strictly by design-time & formal soundness: (1) logical/proof closure, (2) exogenous assumption realism vs. bespoke closed-world rules, "
             "(3) cost-tolerance & return proportionality (added burden's locus—compute, runtime, resources, complexity, human effort—vs. target regime tolerance; exempt non-real-time/one-off/high-assurance regimes and early capability-unlocking proofs of concept, and never cascade earned heavy_compute single-backbone scope limits; zero exemption for lightweight wrappers), "
-            "(4) causal mechanism parsimony (zero kitchen-sink bloat; concise mechanisms never penalized), and (5) hard-invariant & failure-boundary handling. "
-            "Judge genuine formal/design rigor—never reward routine appendix volume or surface documentation completeness.",
+            "(4) causal mechanism parsimony (zero kitchen-sink bloat; concise mechanisms never penalized), and (5) hard-invariant & failure-boundary handling.",
         )
     if dim == "experiments":
         return (
@@ -776,8 +775,7 @@ def _v41_stage_b_rubric_text(dim: str) -> tuple[str, str]:
             "VETO RESISTANCE (KILL-SWITCH AUDIT)",
             "`veto_resistance`: Reserve bottom ranks EXCLUSIVELY for verified `contradicted` `thesis_fatal` disqualifiers (refuted core proof defeating method, data leakage, main-regime collapse to trivial baseline, irreconcilable numerical contradiction) "
             "or moot self-manufactured closed premises vanishing under relaxation; apply proportional discounts when headline claims rely on mismatched-constraint cages, relaxed win constraints after losing on primary metrics, core gains reversing under unrestricted standard execution (absent external hard constraints), or disproportionate overhead masked by optimistic-only reporting. "
-            "NEVER penalize valid diagnostic controls, novel-setting baselines with stated limits, non-real-time/one-off/high-assurance regimes, early capability-unlocking proofs of concept, missing secondary ablations (`localized_caveat`), candid outer Q4 stress boundaries, sporadic `[UNREADABLE_GLYPH]`/harmless rounding, or `[UNOBSERVABLE]` truncation below serious frontier work. "
-            "Rank by severity of unresolved central threats and realized rigor—apply proportional discounts for `core_gap` threats without bottom-tier fatal demotions, and never let routine appendix volume or surface documentation completeness rescue weak evidence.",
+            "NEVER penalize valid diagnostic controls, novel-setting baselines with stated limits, non-real-time/one-off/high-assurance regimes, early capability-unlocking proofs of concept, missing secondary ablations (`localized_caveat`), candid outer Q4 stress boundaries, sporadic `[UNREADABLE_GLYPH]`/harmless rounding, or `[UNOBSERVABLE]` truncation below serious frontier work. Apply proportional discounts for `core_gap` threats without bottom-tier fatal demotions.",
         )
     if dim == "overall":
         return (
@@ -2222,6 +2220,8 @@ def _is_excerpt_truncated(ex_text: str) -> bool:
             "[... middle section omitted",
             "[... appendix tail trimmed",
             "[... technical appendix omitted",
+            "[... section trimmed for token budget",
+            "[... lower-priority appendix sections omitted",
         )
     )
 
