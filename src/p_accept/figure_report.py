@@ -203,7 +203,9 @@ def format_review_markdown(result: dict[str, Any], *, lang: str = "en") -> str:
         cells = [text["not_measured"] if level == "?" else (f"{ICONS[level]} {levels[level]}" if level else "") for level in _category_cells(figure, lang)]
         role = text["roles"][review["role"]] if review else text["not_reviewed"]
         page = f"{figure['page']} ({text['appendix']})" if figure["number"] in appendix else str(figure["page"])
-        lines.append(f"| {figure['number']} | {page} | {role} | {review['one_line'] if review else ''} | " + " | ".join(cells) + " |")
+        summary = " ".join(review["one_line"].splitlines()) if review else ""
+        summary = summary.replace(r"\|", "|").replace("|", r"\|")
+        lines.append(f"| {figure['number']} | {page} | {role} | {summary} | " + " | ".join(cells) + " |")
     for figure in result["figures"]:
         review = figure.get("review")
         shown, tips, rest = (figure_items(figure, lang, part, passes) for part in ("shown", "tips", "left_out"))
