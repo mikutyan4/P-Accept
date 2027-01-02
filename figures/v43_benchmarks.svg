@@ -1,68 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" width="864" height="552" viewBox="0 0 864 552" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" width="864" height="446" viewBox="0 0 864 446" role="img">
 <title>P-Accept benchmarks · ICLR 2027 and earlier studies</title>
 <g font-family="Lato, Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-<rect x="0" y="0" width="864.000" height="552" rx="17" fill="#e9eff6"/>
-<rect x="15" y="12" width="409.000" height="296" rx="15" fill="white"/>
-<text x="38" y="46" text-anchor="start" font-size="24" font-weight="700" fill="#112d47">ICLR 2027 outcomes</text>
-<text x="36" y="101" text-anchor="start" font-size="50" font-weight="800" fill="#2859b0">0.73</text>
-<text x="162" y="76" text-anchor="start" font-size="20" font-weight="700" fill="#2859b0">AUC incl. withdrawals</text>
-<text x="162" y="101" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">Mean score (0–100) · T = 0.6</text>
-<rect x="38" y="116" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
-<rect x="440" y="12" width="409.000" height="296" rx="15" fill="white"/>
-<text x="463" y="46" text-anchor="start" font-size="24" font-weight="700" fill="#112d47">ICLR 2027 comparison</text>
-<text x="461" y="101" text-anchor="start" font-size="50" font-weight="800" fill="#007782">0.71</text>
-<text x="587" y="76" text-anchor="start" font-size="20" font-weight="700" fill="#007782">AUC</text>
-<text x="587" y="101" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">Reviewed papers only</text>
-<rect x="463" y="116" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
-<text x="160" y="137" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0</text>
-<text x="327" y="137" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">60</text>
-<text x="38" y="164" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Withdrawn</text>
-<rect x="160" y="150" width="167.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="160" y="150" width="47.863" height="16" rx="4" fill="#718ba7"/>
-<text x="400" y="164" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">17.2</text>
-<text x="38" y="198" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Reject</text>
-<rect x="160" y="184" width="167.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="160" y="184" width="76.075" height="16" rx="4" fill="#718ba7"/>
-<text x="400" y="198" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">27.3</text>
-<text x="38" y="232" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Accept</text>
-<rect x="160" y="218" width="167.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="160" y="218" width="115.690" height="16" rx="4" fill="#2859b0"/>
-<text x="400" y="232" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">41.6</text>
-<text x="38" y="266" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Proxy oral</text>
-<rect x="160" y="252" width="167.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="160" y="252" width="158.627" height="16" rx="4" fill="#2859b0"/>
-<text x="400" y="266" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">57.0</text>
-<text x="38" y="293" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">Proxy oral = unanimous full scores</text>
-<text x="463" y="164" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">One reviewer</text>
-<rect x="593" y="150" width="122.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="593" y="150" width="81.496" height="16" rx="4" fill="#b6c7d9"/>
-<rect x="593" y="150" width="69.589" height="16" rx="4" fill="#718ba7"/>
-<text x="826" y="164" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.64–0.67</text>
-<text x="463" y="215" text-anchor="start" font-size="17.5" font-weight="800" fill="#007782">P-Accept</text>
-<rect x="593" y="201" width="122.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="593" y="201" width="100.490" height="16" rx="4" fill="#007782"/>
-<text x="826" y="215" text-anchor="end" font-size="18" font-weight="800" fill="#007782">0.71</text>
-<text x="463" y="266" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">Committee</text>
-<rect x="593" y="252" width="122.000" height="16" rx="4" fill="#eaf0f7"/>
-<rect x="593" y="252" width="112.045" height="16" rx="4" fill="#b6c7d9"/>
-<rect x="593" y="252" width="104.627" height="16" rx="4" fill="#718ba7"/>
-<text x="826" y="266" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.71–0.73</text>
-<text x="593" y="137" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.50</text>
-<text x="715" y="137" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.75</text>
-<text x="463" y="293" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">Human AUC ranges are modeled</text>
-<rect x="15" y="320" width="409.000" height="220" rx="15" fill="white"/>
-<text x="38" y="357" text-anchor="start" font-size="22" font-weight="700" fill="#112d47">Model agreement</text>
-<text x="36" y="419" text-anchor="start" font-size="47" font-weight="800" fill="#007966">0.937</text>
-<text x="38" y="450" text-anchor="start" font-size="20" font-weight="700" fill="#007966">Spearman ρ</text>
-<text x="38" y="496" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">ICLR 2025 · v4.1</text>
-<rect x="38" y="469" width="146" height="1" rx="0" fill="#d5e1ea"/>
-<rect x="440" y="320" width="409.000" height="220" rx="15" fill="white"/>
-<text x="463" y="357" text-anchor="start" font-size="22" font-weight="700" fill="#112d47">Architecture awards</text>
-<text x="461" y="419" text-anchor="start" font-size="47" font-weight="800" fill="#6545b8">0.778</text>
-<text x="463" y="450" text-anchor="start" font-size="20" font-weight="700" fill="#6545b8">AUC</text>
-<text x="463" y="491" text-anchor="start" font-size="16" font-weight="500" fill="#425f75">Winners vs. other<tspan x="463" dy="23">papers · v4.1</tspan></text>
-<rect x="463" y="469" width="146" height="1" rx="0" fill="#d5e1ea"/>
-<g transform="translate(254 373) scale(.83)">
+<rect x="0" y="0" width="864.000" height="446" rx="17" fill="#e9eff6"/>
+<rect x="15" y="10" width="409.000" height="246" rx="15" fill="white"/>
+<text x="38" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#112d47">ICLR 2027 outcomes</text>
+<text x="36" y="86" text-anchor="start" font-size="46" font-weight="800" fill="#2859b0">0.73</text>
+<text x="162" y="64" text-anchor="start" font-size="19" font-weight="700" fill="#2859b0">AUC incl. withdrawals</text>
+<text x="162" y="86" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">Mean score (0–100) · T = 0.6</text>
+<rect x="38" y="97" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<rect x="440" y="10" width="409.000" height="246" rx="15" fill="white"/>
+<text x="463" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#112d47">ICLR 2027 comparison</text>
+<text x="461" y="86" text-anchor="start" font-size="46" font-weight="800" fill="#007782">0.71</text>
+<text x="587" y="64" text-anchor="start" font-size="19" font-weight="700" fill="#007782">AUC</text>
+<text x="587" y="86" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">Reviewed papers only</text>
+<rect x="463" y="97" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<text x="160" y="114" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0</text>
+<text x="327" y="114" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">60</text>
+<text x="38" y="137" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Withdrawn</text>
+<rect x="160" y="125" width="167.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="160" y="125" width="47.863" height="13" rx="4" fill="#718ba7"/>
+<text x="400" y="137" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">17.2</text>
+<text x="38" y="164" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Reject</text>
+<rect x="160" y="152" width="167.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="160" y="152" width="76.075" height="13" rx="4" fill="#718ba7"/>
+<text x="400" y="164" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">27.3</text>
+<text x="38" y="191" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Accept</text>
+<rect x="160" y="179" width="167.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="160" y="179" width="115.690" height="13" rx="4" fill="#2859b0"/>
+<text x="400" y="191" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">41.6</text>
+<text x="38" y="218" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">Proxy oral</text>
+<rect x="160" y="206" width="167.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="160" y="206" width="158.627" height="13" rx="4" fill="#2859b0"/>
+<text x="400" y="218" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">57.0</text>
+<text x="38" y="243" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">Proxy oral = unanimous full scores</text>
+<text x="463" y="137" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">One reviewer</text>
+<rect x="593" y="125" width="122.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="125" width="81.496" height="13" rx="4" fill="#b6c7d9"/>
+<rect x="593" y="125" width="69.589" height="13" rx="4" fill="#718ba7"/>
+<text x="826" y="137" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.64–0.67</text>
+<text x="463" y="177.5" text-anchor="start" font-size="17.5" font-weight="800" fill="#007782">P-Accept</text>
+<rect x="593" y="165.5" width="122.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="165.5" width="100.490" height="13" rx="4" fill="#007782"/>
+<text x="826" y="177.5" text-anchor="end" font-size="18" font-weight="800" fill="#007782">0.71</text>
+<text x="463" y="218" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">Committee</text>
+<rect x="593" y="206" width="122.000" height="13" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="206" width="112.045" height="13" rx="4" fill="#b6c7d9"/>
+<rect x="593" y="206" width="104.627" height="13" rx="4" fill="#718ba7"/>
+<text x="826" y="218" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.71–0.73</text>
+<text x="593" y="114" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.50</text>
+<text x="715" y="114" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.75</text>
+<text x="463" y="243" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">Human AUC ranges are modeled</text>
+<rect x="15" y="266" width="409.000" height="170" rx="15" fill="white"/>
+<text x="38" y="296" text-anchor="start" font-size="21" font-weight="700" fill="#112d47">Model agreement</text>
+<text x="36" y="344" text-anchor="start" font-size="44" font-weight="800" fill="#007966">0.937</text>
+<text x="38" y="369" text-anchor="start" font-size="19" font-weight="700" fill="#007966">Spearman ρ</text>
+<text x="38" y="408" text-anchor="start" font-size="17" font-weight="500" fill="#425f75">ICLR 2025 · v4.1</text>
+<rect x="38" y="380" width="146" height="1" rx="0" fill="#d5e1ea"/>
+<rect x="440" y="266" width="409.000" height="170" rx="15" fill="white"/>
+<text x="463" y="296" text-anchor="start" font-size="21" font-weight="700" fill="#112d47">Architecture awards</text>
+<text x="461" y="344" text-anchor="start" font-size="44" font-weight="800" fill="#6545b8">0.778</text>
+<text x="463" y="369" text-anchor="start" font-size="19" font-weight="700" fill="#6545b8">AUC</text>
+<text x="463" y="400" text-anchor="start" font-size="16" font-weight="500" fill="#425f75">Winners vs. other<tspan x="463" dy="20">papers · v4.1</tspan></text>
+<rect x="463" y="380" width="146" height="1" rx="0" fill="#d5e1ea"/>
+<g transform="translate(268 284) scale(.69)">
 <g transform="translate(-503 -257)">
 <rect x="503" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
 <rect x="503" y="257" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
@@ -76,13 +76,13 @@
 <rect x="503" y="425" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
 <path d="M503 425L671 257" stroke="#629c97" stroke-dasharray="6 5" stroke-width="2"/>
 <g transform="translate(460 341) rotate(-90)">
-<text x="0" y="0" text-anchor="middle" font-size="19" font-weight="600" fill="#425f75">Astra rank</text>
+<text x="0" y="0" text-anchor="middle" font-size="23" font-weight="600" fill="#425f75">Astra rank</text>
 </g>
-<text x="492" y="265" text-anchor="end" font-size="17" font-weight="500" fill="#425f75">60</text>
-<text x="492" y="429" text-anchor="end" font-size="17" font-weight="500" fill="#425f75">1</text>
-<text x="504" y="450" text-anchor="middle" font-size="17" font-weight="500" fill="#425f75">1</text>
-<text x="671" y="450" text-anchor="middle" font-size="17" font-weight="500" fill="#425f75">60</text>
-<text x="587" y="455" text-anchor="middle" font-size="20" font-weight="600" fill="#425f75">Sol rank</text>
+<text x="492" y="265" text-anchor="end" font-size="20" font-weight="500" fill="#425f75">60</text>
+<text x="492" y="429" text-anchor="end" font-size="20" font-weight="500" fill="#425f75">1</text>
+<text x="504" y="450" text-anchor="middle" font-size="20" font-weight="500" fill="#425f75">1</text>
+<text x="671" y="450" text-anchor="middle" font-size="20" font-weight="500" fill="#425f75">60</text>
+<text x="587" y="455" text-anchor="middle" font-size="23" font-weight="600" fill="#425f75">Sol rank</text>
 <circle cx="531.47" cy="399.37" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
 <circle cx="514.39" cy="407.92" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
 <circle cx="659.61" cy="265.54" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
@@ -145,11 +145,11 @@
 <circle cx="651.07" cy="282.63" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
 </g>
 </g>
-<rect x="640" y="489" width="186" height="2" rx="0" fill="#d5e1ea"/>
-<rect x="659" y="419" width="56" height="70" rx="5" fill="#617991"/>
-<text x="687" y="410" text-anchor="middle" font-size="20" font-weight="800" fill="#617991">0.500</text>
-<text x="687" y="516" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">Chance</text>
-<rect x="750" y="380.08" width="56" height="108.92" rx="5" fill="#6545b8"/>
-<text x="778" y="371.08" text-anchor="middle" font-size="20" font-weight="800" fill="#6545b8">0.778</text>
-<text x="778" y="516" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">P-Accept</text>
+<rect x="640" y="399" width="186" height="2" rx="0" fill="#d5e1ea"/>
+<rect x="659" y="339" width="56" height="60" rx="5" fill="#617991"/>
+<text x="687" y="330" text-anchor="middle" font-size="19" font-weight="800" fill="#617991">0.500</text>
+<text x="687" y="422" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">Chance</text>
+<rect x="750" y="305.64" width="56" height="93.36" rx="5" fill="#6545b8"/>
+<text x="778" y="296.64" text-anchor="middle" font-size="19" font-weight="800" fill="#6545b8">0.778</text>
+<text x="778" y="422" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">P-Accept</text>
 </g></svg>
