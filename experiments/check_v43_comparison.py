@@ -99,7 +99,12 @@ def main():
         assert values[:4] == [f"{v:.1f}" for v in display_means]
         assert values[4:7] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
         assert {"0", "60", f"{expanded:.2f}", f"{reviewed:.2f}"} <= {e.text for e in labels}
-        assert any(f"T = {TEMPERATURE}" in (e.text or "") for e in labels)
+        readme = "README_CN.md" if suffix else "README.md"
+        details = DATA / readme
+        assert f"T = {TEMPERATURE}" in details.read_text(encoding="utf-8")
+        page = (ROOT / readme).read_text(encoding="utf-8")
+        caption = page.split(f"(figures/{svg.name})", 1)[1].split("\n\n")[1]
+        assert f"]({details.relative_to(ROOT).as_posix()})" in caption
         bars = [r for r in doc.findall(".//{*}rect") if r.get("x") == "160"]
         assert len(bars) == 8
         for score, track, bar in zip(display_means, bars[::2], bars[1::2]):

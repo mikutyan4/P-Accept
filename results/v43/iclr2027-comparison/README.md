@@ -1,4 +1,15 @@
-# ICLR 2027 comparison
+# How to read the benchmark figure
+
+[简体中文](README_CN.md)
+
+- **ICLR 2027 outcomes (0.73 AUC).** The 64 papers include nine withdrawals. Each bar shows the group’s mean competitiveness score on a 0–100 scale with T = 0.6. Proxy orals were accepted papers with unanimous full scores. Official presentation status was unconfirmed.
+- **ICLR 2027 comparison (0.71 AUC).** This comparison uses only the 55 reviewed papers. The reviewer and committee ranges come from [simulations](modeled_reviewers.csv) based on 170 ratings. Each endpoint represents a different scoring method.
+- **Model agreement (0.937).** In v4.1, Sol and Astra ranked the same 60 ICLR 2025 papers. Spearman’s ρ measures how closely their rankings agree. Each dot represents one paper.
+- **Architecture awards (0.778 AUC).** In v4.1, P-Accept ranked 15 award winners against 30 other accepted papers. A random ranking has an expected AUC of 0.500.
+
+[Earlier v4.1 results](../../v41/v41_cv_summary.json) · [Study summaries](../../../RESULTS.md)
+
+## ICLR 2027 comparison
 
 The same 33 accepted papers appear in both comparisons. We give a pair one point if the accepted paper scores higher and half a point for a tie.
 
