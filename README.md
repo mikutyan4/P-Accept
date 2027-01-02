@@ -24,17 +24,7 @@
 
 ## How reliable is it?
 
-On **55 reviewed ICLR 2027 papers**, P-Accept ranked the accepted paper higher in **71%** of accept–reject pairs, counting ties as half. Adding nine withdrawals to the comparison group raises AUC to **0.73**. Withdrawals have no rejection verdict.
-
-| 55 papers · 170 reviews | Accept vs. reject AUC | Proxy oral vs. reject AUC | Rating correlation |
-|---|---:|---:|---:|
-| One reviewer (modeled) | 0.64–0.67 | 0.75–0.80 | 0.39–0.42 |
-| **P-Accept** | **0.71** | **0.80** | **0.31** |
-| Committee (modeled) | 0.71–0.73 | 0.88–0.90 | 0.56–0.59 |
-
-The 11 full-score accepts count as proxy orals. Correlation is Spearman’s ρ with mean reviewer ratings. Human ranges reflect two scoring assumptions. [Scores and methods](results/v43/iclr2027-comparison/)
-
-![ICLR 2027 mean P(Accept) for 9 withdrawals, 22 rejects, 22 other accepts and 11 proxy orals was 19.4%, 27.3%, 39.4% and 49.6%. The lower panels show earlier model agreement and architecture results.](figures/v43_benchmarks.svg)
+[![P-Accept v4.3 benchmarks. ICLR 2027 AUC was 0.71 on 55 reviewed papers and 0.73 with nine withdrawals added to the comparison group. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/)
 
 ## What's new in v4.3?
 
