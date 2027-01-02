@@ -24,7 +24,7 @@
 
 ## 结果有多可靠？
 
-[![ICLR 2027 含撤稿的 AUC 为 0.73，仅计已评审论文为 0.71。早期测试中模型排名相关系数为 0.937，体系结构获奖预测 AUC 为 0.778。](figures/v43_benchmarks_zh.svg)](results/v43/iclr2027-comparison/README_CN.md)
+[![ICLR 2027 含撤稿的 AUC 为 0.73，仅计已评审论文为 0.71。早期测试中模型排名相关系数为 0.937，体系结构获奖预测中 P-Accept 的 AUC 为 0.778，GPT 直接打分为 0.529。](figures/v43_benchmarks_zh.svg)](results/v43/iclr2027-comparison/README_CN.md)
 
 [查看基准测试详情、数据与评审模拟方法](results/v43/iclr2027-comparison/README_CN.md)
 

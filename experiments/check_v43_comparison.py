@@ -128,6 +128,9 @@ def main():
     summary = ROOT / "results" / "v41" / "v41_cv_summary.json"
     engine = json.loads(summary.read_text(encoding="utf-8"))["engines"]["v4_1"]
     architecture = round(engine["architecture_zero_shot"]["all_N45"]["roc_auc"], 3)
+    baseline = ROOT / "results" / "gemini_reduced_analysis.json"
+    exp4 = json.loads(baseline.read_text(encoding="utf-8"))["exp4"]
+    direct = round(exp4["gpt_same_subset_naive_score"]["auroc"], 3)
     display_means = check_display(groups)
     for suffix in ("", "_zh"):
         svg = ROOT / "figures" / f"v43_benchmarks{suffix}.svg"
@@ -138,8 +141,9 @@ def main():
         assert values[4:7] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
         assert {"0", "60", f"{expanded:.2f}", f"{reviewed:.2f}"} <= {e.text for e in labels}
         assert [e.text for e in labels].count(f"{architecture:.3f}") == 2
-        assert labels[-4].text == "0.500" and labels[-2].text == f"{architecture:.3f}"
-        for x, score in [("659", 0.5), ("750", architecture)]:
+        assert labels[-4].text == f"{direct:.3f}" and labels[-2].text == f"{architecture:.3f}"
+        assert labels[-3].text == ("GPT 直接打分" if suffix else "Direct GPT")
+        for x, score in [("659", direct), ("750", architecture)]:
             bar = doc.find(f".//{{*}}rect[@x='{x}']")
             height = float(bar.get("height"))
             assert abs(height - 108 * score) < .001

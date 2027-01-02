@@ -138,9 +138,9 @@
 </g>
 </g>
 <rect x="640" y="361" width="186" height="2" rx="0" fill="#d5e1ea"/>
-<rect x="659" y="307" width="56" height="54" rx="5" fill="#617991"/>
-<text x="687" y="299" text-anchor="middle" font-size="19" font-weight="800" fill="#617991">0.500</text>
-<text x="687" y="384" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">随机排序</text>
+<rect x="659" y="303.868" width="56" height="57.132" rx="5" fill="#617991"/>
+<text x="687" y="295.868" text-anchor="middle" font-size="19" font-weight="800" fill="#617991">0.529</text>
+<text x="687" y="384" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">GPT 直接打分</text>
 <rect x="750" y="276.976" width="56" height="84.024" rx="5" fill="#6545b8"/>
 <text x="778" y="268.976" text-anchor="middle" font-size="19" font-weight="800" fill="#6545b8">0.778</text>
 <text x="778" y="384" text-anchor="middle" font-size="17" font-weight="700" fill="#112d47">P-Accept</text>
