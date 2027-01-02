@@ -24,7 +24,7 @@
 
 ## How reliable is it?
 
-[![ICLR 2027 AUC of 0.73 including withdrawals and 0.71 on reviewed papers. Earlier studies found 0.937 model agreement and 0.778 AUC for architecture awards.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/README.md)
+[![ICLR 2027 AUC of 0.73 including withdrawals and 0.71 on reviewed papers. Model agreement was 0.937. On proxy orals vs. rejects, Direct GPT scored 0.84 AUC and P-Accept 0.80.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/README.md)
 
 [Benchmark details, data and reviewer simulations](results/v43/iclr2027-comparison/README.md)
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 from xml.etree import ElementTree
 
+import numpy as np
 from scipy.special import expit, logit
 from scipy.stats import spearmanr
 
@@ -20,12 +21,47 @@ def read_rows(name):
         return list(csv.DictReader(stream))
 
 
-def auc(positive, negative):
+def pair_credit(positive, negative):
     # The same ranking features can differ by one floating-point unit.
-    return mean(
-        0.5 if abs(a - b) < 1e-12 else int(a > b)
-        for a in positive for b in negative
-    )
+    diff = np.subtract.outer(positive, negative)
+    return np.where(abs(diff) < 1e-12, 0.5, diff > 0)
+
+
+def auc(positive, negative):
+    return float(pair_credit(positive, negative).mean())
+
+
+def compare_direct(decided):
+    baseline = read_rows("direct_gpt.csv")
+    direct = {r["case"]: float(r["p_accept"]) for r in baseline}
+    assert len(baseline) == len(direct) == len(decided)
+    assert set(direct) == {r["case"] for r in decided}
+    assert all(0 <= p <= 1 for p in direct.values())
+
+    def paired(*tiers):
+        rows = sorted((r for r in decided if r["tier"] in tiers), key=lambda r: r["case"])
+        return np.array([[float(r["p_accept"]), direct[r["case"]]] for r in rows])
+
+    proxy, rejected = paired("proxy"), paired("rejected")
+    comparisons = [
+        ("Proxy vs reject", proxy, rejected, 204 / 242),
+        ("Accept vs reject", paired("proxy", "accepted"), rejected, 493.5 / 726),
+        ("Proxy vs rest", proxy, paired("accepted", "rejected"), 392.5 / 484),
+    ]
+    results = {}
+    for label, pos, neg, expected in comparisons:
+        pa, gpt = (pair_credit(pos[:, i], neg[:, i]) for i in range(2))
+        assert gpt.mean() == expected
+        results[label] = gpt.mean()
+        # Resample papers by class, keeping the two scores for each paper together.
+        rng = np.random.default_rng(27)
+        i = rng.integers(len(pos), size=(20000, len(pos), 1))
+        j = rng.integers(len(neg), size=(20000, 1, len(neg)))
+        delta = (pa - gpt)[i, j].mean(axis=(1, 2))
+        lo, hi = np.percentile(delta, [2.5, 97.5])
+        print(f"{label}: P-Accept {pa.mean():.4f}, Direct GPT {gpt.mean():.4f}, "
+              f"paired 95% CI for difference [{lo:+.3f}, {hi:+.3f}]")
+    return results["Proxy vs reject"]
 
 
 PRIOR = 0.330256
@@ -72,6 +108,7 @@ def main():
     assert expanded == 745 / 1023 and reviewed == 512.5 / 726 and top == 193 / 242
     decided = [r for r in rows if r["tier"] != "withdrawn"]
     assert len(decided) == 55 and sum(int(r["reviews"]) for r in decided) == 170
+    direct_top = compare_direct(decided)
     rho = spearmanr(
         [float(r["p_accept"]) for r in decided],
         [float(r["mean_rating"]) for r in decided],
@@ -99,6 +136,13 @@ def main():
         assert values[:4] == [f"{v:.1f}" for v in display_means]
         assert values[4:7] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
         assert {"0", "60", f"{expanded:.2f}", f"{reviewed:.2f}"} <= {e.text for e in labels}
+        assert [e.text for e in labels].count(f"{top:.2f}") == 2
+        assert labels[-4].text == f"{direct_top:.2f}" and labels[-2].text == f"{top:.2f}"
+        for x, score in [("659", direct_top), ("750", top)]:
+            bar = doc.find(f".//{{*}}rect[@x='{x}']")
+            height = float(bar.get("height"))
+            assert abs(height - 102 * score) < .001
+            assert abs(float(bar.get("y")) + height - 361) < .001
         readme = "README_CN.md" if suffix else "README.md"
         details = DATA / readme
         assert f"T = {TEMPERATURE}" in details.read_text(encoding="utf-8")
