@@ -4,15 +4,15 @@ description: >-
   Estimate a research paper's calibrated acceptance probability P(Accept) at a
   target academic conference (ICLR, NeurIPS, ICML, ISCA, ASPLOS, MICRO, HPCA,
   CVPR, ACL, OSDI, SOSP, MICCAI, etc.) using blind, offline, peer-anchored comparative
-  ranking against ~10 prior-year accepted papers. Trigger whenever the user asks
+  ranking against ~10 accepted papers. Trigger whenever the user asks
   to estimate acceptance probability, predict whether a paper will get accepted,
   benchmark a draft against a venue's bar, or run a blind peer-anchored review.
 ---
 
-# P-Accept v4.2: Calibrated Paper Acceptance Verification
+# P-Accept v4.3: Calibrated Paper Acceptance Verification
 
 Estimate a manuscript's **calibrated acceptance probability $P(\text{Accept})$** at any target academic venue by eliminating the three failure modes of naive LLM-as-a-Reviewer:
-1. **Model Scoring Bias** → neutralized via **Peer-Anchored Comparative Ranking** against same-field prior-year accepted papers (10 by default) plus **Scoreless Bidirectional Pairwise Verification** (`E[H · ΔV]`) against 3 stratified accepted anchors (with full `C1 Prosecutor → C2 Defender → C3 Judge` isolation).
+1. **Model scoring bias.** Rank the blinded paper against same-field accepted peers and check the candidate’s claims against the manuscript.
 2. **Ownership & Sycophancy Bias** → eliminated via **Strict Blind Preprocessing** (70k full-paper text + blind-masked interior page montages stripping Page 0, headers/footers, author blocks, venues, copyright, awards, URLs, and terminal sections) + **Strict Offline Isolation** (zero web search / zero external lookups).
 3. **Uncalibrated Probability Distributions & Cross-Venue Noise** → grounded via an **OpenReview-Calibrated Bayesian Prior-Odds + Arbuzov et al. (2026) Venue Review-Noise Model** reporting de-noised **Oracle Consensus Merit $P(\text{Accept})$** alongside the noisy Single-Shot Committee Lottery $P_{\text{1-shot}}$.
 
@@ -22,25 +22,25 @@ Estimate a manuscript's **calibrated acceptance probability $P(\text{Accept})$**
 
 Use **Save** unless the user requests another mode. Let the CLI choose the number of peers (`K`) and blind ranking permutations (`M`). Omit `--k` and `--permutations` unless the user requests specific counts.
 
-| Mode | CLI option | K | M | Pairwise checks |
+| Mode | CLI option | K | M | Technical checks |
 | --- | --- | ---: | ---: | --- |
 | Save (default) | `--token-mode save` | 10 | 1 | C1/C2 on the candidate only |
-| Standard | `--token-mode standard` | 10 | 3 | C1/C2 on the candidate and three anchors, plus the peer triangle |
+| Standard | `--token-mode standard` | 10 | 3 | C1/C2 on the candidate only |
 | Min | `--token-mode min` | 6 | 1 | Same as Save |
 
-All modes rank all six dimensions and compare the draft with three anchors in both orders. Use `--token-mode standard` for a full three-pass review. Increasing `--permutations` in Save or Min still ranks clarity and veto resistance only once and keeps the same pairwise checks.
+All modes rank all six dimensions, including veto resistance. Standard repeats all six rankings. Save and Min rank clarity and veto resistance once even with additional permutations. In every mode, Stage C runs C1 and skips C2 if C1 raises no challenges.
 
 **Requirements for every mode**
-- Use at least the selected mode’s `K` unique, valid prior-year accepted papers (at least four pages each) and at least its `M` permutations. Exclude the candidate and duplicate PDFs.
-- **Same-Field Relevance:** **`--ref-selection topic_matched`** — you MUST actively search for and select **same-field** prior-year accepted papers matching the candidate's subfield (validated by TF-IDF relevance audit).
-- Keep `--pipeline v2`, vision for PDF cohorts, independent aspect rankings, bidirectional A/B + B/A verification, venue noise scaling and strict offline blinding enabled.
+- Use at least the selected mode’s `K` unique, valid accepted papers (at least four pages each) and at least its `M` permutations. Exclude the candidate and duplicate PDFs.
+- **Same-Field Relevance:** **`--ref-selection topic_matched`** — you MUST actively search for and select **same-field** accepted papers matching the candidate's subfield (validated by TF-IDF relevance audit).
+- Keep `--pipeline v2`, vision for PDF cohorts, independent aspect rankings, candidate claim checks, venue noise scaling and strict offline blinding enabled.
 - **Output Deliverable:** Always generate and present the **Dashboard PDF Review Report** (`<out>.pdf`, created automatically alongside `.md` and `.json`).
 
 **Strictly Forbidden Agent Shortcuts:**
-1. Do not switch to a cheaper mode, go below the selected mode’s minimums, or pass `--no-vision`, `--no-pairwise`, `--no-swap-pairwise`, `--joint-dims`, `--ref-selection random` or `--no-noise-scaling` without explicit user approval. Save needs no override. A request for Min authorizes its smaller pool. The CLI records Min as `NON-STANDARD OVERRIDE` automatically.
+1. Do not switch to a cheaper mode, go below the selected mode’s minimums, or pass `--no-vision`, `--no-pairwise`, `--joint-dims`, `--ref-selection random` or `--no-noise-scaling` without explicit user approval. Save needs no override. A request for Min authorizes its smaller pool. The CLI records Min as `NON-STANDARD OVERRIDE` automatically.
 2. **NEVER** skip searching for same-field accepted papers, and **NEVER** fill `--refs-dir` with random arXiv preprints, workshop papers, unverified drafts, or off-topic papers.
 3. **NEVER** pass `--allow-nonstandard-protocol` or `--allow-weak-model` on your own initiative. Those flags are strictly scoped and require explicit user approval (`--allow-nonstandard-protocol` covers pool/protocol deviations; `--allow-weak-model` covers weak-model or failed runtime sanity overrides), with reasons printed at the top of the report.
-4. **NEVER** hand-estimate or fabricate `P(Accept)`, percentiles, or pairwise outcomes outside `p-accept evaluate`.
+4. **NEVER** hand-estimate or fabricate `P(Accept)`, percentiles, or technical findings outside `p-accept evaluate`.
 5. Stop and ask the user how to proceed if the peer pool is too small or the CLI exits with code `2` and `[PROTOCOL GUARD — USER PERMISSION REQUIRED]`. Explain the reason. For a shortfall, report how many verified same-field peers were found and how many are missing. Show `SUGGESTED_PAPERS_TO_DOWNLOAD.md` when available.
 
 ---
@@ -67,7 +67,7 @@ p-accept gui --port 0 --open --background --candidate /path/to/draft.pdf --venue
 
 **Zero-Token & Dual-Output Contract for Host Agents:**
 1. **Zero Extra Tokens:** `p-accept gui --port 0 --open --background` prints one line (`http://127.0.0.1:<port>/#token=...`) and exits immediately. **NEVER** poll the GUI HTTP server, take browser screenshots of it, or inject GUI HTML/JSON back into the LLM context.
-2. **Always Output Full Results in Chat Too:** Even when the GUI is open, the host agent **MUST still deliver the complete Step 3 summary in conversation** (calibrated $P(\text{Accept})$, positioning verdict, key weaknesses, top revision priorities, and PDF/MD/JSON paths). If the user finds the GUI unnecessary and closes the browser tab, the evaluation continues cleanly and nothing is lost.
+2. **Always Output Full Results in Chat Too:** Even when the GUI is open, the host agent **MUST still deliver the complete Step 3 summary in conversation** (competitiveness out of 100, calibrated $P(\text{Accept})$, positioning verdict, key weaknesses, top revision priorities, and PDF/MD/JSON paths). If the user finds the GUI unnecessary and closes the browser tab, the evaluation continues cleanly and nothing is lost.
 3. **Host-Subagent Handoff:** If the user launches a `host`-subagent evaluation inside the GUI (status `awaiting_host`), read `<workspace>/jobs/<job_id>/handoff.json` and launch **ONE** `run_workflow` call with ScriptPath `.agents/skills/p-accept/scripts/host_subagent_workflow.py` and `Args` copied verbatim from `handoff.json` (`evaluate_args`, `concurrency`, and `progress_file`) so the GUI updates live. All **Mandatory Protocol** rules remain enforced verbatim (no shortcuts, no autoresearch).
 
 Honor the user's evaluator choice. In Claude Code, Gemini/Antigravity, Cursor and other non-Codex hosts, **replace `--model auto` in Step 2 with `--model host`** by default, even if the shell hides agent session markers. Use `--model host:<model>` when you know the isolated subagent's model name. If isolated subagents are unavailable, ask before using another provider's CLI or API quota.
@@ -79,21 +79,29 @@ Honor the user's evaluator choice. In Claude Code, Gemini/Antigravity, Cursor an
 - `ollama:<model>` — local model
 - `host:<model>` — isolated host subagents. Warn the user if the host session uses a lightweight/fast model.
 
-The active `v4_1` calibrators (`references/calibration_weights_v41_lw.json` Core-V×H listwise calibrator with `r_overall, r_V, u_vh_harm, r_experiments, pl_margin` + `references/calibration_weights_v41_pw.json` pairwise calibrator) are fitted on ICLR 2023 out-of-fold splits and transfer zero-shot across models and venues via prior-odds + Arbuzov noise scaling and the $C^1$ Hermite Safe-Toy guard (`PROOF.md`). Legacy routes (`--pipeline v1`, `v3_full_veto`, `v4_rubric`, `v4_ruler`, and `p-accept rubric`) are closed at the CLI entrypoint.
+Stage D uses the listwise calibrator (`references/calibration_weights_v41_lw.json`) and the target venue prior. The bundled pairwise weights are for historical reproduction only. Legacy review routes remain closed.
 
 ---
 
 ## 3-Step Workflow
 
-### Step 1 — Assemble the prior-year reference pool
+### Step 1 — Check the submission and assemble the reference pool
 
-**For ICML 2027 drafts**, offer one choice of peer pool. Default to **ICML 2026**.
-Recommend **ICLR 2027** as a newer alternative. Only if selected, add
-`--ref-venue ICLR` to `search-peers` and `evaluate`. Keep `--venue ICML --year 2027`
-for the prior, reviewer noise and page limit. Run once and deliver one ICML report.
+Before collecting peers, run `p-accept desk-check --candidate draft.pdf --venue ICML --year 2027` with the actual target and year. For ACL short papers use `--paper-type short` on both commands. ACL defaults to long. Use `--paper-type other` for unsupported tracks. Inspect the returned findings even when the exit code is 0. P-Accept flags drafts more than two pages below a verified maximum. Explain that this minimum is local. For ICML 2027, use the official review style and check six to eight main pages. The PDF screen can only compare visible layout features. For ACL and ICML 2027, inspect the reference_format result. Check uncertain matches against the source. Compile with acl_natbib.bst for ACL or icml2027.bst for ICML. A clear PDF screen cannot verify sources.
+
+On a pass, proceed directly with the requested evaluation without presenting a separate pass page or asking for desk-check confirmation. A standalone check request ends after the check. If a risk appears, run `evaluate` with `--strict-desk` to generate the local warning page without a terminal prompt. It pauses before fetching peers or using a model. Show the author the warning page first. Explain the red findings and offer to stop for corrections or continue evaluating this version with the warning recorded. Only use `--ignore-desk-warning` when the author explicitly chooses to continue that review. Remove `--strict-desk` first. Keep the same options on resume. Unreadable submissions require repair. Review and manual items alone do not block evaluation.
+
+**For 2027 drafts targeting ICLR, ICML, NeurIPS, AAAI, ACL, EMNLP, COLM, CVPR, ICCV or ECCV**,
+use the default **ICLR 2027** reference
+pool unless the author chooses another pool. Other fields and years keep their existing defaults.
+Keep the requested target for
+calibration, reviewer noise and submission checks. Run one evaluation. For
+same-venue alternatives, specify `--ref-year 2026` (ICLR 2026), `--ref-venue ICML` (ICML 2026) or
+`--ref-venue ACL` (ACL 2025) in both `search-peers` and `evaluate`. When
+using a local ICLR folder with any of these targets, pass `--refs-dir PATH --ref-venue ICLR --ref-year 2027`.
 Both stages use the chosen pool. ICLR 2027 peers use the same-year adjustment.
-For local PDFs use `--refs-dir PATH` and `PATH/oral/` from that pool. Ordinary
-ICLR 2027 evaluations still use ICLR 2026 references by default.
+
+Peer search gives lower priority to a clear mismatch between a proof and an empirical method. Hybrid and uncertain cases keep their topic score. This is a retrieval preference only. Keep these inferred types outside the blind review and never promise an exclusively same-type pool.
 
 The December 2026 ICLR 2027 catalog has 10,876 confirmed accepts.
 For this reference year, Stage 2 uses only the 39 `provisional_top` papers
@@ -112,14 +120,14 @@ If the user has **not** specified a candidate manuscript yet, first launch `p-ac
 
 1. **Option A — Preset-First Automatic Same-Field Peer Fetching (Default & Recommended!):**
    P-Accept ships a verified, metadata-only **Preset Conference Catalog** (`data/presets/`, **37 venue-years / 66,663 accepted main-track papers** across `ICLR`, `NeurIPS`, `ICML`, `COLM`, `AAAI`, `CVPR`, `ICCV`, `ECCV`, `ACL`, `EMNLP`, `KDD`, `ISCA`, `ASPLOS`, `MICRO`, `HPCA`, `DAC`, `OSDI`, `SOSP`, `SIGMOD`, `CHI`, `CCS`, `MICCAI`).
-   - Check bundled presets or inspect top-matched verified prior-year peers **before** downloading:
+   - Check bundled presets or inspect top-matched verified peers **before** downloading:
      ```bash
      p-accept presets
      p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --top 15
      # Optionally download the top 10 verified PDFs directly:
-     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --download-dir ./refs_ICLR_2026 --k 10
+     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --download-dir ./refs_ICLR_2027 --k 10
      ```
-   - Or simply omit `--refs-dir` when calling `p-accept evaluate` (or run `p-accept fetch-refs --source auto --venue <V> --year <PRIOR_YEAR> --count 10 --out-dir ./refs_<V>_<PRIOR_YEAR>`): P-Accept **searches our local preset catalog first** via TF-IDF (excluding candidate self-matches and balancing Poster/Spotlight/Oral tiers), fetches **official camera-ready proceedings PDFs first** (`CVF`, `ACL Anthology`, `AAAI`, `USENIX`, `OpenReview` / `api2.openreview.net`), and applies **4 strict arXiv version guards** when falling back to arXiv (title Jaccard $\ge 0.90$ + colon-prefix lock, date-window check, workshop/stub comment rejection with venue-confirmation priority, and venue-aware minimum page count $\ge 7$ pages for full papers / $\ge 5$ for 6-page EDA), stamping each peer's source provenance (`Official PDF` / `arXiv Verified` / `arXiv Preprint` / `Local PDF`) onto the report and Protocol Compliance Receipt before locking into strict offline mode.
+   - Or simply omit `--refs-dir` when calling `p-accept evaluate` (or run `p-accept fetch-refs --source auto --venue <V> --year <PRIOR_YEAR> --count 10 --out-dir ./refs_<V>_<PRIOR_YEAR>`): P-Accept **searches our local preset catalog first** using BM25 with abstract-based semantic matching for ICLR 2026 and 2027 (excluding candidate self-matches and balancing Poster/Spotlight/Oral tiers), fetches **official camera-ready proceedings PDFs first** (`CVF`, `ACL Anthology`, `AAAI`, `USENIX`, `OpenReview` / `api2.openreview.net`), and applies **4 strict arXiv version guards** when falling back to arXiv (title Jaccard $\ge 0.90$ + colon-prefix lock, date-window check, workshop/stub comment rejection with venue-confirmation priority, and venue-aware minimum page count $\ge 7$ pages for full papers / $\ge 5$ for 6-page EDA), stamping each peer's source provenance (`Official PDF` / `arXiv Verified` / `arXiv Preprint` / `Local PDF`) onto the report and Protocol Compliance Receipt before locking into strict offline mode.
    - If the search comes up short, use the suggested titles and DOI links to identify missing peers.
    - *(Pass `--ref-selection random` only if you explicitly want venue-wide random peers instead of same-field peers.)*
 
@@ -131,9 +139,7 @@ If the user has **not** specified a candidate manuscript yet, first launch `p-ac
    *(For any custom venue not in `references/venues.yaml`, pass `--accept-rate <0.XX>` to `p-accept evaluate`!)*
 
 3. **Option C — Guided Agent Gathering (proceedings sites / DBLP / OpenReview):**
-   Gather the required number of accepted papers from the target venue's previous year into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
-
-> **Important:** Download/collect all reference papers in Step 1 **before** Step 2 begins. Never access the internet during Step 2. When gathering `<Venue> <Year>` online in Step 1, also check and return the target year's `main_body_page_limit` tag (zero extra evaluation tokens) and pin it via `--main-page-limit <N>` (or `venue_meta.json` via `fetch-refs` / `search-peers`); `p-accept evaluate` directly rejects drafts whose main-body page count is `< main_body_page_limit - 2` before running any LLM calls.
+   Gather the required number of accepted papers from the selected reference pool into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
 
 ---
 
@@ -144,8 +150,8 @@ Run the end-to-end P-Accept pipeline (this automatically generates the Markdown 
 ```bash
 p-accept evaluate \
   --candidate /path/to/my_paper.pdf \
-  --refs-dir ./refs_ICLR_2026 \
-  --venue ICLR \
+  --refs-dir ./refs_ICLR_2027 \
+  --venue ICLR --ref-year 2027 \
   --year 2027 \
   --model auto \
   --out ./p_accept_report.pdf
@@ -156,7 +162,7 @@ For a different mode, add the corresponding `--token-mode` option from the table
 **If `p-accept evaluate` runs in `host-subagent` mode (exit code `3`):**
 1. Never evaluate directly inside the main chat session, and **never** expose candidate filenames, `refs_dir` paths, reference titles, or `sealed_manifest.json` to any subagent.
 2. **Branch on `run_workflow` availability:**
-   - **When the `run_workflow` tool is available (Antigravity / AGY):** Launch **ONE background `run_workflow` script** (`ScriptPath`: `.agents/skills/p-accept/scripts/host_subagent_workflow.py`, `Args={"evaluate_args": [...], "concurrency": 3}`) using a bounded `asyncio.Semaphore(3~4)` that drives **all waves sequentially (`A -> B -> C1 -> C2 -> C3 -> Stage 2 -> finalize`)** with **Stage A disk-write + schema validation (`_validate_subagent_payload`) to prevent truncation**. **FORBIDDEN** from calling `invoke_subagent` manually in a loop from the main chat turn.
+   - **When the `run_workflow` tool is available (Antigravity / AGY):** Launch **ONE background `run_workflow` script** (`ScriptPath`: `.agents/skills/p-accept/scripts/host_subagent_workflow.py`, `Args={"evaluate_args": [...], "concurrency": 3}`) using a bounded `asyncio.Semaphore(3~4)` that drives **all waves sequentially (`A -> B -> C1 -> C2 -> Stage 2 -> finalize`)** with **Stage A disk-write + schema validation (`_validate_subagent_payload`) to prevent truncation**. **FORBIDDEN** from calling `invoke_subagent` manually in a loop from the main chat turn.
    - **When `run_workflow` is NOT available (e.g., Claude Code, Cursor, or restricted hosts):** If the current conversation already carries substantial context, **first advise the user to open a new conversation or run `/compact`**, then proceed in small batches (`<= 3–4` isolated subagents per batch). For each batch, read `<subagent_dir>/tasks.json` and pass ONLY that task's `system_prompt`, `user_prompt`, and staged masked `image_paths` (zero web search, zero non-task file reads). Have each subagent write pretty-printed multi-line JSON directly cleanly (avoiding minified escaped inline `finish(...)` strings that truncate nested braces), validate and save responses keyed by `cache_key` to `<subagent_dir>/responses.json`, run `p-accept submit-subagent-results --tasks <subagent_dir>/tasks.json --responses <subagent_dir>/responses.json`, and re-run `p-accept evaluate` until exit code `0`.
 
 **What P-Accept enforces automatically:**
@@ -167,19 +173,19 @@ For a different mode, add the corresponding `--token-mode` option from the table
 - **Four-Stage Comparative Architecture (`v4_1`):**
   - *Stage A (Scoreless Factual Skeleton Extraction):* Full-paper (up to 70k equalized cohort budget with `preserve_technical_appendix=True`) + blind-masked 2×2 interior visual audit extracting soft overridable `routing_hypotheses`, Q1–Q4 epistemic lenses, P1–P3 counterfactuals, and 6-state + orthogonal `impact` evidence gaps with zero numeric evaluator scores.
   - *Stage B (Physically Isolated V/H + Overall KV-Cached Ranking):* The selected mode sets the default number of shuffles. Each permutation warms the KV cache with anonymized skeletons then runs physically separated Value (`novelty`), Credibility (`methodology`, `experiments`, `clarity`, `veto_resistance`), and `overall` aspect forks without numeric scores, aggregated via novelty-weighted Plackett-Luce (`V41_PL_DIM_WEIGHTS`) plus discrete Hodge 3-cycle diagnostics (`hodge_decompose`).
-  - **Stage C** selects three stratified anchors. The Prosecutor (C1) raises objections and the Defender (C2) checks them against the manuscript for the papers specified in the mode table. The Judge (C3) compares the draft with each anchor in both orders. Standard also compares the anchors with each other. Unsupported and scope-limited findings cannot trigger a fatal veto.
-  - *Stage D (Supermodular $V × H$, $C^1$ Hermite Safe-Toy Guard & Oracle De-Attenuation):* Evaluates `(r_overall, r_V, u_vh_harm, r_experiments, pl_margin)` alongside `pw_win_rate`, attenuates high-rigor low-novelty toys cleanly via the $C^1$ cubic Hermite Safe-Toy guard (`compute_v41_toy_guard`), adjusts LLRs by Arbuzov multiplier $\gamma_v$ across built-in `references/venues.yaml` (or `--accept-rate`) with forward-year recency correction, propagates swap/conflict/finite-$K$/bootstrap uncertainty into a 90% CI, and reports de-noised **Oracle Consensus Merit $P(\text{Accept})$** alongside Single-Shot Lottery $P_{\text{1-shot}}$.
+  - **Clarity in Stage B** compares anonymized Stage A dossiers. Report it as a relative rank within this group. Agreement with human judgments of writing quality remains unverified.
+  - **Stage C** challenges the candidate’s claims (C1), then checks each challenge against manuscript evidence (C2). Report unresolved concerns and verify cited locations. No judge or peer duels run. Stage D uses listwise features and reports the competitiveness score, consensus probability and single-shot probability separately.
   - **Stage 2** runs for Accept or Strong Accept unless disabled with `--no-oral`. Tell the user that the second comparison is starting and report the actual pool size. It uses a disjoint cohort with the same mode and permutation count. The peer count defaults to the mode’s `K` unless set with `--oral-k`. The default `--oral-awards 3` targets three award papers. Award-only venues can use more. Supply local peers with `--oral-refs-dir`. Stage 2 leaves the acceptance probability unchanged. When scored, an Accepted Score of 50% or lower caps Strong Accept at Accept. If disabled, unavailable or failed, the Stage 1 label stands.
 
 ---
 
 ### Step 3 — Deliver the Two-Part PDF Report & Actionable Diagnostics
 
-Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_report.pdf` was generated (or re-render anytime with `p-accept render-pdf p_accept_report.json --lang en|zh --out p_accept_report.pdf`; if the user asked in Chinese, pass `--lang zh` and optionally translate the Part II dossier/pairwise prose into natural Chinese in a localized JSON before rendering so the entire PDF reads in cohesive Chinese), and present to the user:
+Read the generated `p_accept_report.md` (and `.json`), verify that `p_accept_report.pdf` was generated (or re-render anytime with `p-accept render-pdf p_accept_report.json --lang en|zh --out p_accept_report.pdf`; if the user asked in Chinese, pass `--lang zh` and optionally translate the Part II dossier and revision notes into natural Chinese in a localized JSON before rendering so the entire PDF reads in cohesive Chinese), and present to the user:
 1. **Dashboard PDF Review Report:** Link prominently to the generated `p_accept_report.pdf` (plus `.md` and `.json`), confirm the **Protocol Compliance Receipt** (actual status label, token mode, `K`, `M` and mean same-field similarity), and report the **Peer Alignment (Sanity Check)** result (concordance, Somers' $D$, permutation $p$-value, or `UNVERIFIED` when no tier contrast exists, plus any `WARN`/`FAIL` banner).
-2. **Positioning Verdict & Calibrated Acceptance Probability:** Present the 5-tier venue-calibrated positioning band (**Reject → Borderline Reject → Borderline Accept → Accept → Strong Accept**), headline Oracle Consensus Merit $P(\text{Accept})$ with 90% CI and base-rate lift ratio (plotted directly on the Page-1 `0% → 100%` number line), alongside the Single-Shot Committee Lottery $P_{\text{1-shot}}$, listwise/pairwise breakdown, and Arbuzov noise multiplier $\gamma_v$. When Stage 2 ran, report its Accepted Score, rank out of the actual cohort size including the draft, peer mix, standing against award papers and actual anchor duels.
-3. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. prior-year accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
-4. **Direct Head-to-Head Pairwise Verdicts:** Win/tie/loss outcomes and `E[H · ΔV]` verdict summaries against the stratified accepted anchors (plus C1/C2/C3 isolated Prosecutor/Defender findings).
+2. **Verdict and competitiveness.** Lead with the positioning verdict and `calibration.competitiveness.score` out of 100, with its score range. This venue-relative score uses T = 0.6. Never label it as a probability. Report `calibration.p_accept` and its probability interval separately, plus the single-shot probability when available. For older reports without a score, use the stored probability only. When Stage 2 ran, report its Accepted Score, rank out of the actual cohort size including the draft, peer mix, standing against award papers.
+3. **Peer-Anchored Dimension Profile:** Mean rank and peer percentile vs. accepted papers across **Novelty, Methodology, Experiments, Clarity, Veto Resistance, and Overall Merit**.
+4. **Submission and evidence checks.** Report desk risks and manual checks separately from the score. Include the C1 challenges and C2 responses.
 5. **Actionable Revision Priorities:** Concrete strengths where the draft beats accepted peers, the specific technical/empirical gaps hurting its standing, and the **top 3 highest-leverage revisions** before submission.
 
 ---

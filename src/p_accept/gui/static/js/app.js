@@ -1,4 +1,4 @@
-// P-Accept v4.2 GUI Workbench Controller
+// P-Accept v4.3 GUI Workbench Controller
 // Zero untrusted innerHTML: safe DOM construction with textContent exclusively.
 
 import { api, createSession, extractHashToken, getSession, subscribeJobEvents } from "./api.js";
@@ -30,8 +30,8 @@ const OFFICIAL_VIDEOS = [
 ];
 
 const STAGE_ORDER = [
-  "preflight", "peers", "blinding", "stage_a", "stage_b", "sanity",
-  "stage_c1", "stage_c2", "stage_c3", "stage_d", "stage_2", "pdf_render",
+  "preflight", "desk_check", "peers", "blinding", "stage_a", "stage_b", "sanity",
+  "stage_c1", "stage_c2", "stage_d", "stage_2", "pdf_render",
 ];
 
 const state = {
@@ -70,6 +70,7 @@ const state = {
     refYear: "",
     acceptRate: "",
     mainPageLimit: "",
+    paperType: "main",
     refSelection: "topic_matched",
     refTopic: "",
     tokenMode: "save",
@@ -81,8 +82,6 @@ const state = {
     lang: "en",
     vision: true,
     pairwise: true,
-    swapPairwise: true,
-    pairwiseAlpha: 0.35,
     noiseScaling: true,
     oral: true,
     oralK: "",
@@ -435,8 +434,14 @@ function activeVenueName() {
     : state.form.venue;
 }
 
-function icmlPoolChoice() {
-  return state.form.venue === "ICML" && Number(state.form.year) === 2027;
+const ICLR_2027_ALTERNATIVES = {
+  ICLR: "iclr_2026", ICML: "icml_2026", NeurIPS: "neurips_2025", AAAI: "aaai_2025",
+  ACL: "acl_2025", EMNLP: "emnlp_2024", COLM: "colm_2025",
+  CVPR: "cvpr_2025", ICCV: "iccv_2025", ECCV: "eccv_2024",
+};
+
+function defaultsToIclr2027() {
+  return Number(state.form.year) === 2027 && Object.hasOwn(ICLR_2027_ALTERNATIVES, state.form.venue);
 }
 
 function sortedPresets() {
@@ -458,6 +463,7 @@ function defaultOtherPresetKey() {
   const presets = sortedPresets();
   if (!presets.length) return "";
   const vName = activeVenueName().toUpperCase();
+  if (defaultsToIclr2027()) return ICLR_2027_ALTERNATIVES[state.form.venue];
   if (vName !== "ICLR" && findPresetByKey("iclr_2027")) return "iclr_2027";
   if (vName === "ICLR" && findPresetByKey("icml_2026")) return "icml_2026";
   const other = presets.find((p) => String(p.venue || "").toUpperCase() !== vName);
@@ -482,8 +488,8 @@ function referenceSelection() {
     const p = activeOtherPreset();
     if (p) return { ref_venue: p.venue, ref_year: Number(p.year) };
   }
-  if (icmlPoolChoice()) {
-    return { ref_venue: "ICML", ref_year: 2026 };
+  if (state.refMode === "preset" && defaultsToIclr2027()) {
+    return { ref_venue: "ICLR", ref_year: 2027 };
   }
   return { ref_year: state.form.refYear ? Number(state.form.refYear) : null };
 }
@@ -506,19 +512,19 @@ function selectReferencePool(mode, presetKey = "") {
     state.form.otherPresetKey = "";
   }
   runPageCheck();
-  if (mode !== "local") state.peersResult = null;
+  state.peersResult = null;
   renderConfigure();
-  if (mode !== "local") renderViewer();
+  renderViewer();
 }
 
 function syncYearInput(rawYear) {
-  const wasIcml = icmlPoolChoice();
+  const wasIclrDefault = defaultsToIclr2027();
   state.form.year = rawYear;
   state.peersResult = null;
   state.preflight = null;
   state.resolvedVenueMeta = null;
   const isFourDigitYear = /^\d{4}$/.test(String(rawYear || "").trim());
-  if (wasIcml !== icmlPoolChoice() || isFourDigitYear) {
+  if (wasIclrDefault !== defaultsToIclr2027() || isFourDigitYear) {
     if (isFourDigitYear) {
       refreshVenueMeta();
       runPageCheck();
@@ -542,25 +548,19 @@ function commitYearInput(rawYear) {
 }
 
 function buildVenueRefPoolField(otherPreset) {
-  if (icmlPoolChoice()) {
-    const curVal = state.refMode === "other_preset" && otherPreset ? otherPreset.key : "icml_2026";
-    const quickOpts = [
-      el("option", { value: "icml_2026", selected: curVal === "icml_2026", text: "ICML 2026" }),
-      el("option", { value: "iclr_2027", selected: curVal === "iclr_2027", text: "ICLR 2027" }),
-    ];
-    if (otherPreset && otherPreset.key !== "icml_2026" && otherPreset.key !== "iclr_2027") {
-      quickOpts.push(el("option", {
-        value: otherPreset.key,
-        selected: true,
-        text: `${otherPreset.venue} ${otherPreset.year}`,
-      }));
-    }
+  if (defaultsToIclr2027() && state.refMode !== "local") {
+    const prior = findPresetByKey(ICLR_2027_ALTERNATIVES[state.form.venue]);
+    const curVal = otherPreset?.key || "iclr_2027";
+    const choices = [prior, findPresetByKey("iclr_2027")].filter(Boolean);
+    if (otherPreset && !choices.some(p => p.key === otherPreset.key)) choices.push(otherPreset);
     return el("div", { class: "field" }, [
       el("label", { for: "sel-ref-venue", text: t("labelReferencePool") }),
       el("select", {
         id: "sel-ref-venue",
-        onchange: (ev) => selectReferencePool(ev.target.value === "icml_2026" ? "preset" : "other_preset", ev.target.value),
-      }, quickOpts),
+        onchange: (ev) => selectReferencePool(ev.target.value === "iclr_2027" ? "preset" : "other_preset", ev.target.value),
+      }, choices.map(p => el("option", {
+        value: p.key, selected: p.key === curVal, text: `${p.venue} ${p.year}`,
+      }))),
     ]);
   }
   if (state.refMode === "other_preset" && otherPreset) {
@@ -604,6 +604,7 @@ function buildEvalRequest({ allowProtocol = null, allowWeak = null } = {}) {
     ref_topic: f.refTopic.trim(),
     ref_selection: f.refSelection,
     accept_rate: f.acceptRate !== "" ? Number(f.acceptRate) : null,
+    paper_type: f.paperType,
     main_page_limit: f.mainPageLimit !== "" ? Number(f.mainPageLimit) : null,
     token_mode: f.tokenMode,
     k: f.k !== "" ? Number(f.k) : null,
@@ -614,8 +615,6 @@ function buildEvalRequest({ allowProtocol = null, allowWeak = null } = {}) {
     lang: f.lang || "en",
     vision: Boolean(f.vision),
     pairwise: Boolean(f.pairwise),
-    swap_pairwise: Boolean(f.swapPairwise),
-    pairwise_alpha: Number(f.pairwiseAlpha),
     noise_scaling: Boolean(f.noiseScaling),
     oral: Boolean(f.oral),
     oral_k: f.oralK !== "" ? Number(f.oralK) : null,
@@ -639,8 +638,10 @@ function buildCliPreviewString() {
   const parts = ["p-accept", "evaluate"];
   parts.push("--candidate", state.candidate ? state.candidate.name : "<paper.pdf>");
   parts.push("--venue", activeVenueName());
+  if (f.paperType === "short") parts.push("--paper-type", "short");
   if (f.year) parts.push("--year", String(f.year));
   const refs = referenceSelection();
+  if (state.refMode === "local" && state.uploadedRefPool) parts.push("--refs-dir", "<local-folder>");
   if (refs.ref_venue) parts.push("--ref-venue", refs.ref_venue);
   if (refs.ref_year) parts.push("--ref-year", String(refs.ref_year));
   if (f.acceptRate !== "") parts.push("--accept-rate", String(f.acceptRate));
@@ -655,7 +656,6 @@ function buildCliPreviewString() {
   if (f.refTopic.trim()) parts.push("--ref-topic", f.refTopic.trim());
   if (!f.vision) parts.push("--no-vision");
   if (!f.pairwise) parts.push("--no-pairwise");
-  if (!f.swapPairwise) parts.push("--no-swap-pairwise");
   if (!f.noiseScaling) parts.push("--no-noise-scaling");
   if (!f.oral) parts.push("--no-oral");
   if (f.oralK !== "") parts.push("--oral-k", String(f.oralK));
@@ -860,10 +860,10 @@ async function runPageCheck() {
   state.preflight = null;
   state.pageCheckResult = null;
   if (!state.candidate) return;
-  const { candidate_id, venue, year, refs_id, ref_venue, ref_year, main_page_limit } = buildEvalRequest();
+  const { candidate_id, venue, year, refs_id, ref_venue, ref_year, paper_type, main_page_limit } = buildEvalRequest();
   let result;
   try {
-    result = await api.pageCheck(candidate_id, { venue, year, refs_id, ref_venue, ref_year, main_page_limit });
+    result = await api.pageCheck(candidate_id, { venue, year, refs_id, ref_venue, ref_year, paper_type, main_page_limit });
   } catch (err) {
     result = { status: "error", message: err.message };
   }
@@ -906,11 +906,13 @@ async function runPeerPreview() {
   renderConfigure();
   renderViewer();
   try {
+    const refs = referenceSelection();
+    if (state.refMode === "local" && state.uploadedRefPool) refs.refs_id = state.uploadedRefPool.refs_id;
     state.peersResult = await api.searchPeers({
       candidate_id: state.candidate.id,
       venue: activeVenueName(),
       year: state.form.year ? Number(state.form.year) : null,
-      ...referenceSelection(),
+      ...refs,
       top: 15,
       oral_only: state.peersOralOnly,
     });
@@ -929,12 +931,14 @@ async function runPeerPreview() {
 }
 
 function preflightNotice(result) {
+  if (result.desk_warning_pdf || result.page_check?.will_reject) {
+    return { tone: "error", text: result.page_check.message || t("preflightPageReject") };
+  }
   if (!result.compliant || result.requires_weak_override) return { tone: "warn", text: t("preflightWarn") };
-  if (result.page_check?.will_reject) return { tone: "error", text: t("preflightPageReject") };
   return { tone: "ok", text: t("preflightOk") };
 }
 
-async function runPreflight() {
+async function runPreflight(req = buildEvalRequest()) {
   if (!state.candidate) {
     showToast(t("noFileSelected"), "error");
     return null;
@@ -944,7 +948,7 @@ async function runPreflight() {
   state.busy.preflight = true;
   renderConfigure();
   try {
-    const result = await api.preflightCheck(buildEvalRequest());
+    const result = await api.preflightCheck(req);
     if (seq !== state.pageCheckSeq) return null;
     ++state.pageCheckSeq; // A fresh preflight supersedes outstanding previews.
     state.pageCheckResult = result.page_check;
@@ -962,15 +966,73 @@ async function runPreflight() {
   }
 }
 
+function deskRiskItem(item, desk) {
+  let issue = item.detail;
+  let fix;
+  if (item.layout_issues?.length) {
+    const terms = t("deskLayoutParts");
+    const parts = item.layout_issues.map(part => terms[part] || part);
+    issue = t("deskLayout").replace("{venue}", desk.venue);
+    fix = t("deskCheckLayout").replace("{items}", new Intl.ListFormat(getLang()).format(parts));
+  } else if (item.missing_section) {
+    issue = t("deskMissingSection").replace("{section}", item.missing_section);
+    fix = t(item.rule === "limitations" ? "deskAddLimitations" : "deskCheckSection");
+  }
+  const row = el("li", { text: issue });
+  if (fix) row.appendChild(el("span", { class: "desk-fix", text: fix }));
+  return row;
+}
+
+function confirmDeskWarning(pre) {
+  const desk = pre.page_check.desk_check;
+  const risks = desk.checks.filter(item => item.status === "risk");
+  const tracks = { main: t("deskMainTrack"), long: t("longPaper"), short: t("shortPaper") };
+  const venue = [desk.venue, desk.year].filter(Boolean).join(" ");
+  const label = [venue, tracks[desk.paper_type]].filter(Boolean).join(" · ");
+  const bytes = Uint8Array.from(atob(pre.desk_warning_pdf), ch => ch.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const dialog = el("dialog", {
+    class: "desk-warning", "aria-labelledby": "desk-warning-title", "aria-describedby": "desk-reasons",
+  }, [
+    el("div", { class: "desk-meta" }, [
+      el("span", { text: label }),
+      el("a", { href: url, download: "desk-warning.pdf", text: t("deskDownload") }),
+    ]),
+    el("h2", { id: "desk-warning-title", text: t("deskWarningTitle"), tabindex: "-1", autofocus: true }),
+    el("ol", { id: "desk-reasons", class: "desk-risk" }, risks.map(item => deskRiskItem(item, desk))),
+    el("form", { method: "dialog" }, [
+      el("span", { class: "desk-status", text: t("deskPaused") }),
+      el("button", { type: "submit", value: "back", class: "btn-primary", text: t("deskBack") }),
+      el("button", { type: "submit", value: "continue", class: "btn-secondary", text: t("deskContinue"),
+        title: t("deskChoice"), "aria-description": t("deskChoice") }),
+    ]),
+  ]);
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => {
+      URL.revokeObjectURL(url);
+      dialog.remove();
+      resolve(dialog.returnValue === "continue");
+    }, { once: true });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
+}
+
 async function handleStartClick() {
   if (state.busy.start) return;
-  const pre = await runPreflight();
-  if (!pre) return;
+  // Bind consent to this exact request. Never persist it on the form.
+  const req = buildEvalRequest();
+  const pre = await runPreflight(req);
+  if (!pre || pre.page_check?.will_reject) return;
+  if (pre.desk_warning_pdf) {
+    if (!await confirmDeskWarning(pre)) return;
+    req.ignore_desk_warning = true;
+  }
   if (pre.requires_protocol_override || pre.requires_weak_override) {
-    openOverrideModal(pre);
+    openOverrideModal({ ...pre, request: req });
     return;
   }
-  await launchEvaluation(buildEvalRequest());
+  await launchEvaluation(req);
 }
 
 async function launchEvaluation(req, resumeId = null) {
@@ -1286,7 +1348,7 @@ function openOverrideModal(pre) {
 
 function buildDiagnosticSummary() {
   const lines = [
-    `P-Accept GUI: v4.2`,
+    `P-Accept GUI: ${t("brandVersion")}`,
     `Target Venue: ${activeVenueName()} ${state.form.year || ""}`.trim(),
     `Protocol Mode: ${state.form.tokenMode} | Model: ${state.form.model || "auto"}`,
   ];
@@ -1296,6 +1358,7 @@ function buildDiagnosticSummary() {
     const pos = cal.positioning || {};
     lines.push(
       `Report Venue: ${p.venue || ""} ${p.year || ""} (ref ${p.ref_venue || p.venue || ""} ${p.ref_year || ""})`.trim(),
+      ...(cal.competitiveness ? [`Competitiveness: ${fmtNum(cal.competitiveness.score, 1)}/100`] : []),
       `Verdict: ${pos.label || pos.tier_key || "N/A"} | P(Accept): ${fmtPct(cal.p_accept, 1)} | Single-Shot: ${fmtPct(cal.p_single_shot, 1)}`,
       `Pipeline: ${p.pipeline || "N/A"} | Evaluator: ${p.ranking?.model || "N/A"}`,
     );
@@ -1368,23 +1431,30 @@ function renderBenchmarksContent(host, data) {
     return;
   }
 
-  const headline = Array.isArray(data.headline) ? data.headline : [];
-  const tiers = Array.isArray(data.iclr2025_tiers) ? data.iclr2025_tiers : [];
-  const safeToyRow = headline.find((r) => r.id === "safe_toy_guard");
-
-  // Compact top summary strip instead of raw JSON key dumps
-  const metaCells = [
-    statCell(t("benchVersion"), "v4.2"),
-    data.source ? statCell(t("benchSource"), String(data.source).split("/").pop()) : null,
-    headline.length ? statCell(t("benchSplits"), String(headline.length)) : null,
-    safeToyRow ? statCell(t("benchSafeToy"), "0 / 243") : null,
-  ].filter(Boolean);
-  if (metaCells.length) {
-    host.appendChild(el("div", { class: "stat-strip", style: "margin-top:0; margin-bottom:16px;" }, metaCells));
+  const zh = getLang() === "zh";
+  const chart = zh ? "v43_benchmarks_zh.svg" : "v43_benchmarks.svg";
+  const guide = zh ? "README_CN.md" : "README.md";
+  const results = Array.isArray(data.headline) ? data.headline : [];
+  const reviewed = results.find((r) => r.id === "iclr2027_reviewed");
+  const expanded = results.find((r) => r.id === "iclr2027_expanded");
+  if (reviewed && expanded) {
+    host.appendChild(el("img", {
+      class: "bench-figure", src: `/figures/${chart}`, alt: t("benchAlt"),
+    }));
+    host.appendChild(el("p", { class: "field-hint", text: t("benchStudy")
+      .replace("{reviewed}", reviewed.n).replace("{expanded}", expanded.n) }));
+    host.appendChild(el("a", {
+      href: `${GITHUB_REPO_URL}/blob/88e0970a5d2c0e9c2d6ad340db388e02ffc09645/results/v43/iclr2027-comparison/${guide}`,
+      target: "_blank", rel: "noopener noreferrer", text: t("benchGuide"),
+    }));
   }
-
+  const headline = results.filter((r) => r !== reviewed && r !== expanded);
+  const tiers = Array.isArray(data.iclr2025_tiers) ? data.iclr2025_tiers : [];
+  const history = el("details", { class: "bench-history" }, [
+    el("summary", { text: t("benchHeadlineTitle") }),
+  ]);
+  host.appendChild(history);
   if (headline.length) {
-    host.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchHeadlineTitle") }));
     const thead = el("thead", null, el("tr", null, [
       t("benchColSplit"),
       t("benchColN"),
@@ -1410,11 +1480,11 @@ function renderBenchmarksContent(host, data) {
         notesTd,
       ]);
     }));
-    host.appendChild(el("div", { class: "table-wrap", style: "margin-bottom:18px;" }, el("table", { class: "data-table" }, [thead, tbody])));
+    history.appendChild(el("div", { class: "table-wrap", style: "margin-bottom:18px;" }, el("table", { class: "data-table" }, [thead, tbody])));
   }
 
   if (tiers.length) {
-    host.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchTiersTitle") }));
+    history.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchTiersTitle") }));
     const tierCard = el("div", { class: "audit-block", style: "margin-bottom:0;" }, tiers.map((row) => {
       const pct = Math.max(0, Math.min(100, Number(row.p_oracle || 0) * 100));
       return el("div", { class: "bench-tier-row" }, [
@@ -1423,7 +1493,7 @@ function renderBenchmarksContent(host, data) {
         el("span", { class: "num", style: "text-align:right; font-weight:700;", text: `${pct.toFixed(1)}%` }),
       ]);
     }));
-    host.appendChild(tierCard);
+    history.appendChild(tierCard);
   }
 }
 
@@ -1539,9 +1609,12 @@ function buildManuscriptSection() {
   let pcBanner = null;
   if (state.pageCheckResult) {
     const pc = state.pageCheckResult;
-    const tone = pc.will_reject || pc.status === "error" ? "error" : (pc.status === "warn" ? "warn" : "ok");
+    const tone = pc.will_reject || pc.desk_check?.counts?.risk || pc.status === "error" ? "error" : (pc.status === "warn" ? "warn" : "ok");
     const detail = pc.limit && pc.main_body_pages != null ? ` (${t("mainBodyLabel")}: ${pc.main_body_pages} / ${t("limitLabel")}: ${pc.limit})` : "";
-    pcBanner = el("div", { class: `banner ${tone}`, text: `${pc.message || pc.status}${detail}` });
+    pcBanner = el("div", {}, [
+      el("div", { class: `banner ${tone}`, text: `${pc.message || pc.status}${detail}` }),
+      pc.desk_check ? deskFindings(pc.desk_check) : null,
+    ]);
   }
 
   const specimenBadge = state.candidate
@@ -1582,6 +1655,7 @@ function buildVenueSection() {
         id: "sel-venue",
         onchange: (ev) => {
           state.form.venue = ev.target.value;
+          state.form.paperType = "main";
           if (state.refMode === "other_preset") {
             state.refMode = "preset";
             state.form.otherPresetKey = "";
@@ -1606,6 +1680,18 @@ function buildVenueSection() {
         onchange: (ev) => commitYearInput(ev.target.value),
       }),
     ]),
+    vName.toUpperCase() === "ACL" ? el("div", { class: "field" }, [
+      el("label", { for: "sel-paper-type", text: t("paperType") }),
+      el("select", { id: "sel-paper-type", onchange: (ev) => {
+        state.form.paperType = ev.target.value;
+        state.preflight = null;
+        runPageCheck();
+        updateCliPreviewDom();
+      } }, [
+        el("option", { value: "main", text: t("longPaper"), selected: state.form.paperType !== "short" }),
+        el("option", { value: "short", text: t("shortPaper"), selected: state.form.paperType === "short" }),
+      ]),
+    ]) : null,
     state.form.venue === "__custom__" ? el("div", { class: "field field-span-2" }, [
       el("label", { for: "inp-custom-venue", text: t("labelCustomVenue") }),
       el("input", {
@@ -1671,7 +1757,8 @@ function buildVenueSection() {
       }),
     ]),
     grid,
-    icmlPoolChoice() ? el("p", { class: "field-hint", text: t("icmlPoolHint") }) : null,
+    defaultsToIclr2027() && vName === "ICML" && state.refMode !== "local"
+      ? el("p", { class: "field-hint", text: t("icmlPoolHint") }) : null,
     readout,
     poolHint,
   ]);
@@ -1686,7 +1773,10 @@ function buildRefsSection() {
       class: "seg-btn",
       "aria-pressed": String(state.refMode === "preset"),
       onclick: () => selectReferencePool("preset"),
-    }, [el("strong", { text: t("modePreset") }), el("span", { text: t("modePresetSub") })]),
+    }, [
+      el("strong", { text: t(defaultsToIclr2027() ? "modeIclrPreset" : "modePreset") }),
+      el("span", { text: defaultsToIclr2027() ? "ICLR 2027" : t("modePresetSub") }),
+    ]),
     el("button", {
       type: "button",
       class: "seg-btn",
@@ -1730,8 +1820,7 @@ function buildRefsSection() {
       }
       if (last) {
         state.uploadedRefPool = { pool_id: last.pool_id, refs_id: last.refs_id || last.pool_id, pdf_count: last.pdf_count };
-        runPageCheck();
-        renderConfigure();
+        selectReferencePool("local");
         showToast(`${files.length} PDF(s) uploaded`, "ok");
       }
     } catch (err) {
@@ -1779,8 +1868,7 @@ function buildRefsSection() {
           try {
             const rec = await api.registerPath(val, "refs_dir");
             state.uploadedRefPool = { pool_id: rec.id, refs_id: rec.id, pdf_count: rec.pdf_count };
-            runPageCheck();
-            renderConfigure();
+            selectReferencePool("local");
             showToast(rec.name, "ok");
           } catch (err) {
             showToast(err.message, "error");
@@ -1935,13 +2023,11 @@ function buildAdvancedDetails() {
       el("div", { style: "display:grid; gap:8px; margin-bottom:12px;" }, [
         chk("vision", "optVision"),
         chk("pairwise", "optPairwise"),
-        chk("swapPairwise", "optSwapPairwise"),
         chk("noiseScaling", "optNoiseScaling"),
         chk("oral", "optOral"),
         chk("useCache", "optUseCache"),
       ]),
       el("div", { class: "field-grid-3" }, [
-        numField("pairwiseAlpha", "labelPairwiseAlpha", { step: "0.05", min: "0", max: "1" }),
         numField("k", "labelKOverride", { min: "2", max: "30", placeholder: "Auto" }),
         numField("permutations", "labelMOverride", { min: "1", max: "9", placeholder: "Auto" }),
         numField("oralK", "labelOralK", { min: "2", max: "20", placeholder: "Auto" }),
@@ -2149,6 +2235,7 @@ function renderReport() {
     buildVerdictCard(p),
     p.provisional_top ? el("p", { class: "panel-section", text: t("provisionalIclr") }) : null,
     buildDiagnosticsCard(p),
+    p.desk_check ? deskFindings(p.desk_check) : null,
     buildReceiptAndSanityCard(p),
     (p.pairwise && Array.isArray(p.pairwise.anchor_details) && p.pairwise.anchor_details.length) ? buildPairwiseCard(p.pairwise) : null,
     p.oral_comparison ? buildStage2Card(p.oral_comparison) : null,
@@ -2168,7 +2255,9 @@ function buildVerdictCard(p) {
   const rulerSlot = el("div", { style: "margin-top:8px;" });
   renderCalibrationRuler(rulerSlot, cal, vizOpts());
 
-  const ciStr = cal.ci_low != null && cal.ci_high != null ? `${fmtPct(cal.ci_low, 0)}–${fmtPct(cal.ci_high, 0)}` : null;
+  const score = cal.competitiveness;
+  const ciStr = score ? `${fmtNum(score.ci_low, 1)}–${fmtNum(score.ci_high, 1)}`
+    : cal.ci_low != null && cal.ci_high != null ? `${fmtPct(cal.ci_low, 0)}–${fmtPct(cal.ci_high, 0)}` : null;
   const liftStr = pos.lift_vs_prior != null ? `${fmtNum(pos.lift_vs_prior, 2)}×` : null;
   const tierKey = (pos.tier_key || "").toLowerCase();
   const tierToneClass = tierKey.includes("reject") ? "tone-crimson"
@@ -2185,10 +2274,11 @@ function buildVerdictCard(p) {
   ].filter(Boolean);
 
   const metaCells = [
-    ciStr ? statCell(t("labelCi90"), ciStr) : null,
+    ciStr ? statCell(t(score ? "labelScoreRange" : "labelCi90"), ciStr) : null,
+    score ? statCell("P(Accept)", fmtPct(cal.p_accept, 1)) : null,
     cal.p_single_shot != null ? statCell(t("labelSingleShot"), fmtPct(cal.p_single_shot, 1)) : null,
     liftStr ? statCellNode(subLabel(`${t("labelLift")} `, "π", "v"), liftStr) : null,
-    gammaStr ? statCellNode(subLabel(`${t("labelGamma")} `, "γ", "v"), gammaStr) : null,
+    !score && gammaStr ? statCellNode(subLabel(`${t("labelGamma")} `, "γ", "v"), gammaStr) : null,
   ].filter(Boolean);
 
   let summaryNode = null;
@@ -2223,7 +2313,10 @@ function buildVerdictCard(p) {
     ]),
     el("div", { class: "verdict-body-pad" }, [
       el("div", { class: "oracle-metric-row" }, [
-        el("div", { class: "oracle-pct num", text: fmtPct(cal.p_accept, 1) }),
+        score ? el("div", null, [
+          el("div", { class: "stat-cell-label", text: t("labelCompetitiveness") }),
+          el("div", { class: "oracle-pct num", text: fmtNum(score.score, 1) }),
+        ]) : el("div", { class: "oracle-pct num", text: fmtPct(cal.p_accept, 1) }),
         metaCells.length ? el("div", { class: "oracle-meta-grid" }, metaCells) : null,
       ]),
       rulerSlot,
@@ -2237,6 +2330,19 @@ function statCell(label, val) {
   return el("div", { class: "stat-cell" }, [
     el("div", { class: "stat-cell-label", text: label }),
     el("div", { class: "stat-cell-val num", text: val }),
+  ]);
+}
+
+function deskFindings(desk) {
+  const visible = ["blocked", "risk", "review", "manual"].flatMap(level =>
+    desk.checks.filter(check => check.status === level)
+  );
+  return el("details", { class: "panel-section", open: Boolean(desk.counts.risk) }, [
+    el("summary", { text: t("deskReview") + " · " + desk.paper_type }),
+    ...visible.map(check => el("p", {
+      class: check.status === "risk" ? "desk-risk" : null,
+      text: check.status + " · " + check.detail,
+    })),
   ]);
 }
 
@@ -2915,10 +3021,11 @@ function wireEvents() {
     if (!reason || !state.pendingOverridePreflight) return;
     const pre = state.pendingOverridePreflight;
     closeDismissibleModals();
-    await launchEvaluation(buildEvalRequest({
-      allowProtocol: pre.requires_protocol_override ? reason : null,
-      allowWeak: pre.requires_weak_override ? reason : null,
-    }));
+    await launchEvaluation({
+      ...pre.request,
+      allow_nonstandard_protocol: pre.requires_protocol_override ? reason : null,
+      allow_weak_model: pre.requires_weak_override ? reason : null,
+    });
   });
 
   window.addEventListener("dragover", (ev) => {

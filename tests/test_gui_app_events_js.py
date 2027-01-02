@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from p_accept.progress import STAGE_IDS
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JS_DIR = REPO_ROOT / "src" / "p_accept" / "gui" / "static" / "js"
@@ -35,8 +37,15 @@ def _prepare_testable_app_module(tmp_path: Path) -> Path:
     lines = [ln for ln in lines if ln.strip() not in _BOOT_LINES]
     lines.append(
         "export { state, formatJobError, computeStagesProgressPct, "
-        "applyJobSnapshot, handleJobEvent, renderLive, runPageCheck, selectReferencePool, runPreflight };"
+        "applyJobSnapshot, handleJobEvent, renderLive, renderBenchmarksContent, setLang, runPageCheck, runPreflight, confirmDeskWarning, handleStartClick, "
+        "buildVerdictCard, renderCalibrationRuler, buildVenueSection, buildEvalRequest, buildCliPreviewString, selectReferencePool, runPeerPreview };"
     )
+    lines.append("""
+export function mockEvaluationFlow(check, launch) {
+  runPreflight = check;
+  launchEvaluation = launch;
+}
+""")
     out = tmp_path / "app_under_test.mjs"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
@@ -87,12 +96,18 @@ class MockNode {{
   replaceChildren(...list) {{ this.children = list.flat(); }}
   setAttribute(k, v) {{ this.attributes[k] = String(v); if (k === "id") nodes.set(String(v), this); }}
   getAttribute(k) {{ return this.attributes[k] ?? null; }}
-  addEventListener() {{}}
+  addEventListener(type, action) {{ this["on" + type] = action; }}
   querySelector(sel) {{
     if (sel.startsWith("#")) return nodes.get(sel.slice(1)) || new MockNode("div", sel.slice(1));
     return null;
   }}
   querySelectorAll() {{ return []; }}
+}}
+function descendants(node) {{
+  return [node, ...node.children.flatMap(descendants)];
+}}
+function nodeText(node) {{
+  return descendants(node).map(n => n.textContent).filter(Boolean).join(" ");
 }}
 function getEl(id) {{
   if (!nodes.has(id)) nodes.set(id, new MockNode("div", id));
@@ -138,6 +153,25 @@ process.exit(0);
         check=True,
     )
     return json.loads(proc.stdout)
+
+
+def test_gui_benchmarks_use_bilingual_readme_figures(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+return ["en", "zh"].map(lang => {
+  mod.setLang(lang);
+  const host = document.createElement("div");
+  mod.renderBenchmarksContent(host, {headline: [
+    {id: "iclr2027_reviewed", n: 55}, {id: "iclr2027_expanded", n: 64},
+  ]});
+  const [chart, note, guide, history] = host.children;
+  return [chart.getAttribute("src"), note.textContent.includes("55") && note.textContent.includes("64"),
+          guide.getAttribute("href").split("/").pop(), history.tagName];
+});
+""")
+    assert result == [
+        ["/figures/v43_benchmarks.svg", True, "README.md", "details"],
+        ["/figures/v43_benchmarks_zh.svg", True, "README_CN.md", "details"],
+    ]
 
 
 def test_page_check_tracks_pool_changes_and_ignores_stale_results(tmp_path: Path) -> None:
@@ -189,12 +223,11 @@ return {
     { id: "peers", state: "completed" },
     { id: "blinding", state: "skipped" },
   ]),
-  pctAll: computeStagesProgressPct([
-    "preflight", "peers", "blinding", "stage_a", "stage_b", "sanity",
-    "stage_c1", "stage_c2", "stage_c3", "stage_d", "stage_2", "pdf_render",
-  ].map((id, i) => ({ id, state: i % 2 === 0 ? "completed" : "skipped" }))),
+  pctAll: computeStagesProgressPct(STAGES_FROM_BACKEND.map(
+    (id, i) => ({ id, state: i % 2 === 0 ? "completed" : "skipped" })
+  )),
 };
-""",
+""".replace("STAGES_FROM_BACKEND", json.dumps(STAGE_IDS)),
     )
     assert res["errNull"] == ""
     assert res["errUndef"] == ""
@@ -361,3 +394,167 @@ return { afterStage, afterCache, immediate, afterReject, structuredMsg };
         "msgText": "CLI crashed",
     }
     assert res["structuredMsg"] == "Override required"
+
+
+@pytest.mark.parametrize(("venue", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025), ("NeurIPS", 2025), ("CVPR", 2025)])
+def test_2027_gui_reference_pool(tmp_path: Path, venue: str, prior: int) -> None:
+    result = _run_node_harness(tmp_path, """
+state.form.venue = "TARGET";
+state.form.year = "2027";
+state.viewerTab = "peers";
+state.candidate = {id: "draft", name: "draft.pdf"};
+const previews = [];
+api.searchPeers = async req => { previews.push([req.ref_venue, req.ref_year, req.refs_id]); return {matches: []}; };
+state.presetsData.presets = [
+  { venue: "ICML", year: 2026, key: "icml_2026" },
+  { venue: "NeurIPS", year: 2025, key: "neurips_2025" },
+  { venue: "CVPR", year: 2025, key: "cvpr_2025" },
+  { venue: "ACL", year: 2024, key: "acl_2024" },
+  { venue: "ACL", year: 2025, key: "acl_2025" },
+  { venue: "ICLR", year: 2026, key: "iclr_2026" },
+  { venue: "ICLR", year: 2027, key: "iclr_2027" },
+];
+const read = () => {
+  const {venue, year, ref_venue, ref_year, refs_id} = mod.buildEvalRequest();
+  return [venue, year, ref_venue, ref_year, refs_id];
+};
+mod.buildVenueSection();
+const quick = getEl("sel-ref-venue");
+const initial = read();
+await mod.runPeerPreview();
+const cli = mod.buildCliPreviewString();
+const selected = quick.children.filter(opt => opt.selected).map(opt => opt.value);
+const alternate = quick.children.find(opt => !opt.selected);
+quick.onchange({target: alternate});
+const changed = read();
+await mod.runPeerPreview();
+quick.onchange({target: {value: "iclr_2027"}});
+const restored = read();
+mod.selectReferencePool("other_preset", "acl_2024");
+const custom = read();
+mod.selectReferencePool("local");
+state.uploadedRefPool = {refs_id: "local-pool"};
+const local = read();
+const localCli = mod.buildCliPreviewString();
+await mod.runPeerPreview();
+mod.selectReferencePool("preset");
+state.form.year = "2026";
+const older = read();
+state.form.year = "2027";
+state.form.venue = "ICLR";
+return {initial, cli, selected, changed, restored, custom, local, localCli, older, iclr: read(), previews};
+""".replace("TARGET", venue))
+    assert result["initial"] == result["restored"] == [venue, 2027, "ICLR", 2027, None]
+    assert f"--venue {venue} --year 2027 --ref-venue ICLR --ref-year 2027" in result["cli"]
+    assert result["selected"] == ["iclr_2027"]
+    assert result["previews"] == [["ICLR", 2027, None], [venue, prior, None], [None, None, "local-pool"]]
+    assert result["changed"] == [venue, 2027, venue, prior, None]
+    assert result["custom"] == [venue, 2027, "ACL", 2024, None]
+    assert result["local"] == [venue, 2027, None, None, "local-pool"]
+    assert "--refs-dir" in result["localCli"] and "--ref-venue" not in result["localCli"]
+    assert result["older"] == [venue, 2026, None, None, None]
+    assert result["iclr"] == ["ICLR", 2027, "ICLR", 2027, None]
+
+
+def test_desk_warning_only_continues_on_explicit_choice(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+document.body = new MockNode("body");
+const choices = ["", "back", "continue", ""];
+const labels = [];
+let content;
+MockNode.prototype.showModal = function() {
+  const nodes = descendants(this);
+  const link = nodes.find(node => node.tagName === "a" && node.getAttribute("download"));
+  content = {
+    text: nodeText(this),
+    issues: nodes.filter(node => node.tagName === "li").map(nodeText),
+    download: link?.getAttribute("download"),
+    href: link?.getAttribute("href"),
+  };
+  const form = nodes.find(node => node.tagName === "form");
+  labels.push(descendants(form).filter(node => node.tagName === "button").map(button => button.value));
+  this.returnValue = choices.shift();
+  this.onclose();
+};
+MockNode.prototype.remove = function() { document.body.removeChild(this); };
+const desk_check = { venue: "ICML", year: 2027, paper_type: "main",
+  checks: [
+    {status: "risk", missing_section: "Impact Statement", detail: "Missing statement"},
+    {status: "review", detail: "Inspect links"},
+    {status: "pass", detail: "Correct margins"},
+    {status: "risk", layout_issues: ["line numbers", "running header"], detail: "Incorrect layout"},
+  ] };
+const decisions = [];
+while (choices.length) {
+  decisions.push(await mod.confirmDeskWarning({page_check: {desk_check}, desk_warning_pdf: "JVBERg=="}));
+}
+return {decisions, labels, content, remaining: document.body.children.length};
+""")
+    content = result["content"]
+    assert "ICML 2027 · Main track" in " ".join(content["text"].split())
+    assert content["issues"] == [
+        "We couldn’t find the “Impact Statement” section. Check the heading or add the missing section.",
+        "This PDF doesn’t match the ICML review template. Check line numbers and the running header.",
+    ]
+    assert content["download"].endswith(".pdf")
+    assert content["href"].startswith("blob:")
+    assert result["labels"] == [["back", "continue"]] * 4
+    assert result["decisions"] == [False, False, True, False]
+    assert result["remaining"] == 0
+
+
+def test_start_continues_on_pass_and_binds_consent_to_one_request(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+document.body = new MockNode("body");
+const calls = [];
+const choices = ["back", "continue", ""];
+MockNode.prototype.showModal = function() {
+  const reasons = this.querySelector("#desk-reasons");
+  calls.push([reasons.className.split(" ").includes("desk-risk"), nodeText(reasons)]);
+  this.returnValue = choices.shift();
+  this.onclose();
+};
+MockNode.prototype.remove = function() { document.body.removeChild(this); };
+const pass = {page_check: {desk_check: {counts: {pass: 10}}}};
+const warning = {page_check: {desk_check: {venue: "ACL", year: 2027, paper_type: "long",
+  checks: [{status: "risk", detail: "Missing Limitations"}]}}, desk_warning_pdf: "JVBERg=="};
+const screens = [pass, warning, warning, warning, pass, {page_check:{will_reject:true}}];
+mod.mockEvaluationFlow(async () => screens.shift(), async req => calls.push(["start", !!req.ignore_desk_warning]));
+while (screens.length) await mod.handleStartClick();
+return calls;
+""")
+    risk = [True, "Missing Limitations"]
+    assert result == [["start", False], risk, risk, ["start", True], risk, ["start", False]]
+
+
+def test_default_pool_in_gui_matches_backend_across_fields(tmp_path: Path) -> None:
+    from p_accept.presets import list_presets, reference_pool_choice
+
+    targets = sorted({p["venue"] for p in list_presets()})
+    result = _run_node_harness(tmp_path, """
+state.form.year = "2027";
+return TARGETS.map(venue => {
+  state.form.venue = venue;
+  const req = mod.buildEvalRequest();
+  return [req.ref_venue || venue, req.ref_year];
+});
+""".replace("TARGETS", json.dumps(targets)))
+    assert result == [list(reference_pool_choice(v, 2027, None, None)) for v in targets]
+
+
+def test_verdict_shows_points_and_separate_probability(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+const cal = {p_accept: .45, p_single_shot: .4, ci_low: .35, ci_high: .55, venue_accept_rate: .3};
+const legacy = mod.renderCalibrationRuler(new MockNode("div"), cal).metrics;
+cal.competitiveness = {score: 56, ci_low: 38, ci_high: 70, venue_cutoffs: {accept: 87, strong_accept: 98}};
+const {metrics, svg} = mod.renderCalibrationRuler(new MockNode("div"), cal);
+return {legacy, metrics, text: nodeText(mod.buildVerdictCard({calibration: cal})), ruler: nodeText(svg)};
+""")
+    assert result["legacy"]["pAccept"] == .45
+    assert result["legacy"]["pSingleShot"] == .4
+    assert result["metrics"]["pAccept"] == .56
+    assert result["metrics"]["pSingleShot"] is None
+    assert result["metrics"]["ciLow"] == .38 and result["metrics"]["ciHigh"] == .7
+    assert result["metrics"]["cutoffs"][-2:] == [.87, .98]
+    assert "56.0%" not in result["ruler"] and "56.0" in result["ruler"]
+    assert "Competitiveness / 100" in result["text"] and "45.0%" in result["text"]

@@ -69,6 +69,11 @@ class JobManager:
     def start_evaluation(self, req: EvaluationRequest, *, resume_from: str | None = None) -> dict[str, Any]:
         """Re-validate preflight, create isolated job workspace, and launch evaluation."""
         check = self._preflight.check(req)
+        counts = (check["page_check"].get("desk_check") or {}).get("counts", {})
+        if counts.get("blocked"):
+            raise GuiError(422, "UNREADABLE_PDF", "Repair the unreadable PDF before starting.")
+        if counts.get("risk") and not req.ignore_desk_warning:
+            raise GuiError(422, "DESK_WARNING", "Review the submission warning before continuing.")
         if check["requires_protocol_override"] or check["requires_weak_override"]:
             raise GuiError(
                 422,

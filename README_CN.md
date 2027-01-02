@@ -1,18 +1,18 @@
 <div align="center">
 
-<h1><img src="figures/p_accept_icon.svg" width="40" height="40" alt="P-Accept" align="absmiddle">&nbsp; P-Accept v4.2</h1>
+<h1><img src="figures/p_accept_icon.svg" width="40" height="40" alt="P-Accept" align="absmiddle">&nbsp; P-Accept v4.3</h1>
 
 ### 不用等几个月才拿到审稿意见。投稿前，先看看你的论文处在什么水平。
 
-**把你的稿件和目标会议真正录用的论文放在一起盲评，估算录用概率，找出最值得修改的地方。**
+**P-Accept 默认将你的稿件与十篇相关的已录用论文一起盲评，给出百分制竞争力得分，指出最值得优先修改的地方。**
 
 **P-Accept 的整体原理** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1gtU5zcEC9) · [English video (YouTube)](https://youtu.be/ANQ8s4Qlc74)
 
-**完整科普视频（全面讲解）** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/) · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA)
+**如何判断创新性** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/) · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA)
 
-[English](README.md) · [简体中文](README_CN.md) · [快速上手](#快速上手) · [本地 GUI](#本地可视化工作台v42-新增) · [中文报告示例](examples/example_report_ICLR2025_Oral_zh.pdf) · [实验结果](RESULTS.md)
+[English](README.md) · [简体中文](README_CN.md) · [快速上手](#快速上手) · [本地 GUI](#本地工作台) · [中文报告示例](examples/example_report_ICLR2025_Oral_zh.pdf) · [可靠性](#结果有多可靠)
 
-[![版本](https://img.shields.io/badge/version-v4.2-0f172a.svg)](pyproject.toml)
+[![版本](https://img.shields.io/badge/version-v4.3-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini%20%C2%B7%20Cursor-15803d.svg)](#快速上手)
@@ -22,54 +22,22 @@
 
 </div>
 
-[![P-Accept v4.1 基准测试。ICLR 2025 录用预测 AUC 为 0.723，两个模型的排名相关系数为 0.937。体系结构获奖论文识别 AUC 为 0.778，GPT 直接打分为 0.529。](figures/v41_benchmarks_zh.svg)](RESULTS.md)
+## 结果有多可靠？
 
-**AI 给你的论文打了 7 分。那去年中稿的论文能得几分？**
+[![ICLR 2027 含撤稿的 AUC 为 0.73，仅计已评审论文为 0.71。早期测试中模型排名相关系数为 0.937，体系结构获奖预测中 P-Accept 的 AUC 为 0.778，GPT 直接打分为 0.529。](figures/v43_benchmarks_zh.svg)](results/v43/iclr2027-comparison/README_CN.md)
 
-P-Accept 默认从目标会议上一年录用的论文中找出十篇相关工作，隐去身份信息，再把你的稿件混入其中，打乱顺序进行盲评。
+[查看基准测试详情、数据与评审模拟方法](results/v43/iclr2027-comparison/README_CN.md)
 
-## 本地可视化工作台（v4.2 新增）
+## v4.3 更新
 
-不想手敲命令行参数，希望边看 PDF 边勾选模式和会议？**P-Accept v4.2** 新增纯本地浏览器工作台，自动绑定空闲回环端口，零额外依赖，并内置低性能模式适配老旧电脑。
-
-[![P-Accept v4.2 本地可视化工作台中文界面，左侧展示校准后的强烈推荐录用结论卡、概率标尺与多维诊断，右侧同步预览中文评审报告 PDF。](figures/v42_gui_preview_zh.png)](examples/example_report_ICLR2025_Oral_zh.pdf)
-
-- **拖拽上传与零 Token 预检**：支持拖拽 PDF 或 Markdown 草稿（离线渲染 Markdown 与 LaTeX 公式），可视化配置目标会议与 Token 模式，并在消耗任何大模型 Token 前零成本预览同域匹配论文与盲审脱敏结果。
-- **实时进度条与左右分屏对照**：实时追踪流水线进度与日志，支持左侧查看校准结论与多维诊断、右侧同步翻阅中/英文报告 PDF，内置示例报告并支持一键向核心团队反馈。
-- **不增加 Token 消耗，随时关闭也不受影响**：开启本地工作台**不产生任何额外 Token 费用**；通过 AI 助手（Codex、Claude Code、Gemini、Cursor 等）调用时，助手本体仍会在对话窗口中照常输出完整结论、修改建议与 PDF 路径——如果你觉得开网页麻烦，随时关掉页面也不会影响流程或丢失结果。
-
-```bash
-p-accept gui --port 0 --open --background
-```
-
-## v4.1 有什么新变化？
-
-### 论文写得漂亮，能骗过 AI 审稿人吗？
-
-**论文 A** 用一个简单的想法解决了一个长期难题，只做了两个实验，就把关键问题讲清楚了。
-
-**论文 B** 有复杂的数学推导和好几页实验。可一旦允许基线方法使用一种常规技巧，它的优势就消失了。
-
-这样的论文 B，连 v3.0 也可能给出高分。到了 v4.1，我们把两个问题分开来问。
-
-| | 审稿人要回答的问题 |
-|---|---|
-| **科学价值** | 假设论文的结论成立，我们现在能做到或理解哪些过去做不到、想不明白的事？ |
-| **可信度** | 论文给出的证明、实验和对比，能支撑它的核心结论吗？ |
-
-这两个问题的答案会直接影响你怎么改论文。如果想法有价值，但证据还不够，一个设计得当的实验就可能很有帮助。如果更简单的方法已经能解决同一个问题，再加几张表格又能带来多少价值？
-
-**P-Accept 如何判断论文的创新性** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/) · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA)
-
-[![243 组模拟比较中，创新性较低的方案打平或胜出的次数分别为 v2.7 的 220 次、v4 ruler 的 182 次和 v4.1 的 0 次。](figures/v41_novelty_zh.svg)](results/v41/v41_cv_summary.json)
-
-[这项模拟测试](experiments/cv_v41_validation.py)把 27 组创新性较低、完成度高的评分与 9 组创新性较高、完成度略低的评分两两比较。它检验的是评分规则。能否从真实论文中识别创新性，还要用独立样本验证。
-
-[查看创新性评估提示词](prompts/v41_stage_b_value_system.md) · [帮我们发现误判](#你的论文能骗过-p-accept-吗)
+- **节省 Token。** 第一阶段原来每用 100 个 Token，现在可按约 70 个估算。省去六次两两裁决（C3）约节省 20 个，长论文按需查阅附录有望再节省 10 个。这是预算估算。附录很短时，单独核查可能更费 Token。
+- **更精准地寻找参照论文。** 根据标题和摘要匹配研究问题、方法及实验条件。优先下载官方 PDF，使用其他来源时核对论文身份。
+- **按贡献类型评审。** 理论论文看证明是否完整，基准论文看能否揭示能力差异，诊断研究看能否解释现象。正文证据不足时按需查阅附录，保留全部六个排名维度。
+- **先查投稿要求，再调用模型。** 发现高风险问题时暂停评估。查看[单页警告](examples/example_report_ACL2027_Desk_warning.pdf)后，可以修改稿件或继续。检查通过后自动开始评审。
 
 ## 快速上手
 
-你需要 Python 3.10 或更高版本，以及一个可用的 AI 模型。以下命令在 macOS 和 Linux 上安装 P-Accept。
+在 macOS 或 Linux 上使用 Python 3.10 及以上版本安装。预览参照论文、检查格式都可以在本地完成。完整评审需要可用的 AI 模型。
 
 ```bash
 git clone https://github.com/mikutyan4/P-Accept.git
@@ -78,6 +46,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 ```
+
+**评估未公开的稿件前，请先确认使用哪个模型。** 自动选择模型时，程序可能调用已配置的 API 并产生费用。匿名化在本地完成，使用云端模型时，稿件内容仍会发送给服务商，其中可能包括页面图片。可通过 `--model` 指定模型。
+
+[本地工作台](#本地工作台) · [AI 助手](#直接交给-ai-助手) · [命令行](#命令行)
+
+### 本地工作台
+
+```bash
+p-accept gui --port 0 --open --background
+```
+
+拖入 PDF 或 Markdown 稿件，选择目标会议。评审前可以免费预览匹配的论文和匿名化后的文本。评审开始后，可以跟踪进度，对照查看评分和 PDF 报告。
+
+[![P-Accept 本地可视化工作台中文界面，左侧展示校准后的强烈推荐录用结论卡、概率标尺与多维诊断，右侧同步预览中文评审报告 PDF。](figures/v42_gui_preview_zh.png)](examples/example_report_ICLR2025_Oral_zh.pdf)
 
 ### 直接交给 AI 助手
 
@@ -89,31 +71,41 @@ p-accept install-skill --agent codex
 
 > 用 P-Accept 帮我评估 `draft.pdf` 投稿 ICLR 2027 的录用概率，生成一份中文 PDF 报告，告诉我优先改哪一点最有帮助。
 
-如果你调用 P-Accept 时没有指定具体哪篇论文，AI 助手会自动先打开本地 GUI 工作台，方便你直接拖拽或点选稿件（也可以直接在对话里回复文件路径并随时关闭网页）。
+未指定文件时，助手会打开工作台。关闭网页后，你仍能在对话中收到评审结论、修改建议和 PDF 路径。
 
-### 也可以使用命令行
+### 命令行
 
 ```bash
 p-accept evaluate --candidate ./draft.pdf --venue ICLR --year 2027 --lang zh --out ./report.pdf
 ```
 
-想可视化操作？运行 `p-accept gui --port 0 --open --background` 打开本地工作台，或在终端运行 `p-accept wizard`。如果需要英文 PDF，去掉 `--lang zh` 即可。
+运行 `p-accept wizard` 可以逐步配置评审。需要英文报告时，去掉 `--lang zh`。
 
-**评估未公开的稿件前，请先确认使用哪个模型。** 自动选择模型时，程序可能调用已配置的 API 并产生费用。匿名化在本地完成，使用云端模型时，稿件内容仍会发送给服务商，其中可能包括页面图片。可通过 `--model` 指定模型。
+## 投稿前检查
 
-### 检查论文里的图
+`evaluate` 会先在本地检查目标会议的投稿要求。通过后自动继续。如有明显风险，程序会在**检索论文和调用模型之前**暂停。查看[单页警告](examples/example_report_ACL2027_Desk_warning.pdf)后，可以修改稿件，也可以选择“忽略警告并继续”（终端输入 `yes`）。报告会保留警告，评分不受影响。
+
+<details>
+<summary>只检查投稿格式或论文插图，无需调用模型</summary>
+
+```bash
+p-accept desk-check --venue ACL --year 2027 --paper-type short --candidate draft.pdf --out checks.json
+p-accept desk-check --venue ICML --year 2027 --candidate draft.pdf --out check.pdf
+```
+
+ACL 默认检查长文。短文请加 `--paper-type short`，其他赛道可用 `--paper-type other`。[投稿检查指南](docs/submission-checks.md)包含模板、参考文献、页数规则、示例和脚本暂停后的恢复方法。
 
 ```bash
 p-accept figures --candidate ./draft.pdf --lang zh --html
 ```
 
-这条命令只读取 PDF。它逐图报告印刷尺寸下图内文字的大小和对比度、位图分辨率、红绿色盲读者难以分辨的颜色，以及 Type 3 字体，并写出 Markdown 和 JSON 文件；加上 `--html` 还会写出一个网页，每张图旁边列出它的发现。它不调用模型，不消耗 token，也不计入录用概率。如果需要英文报告，去掉 `--lang zh` 即可。
+`figures` 检查图中文字的大小、对比度、分辨率、配色和字体。可选的 `--review` 会调用视觉模型并消耗 Token。插图检查不影响录用概率。
 
-加上 `--review`，还会让能看图的模型按固定清单检查图注、一致性和版面。这一步默认关闭，会消耗 token；`--passes 1` 可以省一半。
+</details>
 
 ## 你会拿到什么？
 
-P-Accept 会生成 **PDF 评审报告**、Markdown 报告和 JSON 结果。建议先看审稿人认为最关键的问题，再对照各项排名，判断这个问题是否在多次比较中反复出现。
+评审结果包含 PDF、Markdown 和 JSON。可以对照六个维度的排名，决定优先修改哪一点。
 
 Kinetix 在创新性上排第 2，实验排名则接近第 5。[评审速览](figures/v41_overview_zh.svg)指出，模型在熟悉的任务上表现不错，但面对结构不同的新任务，还能做得一样好吗？
 
@@ -127,8 +119,6 @@ Kinetix 在创新性上排第 2，实验排名则接近第 5。[评审速览](fi
 | [Context Language Models · PDF](examples/example_report_CLM_ICLR2027.pdf) | ICLR | 86.9% | Strong Accept |
 | [RPU · PDF](examples/example_report_RPU_vs_ISCA2025.pdf) | ISCA | 17.7% | Borderline Reject |
 
-> **短稿提醒**　当程序读到正文页数上限时，如果 PDF 的正文比上限至少少三页，当前分支会直接给出 **Reject（0.5%）**。例如，上限为八页时，五页会触发规则，六页可以通过。标有 `PAGE LIMIT REJECT` 的报告没有经过学术评审，也没有创新性评分。
-
 ## 如何选择 Token 模式？
 
 **默认使用 Save。** 三种模式都会评估创新性、研究方法、实验、表达清晰度、可能导致拒稿的关键问题和整体贡献。
@@ -136,7 +126,7 @@ Kinetix 在创新性上排第 2，实验排名则接近第 5。[评审速览](fi
 | 模式 | 参评论文数（不含你的稿件） | 评估方式 |
 |---|---:|---|
 | **Save**（`save`） | 10 | 六个维度各排一次 |
-| **Standard**（`standard`） | 10 | 六个维度各排三次，并对参评论文做额外的一致性检查 |
+| **Standard**（`standard`） | 10 | 六个维度各排三次 |
 | **Min**（`min`） | 6 | 与 Save 的评估方式相同，减少参评论文数量 |
 
 初稿想先看个大概，可以让助手使用 **Min**。投稿前想做更完整的检查，可以加上 `--token-mode standard`。实际消耗取决于论文长度、模型和缓存命中情况。表现较好的稿件还可能进入第二轮，与获奖论文或口头报告论文比较。加上 `--no-oral` 可以跳过第二轮。
@@ -147,56 +137,49 @@ Kinetix 在创新性上排第 2，实验排名则接近第 5。[评审速览](fi
 
 [![将稿件与十篇论文一同匿名化，打乱顺序，分别评估价值和证据，再给出录用概率与修改建议。](figures/v41_workflow_zh.svg)](prompts/README.md)
 
-1. **寻找可比的论文。** P-Accept 从 22 个会议的 66,663 条论文记录中检索相关工作，获取可下载的 PDF。运行 `p-accept search-peers --candidate ./draft.pdf --venue ICLR --year 2027` 可以预览匹配结果。
+1. **寻找可比的论文。** [检索 ICLR 2026 和 2027 论文](docs/peer-search.md)时，系统根据标题和摘要比较研究问题、方法和实验条件。理论与实证方法明显不匹配时会降权，兼具两类贡献的论文仍可参与比较。
 2. **匿名盲评。** 程序去除身份线索，检查是否有遗漏，再打乱论文顺序。评审期间，模型只能依据提供的材料判断，不能联网检索。
-3. **多轮比较与质疑。** 审稿人按不同顺序阅读并排名，选取部分论文交换顺序做两两比较，再查找能够证实或排除重大质疑的证据。
-4. **估算录用概率。** 程序结合比较结果、历史评审数据和目标会议录用率给出估计值，报告中也会提供不确定性区间。
+3. **分别判断价值和证据。** 如果结论成立，这项工作能让我们做到或理解哪些过去做不到、想不明白的事？证明、实验和对比能在多大程度上支撑结论？模型对论文进行排名，再回到稿件中核查疑点。
+4. **估算录用概率。** 程序结合排名、历史评审数据和目标会议录用率给出估计值，报告中也会提供不确定性区间。
 
-### 为 ICML 2027 选择参照论文集
+评估**清晰度**时，P-Accept 根据模型为每篇匿名论文生成的技术摘要，比较论文对论点、假设和方法的表述是否准确。这个排名与读者对原文的评价有多一致，目前还缺乏充分证据。
 
-评估 ICML 2027 稿件时，默认使用 **ICML 2026** 录用论文。如需更新的参照论文，可在图形界面或向导中选择 **ICLR 2027**，也可在 `evaluate` 或 `search-peers` 命令中添加 `--ref-venue ICLR`。
+**2027 年 AI 会议投稿默认与 ICLR 2027 录用论文比较。** 适用于 ICLR、ICML、NeurIPS、AAAI、ACL、EMNLP、COLM、CVPR、ICCV 和 ECCV。其他领域和年份沿用原有参照组。你仍可手动更换参照组，投稿要求和录用率始终按目标会议计算。
+
+此前[使用 ICLR 2026 参照论文的测试](docs/iclr-2027-evaluation.md)在 52 篇新稿件上的排序接近随机（AUC 0.508），因此建议优先使用当年的参照论文。两次测试的样本和评分方式也有变化，无法单独确定年份的影响。
+
+<details>
+<summary>预览匹配结果、更换参照论文集或使用本地论文</summary>
 
 ```bash
-p-accept evaluate --candidate ./draft.pdf --venue ICML --year 2027 --ref-venue ICLR --out ./review.pdf
+p-accept search-peers --candidate ./draft.pdf --venue ICML --year 2027
+p-accept evaluate --candidate ./draft.pdf --venue ICLR --year 2027 --ref-year 2026 --out ./review.pdf
+p-accept evaluate --candidate ./draft.pdf --venue ICML --year 2027 --ref-venue ICML --out ./review.pdf
+p-accept evaluate --candidate ./draft.pdf --venue ACL --year 2027 --ref-venue ACL --out ./review.pdf
 ```
 
-每次评估只使用一组参照论文，生成一份报告。你也可以在图形界面工作台的「**使用其他预设参考池**」或通过 `--ref-venue <会议> --ref-year <年份>` 从全部内置目录中任选其他参考池；录用率先验、审稿噪声和页数限制始终沿用目标会议的设置。2027 目标年份选择 ICLR 2027 时使用同年校正。可用 `--refs-dir PATH` 指定本地 PDF 目录，并将高分参照论文放在 `PATH/oral/` 下。跨会议预设模式按标题或来源记录匹配录用论文目录。常规 ICLR 2027 评估仍默认使用 ICLR 2026 的参照论文。
+在工作台选择「使用其他预设参考池」，或在命令行指定 `--ref-venue <会议> --ref-year <年份>`。运行 `p-accept presets` 查看可选的会议及年份。使用本地 PDF 时，指定 `--refs-dir PATH`，将口头报告或获奖论文放在 `PATH/oral/`。如使用本地 ICLR 2027 论文，请加上 `--ref-venue ICLR --ref-year 2027`。
 
 [ICLR 2027 目录](DATA_SOURCES.md#iclr-2027) 收录了 10,876 篇已确认录用的论文。其中 39 篇获得全体审稿人满分（4/4），在官方名单公布前，暂用作第二阶段的**最佳论文及口头报告参照组**。可用 `p-accept search-peers --candidate ./draft.pdf --venue ICLR --ref-year 2027 --oral-only` 在本地预览。
 
-### AI 以外的领域也可以用吗？
-
-可以。例如，体系结构论文可以用 `--venue MICRO`。运行 `p-accept presets` 查看已收录的会议及年份。对于自定义会议，请提供同领域已录用论文的 PDF 和历史录用率。下面的例子假设录用率为 25%。
+体系结构论文可用 `--venue MICRO`。自定义会议时，请提供已录用论文的 PDF 和历史录用率。
 
 ```bash
 p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
   --venue MyConference --year 2027 --accept-rate 0.25 --lang zh --out ./report.pdf
 ```
 
-参评论文会随领域变化。目前各领域共用一套创新性评估提示词，请结合所在领域的实际标准判断评审意见是否合理。
+</details>
 
-## 结果有多可靠？
+<details>
+<summary>早期版本（v4.2、v4.1）与实验结果</summary>
 
-首页基准测试图的左侧是 GPT-6.2-Sol 对 60 篇 ICLR 论文的预测。中图每个点代表其中一篇论文，越接近虚线，Sol 和 Astra 给出的排名就越接近。右图比较了直接用 GPT-6.2-Sol 打分与 P-Accept 双模型评估在同一组 45 篇体系结构录用论文上的表现。下图展示两个模型对 60 篇 ICLR 论文的平均预测。
+- **v4.2** 推出[本地工作台](#本地工作台)，支持预览参照论文、查看实时进度和分屏阅读 PDF。
+- **v4.1** 分开评估科学价值与证据强度。[创新性模拟实验](figures/v41_novelty_zh.svg)使用合成评分检验计分规则。[代码](experiments/cv_v41_validation.py) · [数据](results/v41/v41_cv_summary.json)
 
-[![在 60 篇 ICLR 2025 论文中，拒稿、海报、亮点报告和口头报告组的平均录用概率估计分别为 30.4%、33.7%、38.4% 和 72.5%。](figures/v41_outcomes_zh.svg)](results/v41/v41_cv_summary.json)
+早期实验 · [基准测试](figures/v41_benchmarks_zh.svg) · [ICLR 2025 结果](figures/v41_outcomes_zh.svg) · [模型间一致性](figures/v41_agreement_zh.svg) · [历史实验结果](RESULTS.md) · [数学原理](PROOF.md)
 
-口头报告组的平均得分明显更高，但拒稿组与海报组平均只差 **3.3 个百分点**。在录用线附近，建议优先看评审指出的具体问题。
-
-| v4.1 评估任务 | 论文数 | 结果 |
-|---|---:|---|
-| ICLR 2023，交叉验证 | 120 | ROC-AUC 0.824 |
-| ICLR 2025，独立测试集，单模型 | 60 | ROC-AUC 0.723 |
-| 体系结构，获奖论文与普通录用论文 | 45 | ROC-AUC 0.778 |
-| 初步盲测，四篇高质量论文与四篇负样本 | 8 | 八篇均落在预期的录用或拒稿区间 |
-
-ROC-AUC 衡量系统对两组论文的排序能力。随机排序为 0.5，完美排序为 1.0。体系结构实验中的论文**都已被录用**。八篇论文的盲测只是初步结果。要知道有多少包装精美但贡献有限的论文能蒙混过关，还需要更多独立样本。
-
-在 [v4.1 之前的实验](results/gemini_reduced_analysis.json)中，GPT-6.2-Sol 和 Gemini 4 Neon 分别评估了同样的 115 篇论文。采用 P-Accept 后，两个模型对同一篇论文的录用概率估计平均相差 10.2 个百分点，直接提问时相差 16.4 个百分点。这个实验衡量模型之间的一致性。
-
-[![同样的 115 篇论文，直接提问与 P-Accept 的模型间平均绝对差分别为 16.4 和 10.2 个百分点。](figures/v41_agreement_zh.svg)](RESULTS.md)
-
-[实验结果与置信区间](RESULTS.md) · [数学原理](PROOF.md) · [v3.0 技术报告](docs/P_Accept_Technical_Report.pdf)
+</details>
 
 ## 你的领域如何判断创新性？
 

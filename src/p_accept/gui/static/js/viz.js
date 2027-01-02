@@ -67,17 +67,17 @@ const DIM_SPECS = Object.freeze([
 
 const DAG_ROW_1 = Object.freeze([
   { id: "preflight", en: "Pre-flight", zh: "预检" },
+  { id: "desk_check", en: "Desk check", zh: "投稿合规" },
   { id: "peers", en: "Peers", zh: "同行检索" },
   { id: "blinding", en: "Blinding", zh: "匿名脱敏" },
   { id: "stage_a", en: "Stage A", zh: "A 独立评" },
   { id: "stage_b", en: "Stage B", zh: "B 列表排" },
-  { id: "sanity", en: "Sanity", zh: "一致校验" },
 ]);
 
 const DAG_ROW_2 = Object.freeze([
+  { id: "sanity", en: "Sanity", zh: "一致校验" },
   { id: "stage_c1", en: "C1 Pros.", zh: "C1 质询" },
   { id: "stage_c2", en: "C2 Def.", zh: "C2 辩护" },
-  { id: "stage_c3", en: "C3 Judge", zh: "C3 终审" },
   { id: "stage_d", en: "Stage D", zh: "D 校准" },
   { id: "stage_2", en: "Stage 2", zh: "二阶 Oral" },
   { id: "pdf_render", en: "PDF Out", zh: "报告导出" },
@@ -238,17 +238,23 @@ function computeToyGuard(rV, rH, lam = 4.0) {
 }
 
 function parseCutoffs(calibration) {
-  const raw = calibration?.positioning?.venue_cutoffs;
+  const score = calibration?.competitiveness;
+  const raw = score ? score.venue_cutoffs : calibration?.positioning?.venue_cutoffs;
   const values = [];
   for (let i = 0; i < CUTOFF_KEYS.length; i += 1) {
     const key = CUTOFF_KEYS[i];
     const fromDict = raw && !Array.isArray(raw) ? toFinite(raw[key], null) : null;
     const fromArr = Array.isArray(raw) ? toFinite(raw[i], null) : null;
-    const base = fromDict ?? fromArr ?? DEFAULT_CUTOFFS[i];
+    const cutoff = fromDict ?? fromArr;
+    const base = cutoff == null ? DEFAULT_CUTOFFS[i] : score ? cutoff / 100 : cutoff;
     const prev = i === 0 ? 0 : values[i - 1];
     values.push(clamp(i === 0 ? 0 : Math.max(prev, base), 0, 1));
   }
   return values;
+}
+
+function rulerValue(value, cfg, digits = 1) {
+  return cfg.scoreScale ? (value * 100).toFixed(digits) : fmtPct(value, digits);
 }
 
 function drawRulerBands(svg, defs, geo, cfg) {
@@ -287,7 +293,7 @@ function drawRulerBands(svg, defs, geo, cfg) {
         fill: cfg.highContrast ? COLORS.ink : band.hatch,
       });
     }
-    addTitle(rectGroup, `${labelOf(band, cfg.lang)}: ${fmtPct(lo, 1)} – ${fmtPct(hi, 1)}`);
+    addTitle(rectGroup, `${labelOf(band, cfg.lang)}: ${rulerValue(lo, cfg)} – ${rulerValue(hi, cfg)}`);
   }
   svgEl(
     "rect",
@@ -305,7 +311,7 @@ function drawRulerTicks(svg, geo, cfg) {
     const tx = x0 + t * span;
     svgEl("line", { x1: tx, y1: y + h, x2: tx, y2: y + h + 5, stroke: color, "stroke-width": 1 }, g);
     const anchor = t === 0 ? "start" : t === 1 ? "end" : "middle";
-    svgText(g, `${Math.round(t * 100)}%`, {
+    svgText(g, rulerValue(t, cfg, 0), {
       x: tx,
       y: y + h + 17,
       "text-anchor": anchor,
@@ -343,7 +349,7 @@ function drawRulerCallouts(g, geo, spec, cfg) {
   const stagger = pX !== null && piX !== null && (Math.abs(xP - xPi) < 56 || Math.abs(pX - piX) < pHalf + piHalf + 8);
 
   if (pX !== null) {
-    svgText(g, `P = ${fmtPct(pAccept)}`, {
+    svgText(g, cfg.scoreScale ? rulerValue(pAccept, cfg) : `P = ${fmtPct(pAccept)}`, {
       x: pX,
       y: y - 12,
       "text-anchor": "middle",
@@ -388,7 +394,7 @@ function drawRulerMarkers(svg, geo, metrics, cfg) {
     svgEl("line", { x1: lx, y1: midY, x2: rx, y2: midY, stroke: COLORS.cobalt, "stroke-width": 2 }, ciG);
     svgEl("line", { x1: lx, y1: midY - 7, x2: lx, y2: midY + 7, stroke: COLORS.cobalt, "stroke-width": 1.8 }, ciG);
     svgEl("line", { x1: rx, y1: midY - 7, x2: rx, y2: midY + 7, stroke: COLORS.cobalt, "stroke-width": 1.8 }, ciG);
-    addTitle(ciG, `90% CI: ${fmtPct(ciLow)} – ${fmtPct(ciHigh)}`);
+    addTitle(ciG, `90% CI: ${rulerValue(ciLow, cfg)} – ${rulerValue(ciHigh, cfg)}`);
   }
 
   const xPi = piV === null ? null : x0 + piV * span;
@@ -431,7 +437,8 @@ function drawRulerMarkers(svg, geo, metrics, cfg) {
     const pG = svgEl("g", {}, g);
     svgEl("line", { x1: xP, y1: y - 7, x2: xP, y2: y + h + 4, stroke: COLORS.cobalt, "stroke-width": 2.2 }, pG);
     svgEl("circle", { cx: xP, cy: midY, r: 5.5, fill: COLORS.cobalt, stroke: COLORS.surface, "stroke-width": 1.8 }, pG);
-    addTitle(pG, `${cfg.lang === "zh" ? "共识录用概率" : "Oracle Consensus P(Accept)"} = ${fmtPct(pAccept)}`);
+    addTitle(pG, cfg.scoreScale ? rulerValue(pAccept, cfg)
+      : `${cfg.lang === "zh" ? "共识录用概率" : "Oracle Consensus P(Accept)"} = ${fmtPct(pAccept)}`);
   }
 
   drawRulerCallouts(g, geo, { xP, xPi, pAccept, piV }, cfg);
@@ -441,7 +448,9 @@ function drawRulerLegend(svg, cfg) {
   const y = 120;
   const g = svgEl("g", {}, svg);
   const items = [
-    { x: 26, kind: "oracle", parts: [{ text: cfg.lang === "zh" ? "共识 P(Accept)" : "Oracle P(Accept)" }] },
+    { x: 26, kind: "oracle", parts: [{ text: cfg.scoreScale
+      ? (cfg.lang === "zh" ? "竞争力得分" : "Competitiveness")
+      : (cfg.lang === "zh" ? "共识 P(Accept)" : "Oracle P(Accept)") }] },
     {
       x: 186,
       kind: "single",
@@ -450,7 +459,7 @@ function drawRulerLegend(svg, cfg) {
         { sub: "1-shot", size: 9.5, after: "" },
       ],
     },
-    { x: 356, kind: "ci", parts: [{ text: cfg.lang === "zh" ? "90% 置信区间" : "90% CI span" }] },
+    { x: cfg.scoreScale ? 252 : 356, kind: "ci", parts: [{ text: cfg.lang === "zh" ? "90% 置信区间" : "90% CI span" }] },
     {
       x: 506,
       kind: "base",
@@ -461,6 +470,7 @@ function drawRulerLegend(svg, cfg) {
     },
   ];
   for (const item of items) {
+    if (cfg.scoreScale && item.kind === "single") continue;
     if (item.kind === "oracle") {
       svgEl("circle", { cx: item.x + 6, cy: y - 4, r: 4.5, fill: COLORS.cobalt }, g);
     } else if (item.kind === "single") {
@@ -502,13 +512,14 @@ function drawRulerLegend(svg, cfg) {
  * 1. Venue-calibrated 5-band probability ruler SVG (`viewBox="0 0 680 132"`).
  */
 export function renderCalibrationRuler(container, calibration, opts = {}) {
-  const cfg = resolveOpts(opts);
   const cal = calibration && typeof calibration === "object" ? calibration : {};
+  const score = cal.competitiveness;
+  const cfg = { ...resolveOpts(opts), scoreScale: Boolean(score) };
   const cutoffs = parseCutoffs(cal);
-  const pAccept = toFinite(cal.p_accept ?? cal.p_oracle, null);
-  const pSingleShot = toFinite(cal.p_single_shot, null);
-  const ciLow = toFinite(cal.ci_low ?? cal.oracle_ci_low, null);
-  const ciHigh = toFinite(cal.ci_high ?? cal.oracle_ci_high, null);
+  const pAccept = score ? score.score / 100 : toFinite(cal.p_accept ?? cal.p_oracle, null);
+  const pSingleShot = score ? null : toFinite(cal.p_single_shot, null);
+  const ciLow = score ? score.ci_low / 100 : toFinite(cal.ci_low ?? cal.oracle_ci_low, null);
+  const ciHigh = score ? score.ci_high / 100 : toFinite(cal.ci_high ?? cal.oracle_ci_high, null);
   const piV = toFinite(cal.venue_accept_rate, null);
   const metrics = {
     pAccept: pAccept === null ? null : clamp(pAccept, 0, 1),
@@ -519,8 +530,9 @@ export function renderCalibrationRuler(container, calibration, opts = {}) {
     cutoffs,
   };
 
-  const aria =
-    cfg.lang === "zh"
+  const aria = score
+    ? `${cfg.lang === "zh" ? "竞争力得分" : "Competitiveness"} ${rulerValue(metrics.pAccept, cfg)}/100`
+    : cfg.lang === "zh"
       ? `录用概率校准标尺，共识概率 ${fmtPct(metrics.pAccept)}`
       : `Calibration ruler, Oracle P(Accept) ${fmtPct(metrics.pAccept)}`;
   const svg = makeSvg(680, 132, aria);
@@ -1238,27 +1250,21 @@ export function renderPipelineDag(container, stages, opts = {}) {
   };
 
   const edgeG = svgEl("g", {}, svg);
-  for (let i = 0; i < 5; i += 1) {
-    const a1 = nodes1[i];
-    const b1 = nodes1[i + 1];
-    const es1 = edgeStyle(a1.id, b1.id);
-    svgEl(
-      "line",
-      { x1: a1.x + w, y1: row1Y + h / 2, x2: b1.x - 1, y2: row1Y + h / 2, stroke: es1.color, "stroke-width": es1.width, "marker-end": es1.marker },
-      edgeG,
-    );
-    const a2 = nodes2[i];
-    const b2 = nodes2[i + 1];
-    const es2 = edgeStyle(a2.id, b2.id);
-    svgEl(
-      "line",
-      { x1: a2.x + w, y1: row2Y + h / 2, x2: b2.x - 1, y2: row2Y + h / 2, stroke: es2.color, "stroke-width": es2.width, "marker-end": es2.marker },
-      edgeG,
-    );
+  for (const row of [nodes1, nodes2]) {
+    for (let i = 1; i < row.length; i += 1) {
+      const a = row[i - 1];
+      const b = row[i];
+      const style = edgeStyle(a.id, b.id);
+      svgEl(
+        "line",
+        { x1: a.x + w, y1: a.y + h / 2, x2: b.x - 1, y2: b.y + h / 2,
+          stroke: style.color, "stroke-width": style.width, "marker-end": style.marker },
+        edgeG,
+      );
+    }
   }
 
-  // Orthogonal step-down bus from sanity -> stage_c1
-  const busStart = nodes1[5];
+  const busStart = nodes1[nodes1.length - 1];
   const busEnd = nodes2[0];
   const busStyle = edgeStyle(busStart.id, busEnd.id);
   const midBusY = 92;
@@ -1282,7 +1288,7 @@ export function renderPipelineDag(container, stages, opts = {}) {
   }
 
   mountSvg(container, svg);
-  return { svg, metrics: { total: 12, counts } };
+  return { svg, metrics: { total: nodes1.length + nodes2.length, counts } };
 }
 
 function classifySealStatus(audit) {

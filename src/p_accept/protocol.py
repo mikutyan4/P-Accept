@@ -2,7 +2,7 @@
 
 Ensures AI agents and automated scripts cannot silently degrade the P-Accept
 evaluation flow (e.g., running with <10 peers, skipping topic-matched search,
-dropping permutations, or turning off vision/pairwise checks) without explicit
+dropping permutations, or turning off vision/claim checks) without explicit
 user permission via ``--allow-nonstandard-protocol "<reason>"``.
 """
 
@@ -135,7 +135,7 @@ def validate_protocol_args(args: Any) -> list[str]:
     pipeline = str(getattr(args, "pipeline", STANDARD_PIPELINE))
     if pipeline != STANDARD_PIPELINE:
         deviations.append(
-            f"--pipeline {pipeline} != '{STANDARD_PIPELINE}' (downgraded from v2 full-paper + vision + pairwise pipeline)"
+            f"--pipeline {pipeline} != '{STANDARD_PIPELINE}' (downgraded from v2 full-paper + vision + claim checks pipeline)"
         )
     raw_pv = str(getattr(args, "prompt_version", "auto") or "auto").strip()
     if raw_pv not in ("auto", "v4_1"):
@@ -150,9 +150,7 @@ def validate_protocol_args(args: Any) -> list[str]:
     if bool(getattr(args, "no_vision", False)):
         deviations.append("--no-vision enabled (blind-masked page visual audit disabled)")
     if bool(getattr(args, "no_pairwise", False)):
-        deviations.append("--no-pairwise enabled (Stage C V/H E[H · ΔV] pairwise duels disabled)")
-    if bool(getattr(args, "no_swap_pairwise", False)):
-        deviations.append("--no-swap-pairwise enabled (bidirectional A/B+B/A swap de-biasing disabled)")
+        deviations.append("--no-pairwise enabled (candidate C1/C2 checks disabled)")
     if bool(getattr(args, "joint_dims", False)):
         if raw_pv in ("auto", "v4_1"):
             deviations.append("--joint-dims is forbidden with v4_1 (V/H channel isolation requires independent aspect forks)")

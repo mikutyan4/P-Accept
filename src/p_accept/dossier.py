@@ -13,6 +13,7 @@ import copy
 from dataclasses import asdict, dataclass
 import hashlib
 from pathlib import Path
+import re
 from typing import Any
 
 from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, effective_vision_support
@@ -46,6 +47,205 @@ CHAMPION_STRENGTH_MAP: dict[str, float] = {
 
 VALID_FLAW_SEVERITIES: frozenset[str] = frozenset(VETO_SEVERITY_MAP.keys())
 VALID_CHAMPION_STRENGTHS: frozenset[str] = frozenset(CHAMPION_STRENGTH_MAP.keys())
+
+_V41_MAX_CLAIMS = 8
+_V41_MAX_P1 = 12
+_V41_EXP_MAX_P1 = 8
+_V41_EXP_DELTA_CHARS = 96
+_V41_EXP_PARETO_CHARS = 96
+_V41_EXP_SPANS_CHARS = 64
+_V41_MAX_ABLATIONS = 8
+_V41_MAX_GAPS = 8
+_V41_MAX_MINOR_CONTRADICTED = 2
+_V41_MAX_HYPES = 4
+_V41_MAX_PROSE_CHARS = 1200
+_V41_MAX_SUMMARY_CHARS = 650
+_V41_MAX_CLAIM_CHARS = 520
+_V41_MAX_ITEM_CHARS = 360
+_V41_GAP_IMPACT_RANK: dict[str, int] = {
+    "thesis_fatal": 0,
+    "core_gap": 1,
+    "undetermined": 2,
+    "localized_caveat": 3,
+    "none": 4,
+}
+_V41_GAP_STATUS_RANK: dict[str, int] = {
+    "contradicted": 0,
+    "unsupported": 1,
+    "scope_limited": 2,
+    "unobservable": 3,
+}
+_V41_NEGATIVE_STATUSES: frozenset[str] = frozenset({"contradicted", "unsupported", "scope_limited"})
+_V41_CLARITY_SPEC_TERMS: tuple[str, ...] = (
+    "spec", "hyperparam", "notation", "pseudocode", "ambig", "unclear", "reproduc", "detail", "omit", "defin",
+)
+
+
+def _clip_text(val: Any, limit: int) -> str:
+    text = str(val if val is not None else "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[: max(1, limit - 3)].rstrip()
+    last_space = cut.rfind(" ")
+    if last_space >= int(limit * 0.65):
+        cut = cut[:last_space].rstrip()
+    return f"{cut}..."
+
+
+def _v41_central_claim_ids(claims: Any) -> frozenset[str]:
+    if not isinstance(claims, (list, tuple)):
+        return frozenset()
+    return frozenset(
+        str(c.get("id") or "").strip().upper()
+        for c in claims
+        if isinstance(c, dict) and c.get("central") is True and str(c.get("id") or "").strip()
+    )
+
+
+def _ordered_v41_claims(claims: list[dict[str, Any]] | None, limit: int = _V41_MAX_CLAIMS) -> list[dict[str, Any]]:
+    valid = [c for c in (claims or []) if isinstance(c, dict)]
+    return sorted(valid, key=lambda c: 0 if c.get("central") is True else 1)[:limit]
+
+
+def _format_v41_claim_tag(claim: dict[str, Any]) -> str:
+    cid = claim.get("id", "C?")
+    return f"`{cid}` [CENTRAL]" if claim.get("central") is True else f"`{cid}`"
+
+
+def _format_v41_pareto_axes(pareto_axes: Any, *, max_total_chars: int | None = None) -> str:
+    if not isinstance(pareto_axes, dict):
+        return ""
+    pairs = [
+        f"{k}={_clip_text(v, _V41_MAX_ITEM_CHARS)}"
+        for k, v in pareto_axes.items()
+        if v and str(v).strip().upper() != "N/A"
+    ]
+    if not pairs or max_total_chars is None:
+        return ", ".join(pairs)
+    kept: list[str] = []
+    used = 0
+    for pair in pairs:
+        extra = len(pair) + (2 if kept else 0)
+        if kept and used + extra > max_total_chars:
+            break
+        kept.append(pair)
+        used += extra
+    return _clip_text(", ".join(kept), max_total_chars)
+
+
+def _format_v41_exp_comparison_line(cp: dict[str, Any]) -> str:
+    mc = _clip_text(cp.get("matched_constraints") or "unspecified", _V41_MAX_ITEM_CHARS)
+    pareto_note = _format_v41_pareto_axes(cp.get("pareto_axes"), max_total_chars=_V41_EXP_PARETO_CHARS)
+    spans = _clip_text(", ".join(cp.get("source_spans") or []), _V41_EXP_SPANS_CHARS)
+    return (
+        f"  - `{cp.get('claim_id', 'C?')}` vs `{cp.get('baseline_type', 'prior')}` "
+        f"({_clip_text(cp.get('baseline_description', ''), _V41_MAX_ITEM_CHARS)}): "
+        f"metric={_clip_text(cp.get('metric', 'N/A'), _V41_MAX_ITEM_CHARS)}; "
+        f"matched_constraints={mc}; "
+        f"{_clip_text(cp.get('baseline_value', '?'), 48)} -> {_clip_text(cp.get('proposed_value', '?'), 48)} "
+        f"({_clip_text(cp.get('net_delta_summary', ''), _V41_EXP_DELTA_CHARS)})"
+        + (f" [{pareto_note}]" if pareto_note else "")
+        + (f" ({spans})" if spans else "")
+    )
+
+
+def _format_v41_ablation_line(ab: dict[str, Any]) -> str:
+    return (
+        f"  - [{ab.get('status', 'unsupported').upper()}] `{ab.get('claim_id', 'C?')}` "
+        f"{_clip_text(ab.get('target', ''), _V41_MAX_ITEM_CHARS)} vs "
+        f"`{_clip_text(ab.get('replacement_baseline', ''), _V41_MAX_ITEM_CHARS)}` "
+        f"(eq_budget={ab.get('equivalent_budget_preserved', 'unknown')}): "
+        f"{_clip_text(ab.get('observed_delta', ''), _V41_MAX_ITEM_CHARS)}"
+    )
+
+
+def _format_v41_visibility_fields(vis: dict[str, Any]) -> str:
+    """Format visibility flags while omitting `appendix_truncated` on legacy dossiers."""
+    fields = [
+        f"body_truncated={vis.get('body_truncated', False)}",
+        f"appendix_available={vis.get('appendix_available', False)}",
+        f"appendix_included={vis.get('appendix_included', False)}",
+    ]
+    if "appendix_truncated" in vis and vis["appendix_truncated"] is not None:
+        fields.append(f"appendix_truncated={bool(vis['appendix_truncated'])}")
+    return ", ".join(fields)
+
+
+def _format_v41_gap_line(gap: dict[str, Any]) -> str:
+    imp = str(gap.get("impact") or "").strip()
+    imp_tag = f" | {imp}" if imp and imp != "undetermined" else ""
+    return (
+        f"  - [{str(gap.get('status') or 'unsupported').upper()}{imp_tag} | `{gap.get('claim_id', 'C?')}`] "
+        f"{_clip_text(gap.get('detail', ''), _V41_MAX_ITEM_CHARS)} "
+        f"(Causal path: {_clip_text(gap.get('causal_path', ''), _V41_MAX_ITEM_CHARS)})"
+    )
+
+
+def _v41_gap_dedup_key(gap: dict[str, Any]) -> tuple[str, str, str, str]:
+    status = str(gap.get("status") or "").strip().lower()
+    impact = str(gap.get("impact") or "undetermined").strip().lower()
+    claim_sig = str(gap.get("claim_id") or "").strip().upper()
+    detail_norm = re.sub(r"\s+", " ", str(gap.get("detail") or "").strip().lower())
+    return (claim_sig, status, impact, detail_norm)
+
+
+def _v41_gap_tier(status: str, impact: str, is_central: bool) -> int:
+    if status == "contradicted" and impact == "thesis_fatal":
+        return 0
+    if status not in _V41_NEGATIVE_STATUSES:
+        return 5
+    if impact == "core_gap":
+        return 1
+    if is_central:
+        return 2
+    return 3 if impact != "localized_caveat" else 4
+
+
+def _v41_gap_priority_key(gap: dict[str, Any], central_ids: frozenset[str]) -> tuple[int, int, int]:
+    status = str(gap.get("status") or "").strip().lower()
+    impact = str(gap.get("impact") or "undetermined").strip().lower()
+    is_central = str(gap.get("claim_id") or "").strip().upper() in central_ids
+    return (
+        _v41_gap_tier(status, impact, is_central),
+        _V41_GAP_STATUS_RANK.get(status, 4),
+        _V41_GAP_IMPACT_RANK.get(impact, 5),
+    )
+
+
+def _collect_bounded_gaps(
+    ranked: list[dict[str, Any]],
+    max_items: int,
+    max_minor_contradicted: int,
+) -> list[dict[str, Any]]:
+    selected: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str, str]] = set()
+    minor_contra_count = 0
+    for gap in ranked:
+        key = _v41_gap_dedup_key(gap)
+        is_minor = key[1] == "contradicted" and key[2] == "localized_caveat"
+        if key in seen or (is_minor and minor_contra_count >= max_minor_contradicted):
+            continue
+        seen.add(key)
+        selected.append(gap)
+        minor_contra_count += int(is_minor)
+        if len(selected) >= max_items:
+            break
+    return selected
+
+
+def _select_v41_material_gaps(
+    gaps: list[dict[str, Any]],
+    *,
+    claims: list[dict[str, Any]] | None = None,
+    max_items: int = _V41_MAX_GAPS,
+    max_minor_contradicted: int = _V41_MAX_MINOR_CONTRADICTED,
+) -> list[dict[str, Any]]:
+    """Prioritize material v4_1 gaps by impact while capping minor contradicted slips."""
+    if not gaps or max_items <= 0:
+        return []
+    central_ids = _v41_central_claim_ids(claims)
+    ranked = sorted(gaps, key=lambda g: _v41_gap_priority_key(g, central_ids))
+    return _collect_bounded_gaps(ranked, max_items, max_minor_contradicted)
 
 _V3_REQUIRED_STR_FIELDS: tuple[str, ...] = (
     "research_area",
@@ -189,6 +389,9 @@ class TechnicalDossier:
     latency_s: float = 0.0
     vision_used: bool = False
 
+    # Populated only after ranking, never serialized into a Stage A checkpoint.
+    technical_review: dict[str, Any] | None = None
+
     def veto_score(self) -> float:
         """Numeric veto resistance in [0, 1] (1.0=none/clean, 0.0=fatal flaw)."""
         raw = str(self.dossier.get("fatal_flaw_severity", "minor")).strip().lower()
@@ -235,19 +438,38 @@ class TechnicalDossier:
         return "N/A"
 
     @staticmethod
-    def _select_v41_comparisons(comparisons: list[dict[str, Any]], limit: int = 12) -> list[dict[str, Any]]:
-        """Select a balanced per-claim subset of P1 comparisons so strong priors are never truncated."""
-        _btype_order = ("strong_prior", "same_budget", "analytical_bound", "naive_one_line", "stripped_core")
-        by_type: dict[str, list[dict[str, Any]]] = {k: [] for k in (*_btype_order, "other")}
+    def _select_v41_comparisons(
+        comparisons: list[dict[str, Any]],
+        limit: int = _V41_MAX_P1,
+        *,
+        claims: list[dict[str, Any]] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Balance P1 baseline types while protecting central-claim representation."""
+        btype_order = ("strong_prior", "same_budget", "analytical_bound", "naive_one_line", "stripped_core")
+        central_ids = _v41_central_claim_ids(claims)
+        by_type: dict[str, list[dict[str, Any]]] = {k: [] for k in (*btype_order, "other")}
         for cp in comparisons:
             bt = str(cp.get("baseline_type", "")).lower()
             by_type[bt if bt in by_type else "other"].append(cp)
+        for bk in by_type:
+            by_type[bk].sort(key=lambda cp: 0 if str(cp.get("claim_id") or "").strip().upper() in central_ids else 1)
 
         selected: list[dict[str, Any]] = []
-        buckets = [*_btype_order, "other"]
+        seen_ids: set[int] = set()
+        if central_ids:
+            represented: set[str] = set()
+            for bk in (*btype_order, "other"):
+                for cp in by_type[bk]:
+                    cid = str(cp.get("claim_id") or "").strip().upper()
+                    if cid in central_ids and cid not in represented and len(selected) < limit:
+                        selected.append(cp)
+                        seen_ids.add(id(cp))
+                        represented.add(cid)
+        for bk in by_type:
+            by_type[bk] = [cp for cp in by_type[bk] if id(cp) not in seen_ids]
         while len(selected) < limit:
             progressed = False
-            for bk in buckets:
+            for bk in (*btype_order, "other"):
                 if by_type[bk] and len(selected) < limit:
                     selected.append(by_type[bk].pop(0))
                     progressed = True
@@ -277,18 +499,13 @@ class TechnicalDossier:
             selected.extend(rem[: limit - len(selected)])
         return selected
 
-    def _v41_sorted_gaps(self) -> list[dict[str, Any]]:
+    def _v41_sorted_gaps(self, *, max_items: int = _V41_MAX_GAPS) -> list[dict[str, Any]]:
         tva = self.dossier.get("technical_validity_audit") or {}
-        return sorted(
-            (tva.get("evidence_gaps") or []),
-            key=lambda g: (
-                {"contradicted": 0, "unsupported": 1, "scope_limited": 2, "unobservable": 3}.get(
-                    str(g.get("status", "")).lower(), 4
-                ),
-                {"thesis_fatal": 0, "undetermined": 1, "localized_caveat": 2, "none": 3}.get(
-                    str(g.get("impact", "undetermined")).lower(), 4
-                ),
-            ),
+        return _select_v41_material_gaps(
+            list(tva.get("evidence_gaps") or []),
+            claims=self.dossier.get("claims"),
+            max_items=max_items,
+            max_minor_contradicted=_V41_MAX_MINOR_CONTRADICTED,
         )
 
     def _render_v41_value_block(self) -> list[str]:
@@ -298,57 +515,54 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         nl = d.get("novelty_lenses") or {}
         lines = [
-            f"- **Prior Baseline Consensus:** {pbc.get('prior_intuition', 'N/A')}",
-            f"- **Claimed Knowledge/Pareto Shift:** {pbc.get('claimed_breakthrough_delta', 'N/A')}",
+            f"- **Prior Baseline Consensus:** {_clip_text(pbc.get('prior_intuition', 'N/A'), _V41_MAX_SUMMARY_CHARS)}",
+            f"- **Claimed Knowledge/Pareto Shift:** {_clip_text(pbc.get('claimed_breakthrough_delta', 'N/A'), _V41_MAX_SUMMARY_CHARS)}",
         ]
         if nl:
             lines.append("- **Human Multi-Angle Novelty Lenses (Assuming H=1):**")
             if nl.get("problem_necessity_and_consequence"):
-                lines.append(f"  - Problem Necessity & Consequence: {nl['problem_necessity_and_consequence']}")
+                lines.append(f"  - Problem Necessity & Consequence: {_clip_text(nl['problem_necessity_and_consequence'], _V41_MAX_SUMMARY_CHARS)}")
             if nl.get("paradigm_and_structural_coupling"):
-                lines.append(f"  - Paradigm, Coupling & Amortization vs Concept: {nl['paradigm_and_structural_coupling']}")
+                lines.append(f"  - Paradigm, Coupling & Amortization vs Concept: {_clip_text(nl['paradigm_and_structural_coupling'], _V41_MAX_SUMMARY_CHARS)}")
             if nl.get("pre_paper_insight_and_cross_synthesis"):
-                lines.append(f"  - Pre-Paper Surprise & Cross-Subfield Synthesis: {nl['pre_paper_insight_and_cross_synthesis']}")
+                lines.append(f"  - Pre-Paper Surprise & Cross-Subfield Synthesis: {_clip_text(nl['pre_paper_insight_and_cross_synthesis'], _V41_MAX_SUMMARY_CHARS)}")
             if nl.get("stress_frontier_vs_sandbox"):
-                lines.append(f"  - Frontier Stress-Test vs Sandbox: {nl['stress_frontier_vs_sandbox']}")
+                lines.append(f"  - Frontier Stress-Test vs Sandbox: {_clip_text(nl['stress_frontier_vs_sandbox'], _V41_MAX_SUMMARY_CHARS)}")
+        ordered_claims = _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS)
         lines.append("- **Scoped Claims (Assuming H=1):**")
-        for c in (d.get("claims") or [])[:8]:
-            lines.append(f"  - `{c.get('id', 'C?')}` [{c.get('scope', '')}]: {c.get('statement', '')}")
+        for c in ordered_claims:
+            lines.append(
+                f"  - {_format_v41_claim_tag(c)} [{_clip_text(c.get('scope', ''), _V41_MAX_CLAIM_CHARS)}]: "
+                f"{_clip_text(c.get('statement', ''), _V41_MAX_CLAIM_CHARS)}"
+            )
 
-        comps = self._select_v41_comparisons(d.get("internal_counterfactual_comparisons") or [], limit=12)
+        comps = self._select_v41_comparisons(
+            d.get("internal_counterfactual_comparisons") or [], limit=_V41_MAX_P1, claims=d.get("claims")
+        )
         lines.append("- **Internal Counterfactual Deltas vs B* (Quality / Speedup / Cost / VOI):**")
         for cp in comps:
-            pa = cp.get("pareto_axes") or {}
-            pareto_note = ", ".join(
-                f"{k}={v}" for k, v in pa.items() if v and str(v).upper() != "N/A"
-            )
-            mc = str(cp.get("matched_constraints") or "").strip()
+            pareto_note = _format_v41_pareto_axes(cp.get("pareto_axes"))
+            mc = _clip_text(cp.get("matched_constraints") or "", _V41_MAX_ITEM_CHARS)
             mc_note = f" | Regime={mc}" if mc and mc.upper() != "N/A" else ""
-            spans = ", ".join(cp.get("source_spans") or [])
+            spans = _clip_text(", ".join(cp.get("source_spans") or []), _V41_EXP_SPANS_CHARS)
             lines.append(
-                f"  - `{cp.get('claim_id', 'C?')}` vs `{cp.get('baseline_type', 'prior')}` ({cp.get('baseline_description', '')}{mc_note}): "
-                f"{cp.get('metric', '')}: {cp.get('baseline_value', '?')} -> {cp.get('proposed_value', '?')} "
-                f"({cp.get('net_delta_summary', '')})"
+                f"  - `{cp.get('claim_id', 'C?')}` vs `{cp.get('baseline_type', 'prior')}` "
+                f"({_clip_text(cp.get('baseline_description', ''), _V41_MAX_ITEM_CHARS)}{mc_note}): "
+                f"{_clip_text(cp.get('metric', ''), _V41_MAX_ITEM_CHARS)}: "
+                f"{_clip_text(cp.get('baseline_value', '?'), 80)} -> {_clip_text(cp.get('proposed_value', '?'), 80)} "
+                f"({_clip_text(cp.get('net_delta_summary', ''), _V41_MAX_ITEM_CHARS)})"
                 + (f" [{pareto_note}]" if pareto_note else "")
                 + (f" ({spans})" if spans else "")
             )
 
-        scopes: list[str] = []
-        for h in d.get("hype_and_scope_alignment") or []:
-            sc = str(h.get("supported_scope") or "").strip()
-            if sc and sc.upper() != "N/A" and sc not in scopes:
-                scopes.append(sc)
-        if scopes:
-            lines.append(f"- **Empirical/Theoretical Evaluation Scope:** {'; '.join(scopes[:4])}")
-
         if apa.get("applicable", True):
             if apa.get("relaxation_delta_vs_baseline"):
                 lines.append(
-                    f"- **Natural-Regime Relaxation Behavior (P2b):** {apa.get('relaxation_delta_vs_baseline', '')}"
+                    f"- **Natural-Regime Relaxation Behavior (P2b):** {_clip_text(apa.get('relaxation_delta_vs_baseline', ''), _V41_MAX_PROSE_CHARS)}"
                 )
             if apa.get("boundary_scientific_value"):
                 lines.append(
-                    f"- **Boundary / Rate Insight (P2a={apa.get('origin', 'N/A')}):** {apa.get('boundary_scientific_value', '')}"
+                    f"- **Boundary / Rate Insight (P2a={apa.get('origin', 'N/A')}):** {_clip_text(apa.get('boundary_scientific_value', ''), _V41_MAX_PROSE_CHARS)}"
                 )
         lines.append(
             "- **V-Channel Rule:** Weigh field consequence, conceptual/coupling depth, and net leverage over B*; simplicity removes unfair penalties only."
@@ -362,97 +576,87 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
             "- **Operational Claims, Preconditions & Dependencies:**",
         ]
-        for c in (d.get("claims") or [])[:8]:
-            assm = ", ".join(c.get("assumptions") or []) or "None stated"
-            deps = ", ".join(c.get("dependencies") or []) or "None"
-            lines.append(f"  - `{c.get('id', 'C?')}` (assumptions: {assm}; deps: {deps}): {c.get('statement', '')}")
+        for c in _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS):
+            assm = _clip_text(", ".join(c.get("assumptions") or []) or "None stated", _V41_MAX_ITEM_CHARS)
+            deps = _clip_text(", ".join(c.get("dependencies") or []) or "None", _V41_MAX_ITEM_CHARS)
+            lines.append(
+                f"  - {_format_v41_claim_tag(c)} (assumptions: {assm}; deps: {deps}): "
+                f"{_clip_text(c.get('statement', ''), _V41_MAX_CLAIM_CHARS)}"
+            )
         lines.extend(
             [
-                f"- **Formal Proof & Logic Closure:** {tva.get('proof_and_logic_status', 'N/A')}",
-                f"- **Assumption Origin & Tightest Hypotheses (P2a):** origin={apa.get('origin', 'N/A')}; hypotheses={'; '.join(apa.get('strictest_assumptions') or []) or 'None stated'}",
-                f"- **Boundary / Relaxation Sensitivity (P2b):** {apa.get('relaxation_delta_vs_baseline', 'N/A')}",
-                f"- **Cost Locus & Scenario Proportionality:** {tva.get('compute_and_artifact_status', 'N/A')}",
-                f"- **Leakage / Circularity Integrity:** {tva.get('leakage_or_circularity_check', 'None observed')}",
+                f"- **Formal Proof & Logic Closure:** {_clip_text(tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+                f"- **Assumption Origin & Tightest Hypotheses (P2a):** origin={apa.get('origin', 'N/A')}; hypotheses={_clip_text('; '.join(apa.get('strictest_assumptions') or []) or 'None stated', _V41_MAX_SUMMARY_CHARS)}",
+                f"- **Boundary / Relaxation Sensitivity (P2b):** {_clip_text(apa.get('relaxation_delta_vs_baseline', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+                f"- **Cost Locus & Scenario Proportionality:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+                f"- **Leakage / Circularity Integrity:** {_clip_text(tva.get('leakage_or_circularity_check', 'None observed'), _V41_MAX_PROSE_CHARS)}",
             ]
         )
-        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=8)
+        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=_V41_MAX_ABLATIONS)
         if abls:
             lines.append("- **Causal Interface & Parsimony Checks (P3):**")
             for ab in abls:
                 lines.append(
                     f"  - [{ab.get('status', 'unsupported').upper()}] `{ab.get('claim_id', 'C?')}` "
-                    f"module `{ab.get('target', '')}` vs interface replacement `{ab.get('replacement_baseline', '')}` "
+                    f"module `{_clip_text(ab.get('target', ''), _V41_MAX_ITEM_CHARS)}` vs interface replacement "
+                    f"`{_clip_text(ab.get('replacement_baseline', ''), _V41_MAX_ITEM_CHARS)}` "
                     f"(eq_budget={ab.get('equivalent_budget_preserved', 'unknown')})"
                 )
         gaps = self._v41_sorted_gaps()
         lines.append("- **Tracked Evidence Gaps (Methodology & Assumptions; unobservable != contradicted):**")
         if gaps:
-            for g in gaps[:8]:
-                imp = str(g.get("impact") or "").strip()
-                imp_tag = f" | {imp}" if imp and imp != "undetermined" else ""
-                lines.append(
-                    f"  - [{g.get('status', 'unsupported').upper()}{imp_tag} | `{g.get('claim_id', 'C?')}`] "
-                    f"{g.get('detail', '')} (Causal path: {g.get('causal_path', '')})"
-                )
+            lines.extend(_format_v41_gap_line(g) for g in gaps)
         else:
             lines.append("  - None observed in visible manuscript.")
         return lines
 
     def _render_v41_experiments_block(self) -> list[str]:
-        """Isolated Experiments aspect view: neutral match conditions, balanced P3 ablations, no value delta spin."""
+        """Isolated Experiments aspect view: factual claims, match regimes, P1 outcomes, and balanced P3 ablations."""
         d = self.dossier
         tva = d.get("technical_validity_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
-            f"- **Compute Footprint & Reproducibility:** {tva.get('compute_and_artifact_status', 'N/A')}",
-            f"- **Baseline, Seed & Budget Parity:** {tva.get('baseline_fairness_status', 'N/A')}",
-            "- **Evaluated Claim Scopes (Neutral):**",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
+            f"- **Compute Footprint & Reproducibility:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Baseline, Seed & Budget Parity:** {_clip_text(tva.get('baseline_fairness_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
         ]
-        for c in (d.get("claims") or [])[:8]:
-            lines.append(f"  - `{c.get('id', 'C?')}` scope: {c.get('scope', 'N/A')}")
-        comps = self._select_v41_comparisons(d.get("internal_counterfactual_comparisons") or [], limit=12)
+        # Stage A may have recorded the study size only in its compute routing rationale.
+        rationale = (d.get("routing_hypotheses") or {}).get("rationale")
+        if rationale:
+            lines.append(f"- **Experimental setup and scale (routing context):** {_clip_text(rationale, _V41_MAX_SUMMARY_CHARS)}")
+        lines.append("- **Evaluated Claims & Scopes:**")
+        for c in _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS):
+            lines.append(
+                f"  - {_format_v41_claim_tag(c)} [{_clip_text(c.get('scope', 'N/A'), _V41_MAX_CLAIM_CHARS)}]: "
+                f"{_clip_text(c.get('statement', ''), _V41_MAX_CLAIM_CHARS)}"
+            )
+        comps = self._select_v41_comparisons(
+            d.get("internal_counterfactual_comparisons") or [], limit=_V41_EXP_MAX_P1, claims=d.get("claims")
+        )
         if comps:
-            lines.append("- **Evaluated Comparison Regimes & Match Constraints (P1 Parity Only):**")
-            for cp in comps:
-                mc = str(cp.get("matched_constraints") or "unspecified").strip()
-                spans = ", ".join(cp.get("source_spans") or [])
-                lines.append(
-                    f"  - `{cp.get('claim_id', 'C?')}` vs `{cp.get('baseline_type', 'prior')}` ({cp.get('baseline_description', '')}): "
-                    f"metric={cp.get('metric', 'N/A')}; matched_constraints={mc}"
-                    + (f" ({spans})" if spans else "")
-                )
-        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=8)
+            lines.append("- **Evaluated Comparison Regimes, Match Constraints & Outcomes (P1):**")
+            lines.extend(_format_v41_exp_comparison_line(cp) for cp in comps)
+        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=_V41_MAX_ABLATIONS)
         if abls:
             lines.append("- **Causal Replacement Ablations (P3 — Balanced Positive & Missing/Failed):**")
-            for ab in abls:
-                lines.append(
-                    f"  - [{ab.get('status', 'unsupported').upper()}] `{ab.get('claim_id', 'C?')}` "
-                    f"{ab.get('target', '')} vs `{ab.get('replacement_baseline', '')}` "
-                    f"(eq_budget={ab.get('equivalent_budget_preserved', 'unknown')}): {ab.get('observed_delta', '')}"
-                )
+            lines.extend(_format_v41_ablation_line(ab) for ab in abls)
         gaps = self._v41_sorted_gaps()
         lines.append("- **Tracked Evidence Gaps (Verification, Coverage & Scale; unobservable != contradicted):**")
         if gaps:
-            for g in gaps[:8]:
-                imp = str(g.get("impact") or "").strip()
-                imp_tag = f" | {imp}" if imp and imp != "undetermined" else ""
-                lines.append(
-                    f"  - [{g.get('status', 'unsupported').upper()}{imp_tag} | `{g.get('claim_id', 'C?')}`] "
-                    f"{g.get('detail', '')} (Causal path: {g.get('causal_path', '')})"
-                )
+            lines.extend(_format_v41_gap_line(g) for g in gaps)
         else:
             lines.append("  - None observed in visible manuscript.")
         hypes = list(d.get("hype_and_scope_alignment") or [])
         if hypes:
             lines.append("- **Verified Experimental Scope vs Claims:**")
-            for h in hypes[:4]:
-                lines.append(f"  - [{h.get('status', '')}] supported_scope={h.get('supported_scope', 'N/A')} | note={h.get('gap_evidence', '')}")
+            for h in hypes[:_V41_MAX_HYPES]:
+                lines.append(
+                    f"  - [{h.get('status', '')}] supported_scope={_clip_text(h.get('supported_scope', 'N/A'), _V41_MAX_ITEM_CHARS)} | "
+                    f"note={_clip_text(h.get('gap_evidence', ''), _V41_MAX_ITEM_CHARS)}"
+                )
         return lines
 
     def _render_v41_clarity_block(self) -> list[str]:
@@ -461,28 +665,39 @@ class TechnicalDossier:
         tva = d.get("technical_validity_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
-            f"- **Exposition, Notation & Specification Completeness:** {tva.get('clarity_and_spec_status') or tva.get('proof_and_logic_status', 'N/A')}",
-            f"- **Compute & Artifact Availability:** {tva.get('compute_and_artifact_status', 'N/A')}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
+            f"- **Exposition, Notation & Specification Completeness:** {_clip_text(tva.get('clarity_and_spec_status') or tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Compute & Artifact Availability:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
             "- **Claim & Assumption Precision:**",
         ]
-        for c in (d.get("claims") or [])[:6]:
-            assm = ", ".join(c.get("assumptions") or []) or "None stated"
-            lines.append(f"  - `{c.get('id', 'C?')}` (assumptions: {assm}): {c.get('statement', '')}")
-        spec_terms = ("spec", "hyperparam", "notation", "pseudocode", "ambig", "unclear", "reproduc", "detail", "omit", "defin")
-        spec_notes = [
+        for c in _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS):
+            assm = _clip_text(", ".join(c.get("assumptions") or []) or "None stated", _V41_MAX_ITEM_CHARS)
+            lines.append(
+                f"  - {_format_v41_claim_tag(c)} (assumptions: {assm}): "
+                f"{_clip_text(c.get('statement', ''), _V41_MAX_CLAIM_CHARS)}"
+            )
+        # Filter for clarity relevance first so unrelated rounding slips cannot evict spec findings.
+        relevant_gaps = [
             g
-            for g in self._v41_sorted_gaps()
-            if any(tok in f"{g.get('detail', '')} {g.get('causal_path', '')}".lower() for tok in spec_terms)
+            for g in (tva.get("evidence_gaps") or [])
+            if any(tok in f"{g.get('detail', '')} {g.get('causal_path', '')}".lower() for tok in _V41_CLARITY_SPEC_TERMS)
             or str(g.get("status", "")).lower() == "unobservable"
         ]
+        spec_notes = _select_v41_material_gaps(
+            relevant_gaps,
+            claims=d.get("claims"),
+            max_items=5,
+            max_minor_contradicted=len(relevant_gaps),
+        )
         lines.append("- **Specification & Reporting Notes (unobservable != unclear):**")
         if spec_notes:
             for g in spec_notes[:5]:
-                lines.append(f"  - [{g.get('status', '').upper()} | `{g.get('claim_id', 'C?')}`] {g.get('detail', '')}")
+                lines.append(
+                    f"  - [{g.get('status', '').upper()} | `{g.get('claim_id', 'C?')}`] "
+                    f"{_clip_text(g.get('detail', ''), _V41_MAX_ITEM_CHARS)}"
+                )
         else:
-            lines.append("  - Definitions, experimental specs, and reproduction protocol clearly stated.")
+            lines.append("  - No clarity or specification notes recorded.")
         return lines
 
     def _render_v41_veto_block(self) -> list[str]:
@@ -492,16 +707,15 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
-            f"- **Premise Origin & Artificiality Check (P2a/P2c):** origin={apa.get('origin', 'N/A')} | {apa.get('boundary_scientific_value', 'N/A')}",
-            f"- **Relaxation Collapse Audit (P2b):** {apa.get('relaxation_delta_vs_baseline', 'N/A')}",
-            f"- **Leakage / Circularity Audit:** {tva.get('leakage_or_circularity_check', 'None observed')}",
-            f"- **Proof & Baseline Fairness Integrity:** {tva.get('proof_and_logic_status', 'N/A')} | {tva.get('baseline_fairness_status', 'N/A')}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
+            f"- **Premise Origin & Artificiality Check (P2a/P2c):** origin={apa.get('origin', 'N/A')} | {_clip_text(apa.get('boundary_scientific_value', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Relaxation Collapse Audit (P2b):** {_clip_text(apa.get('relaxation_delta_vs_baseline', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Leakage / Circularity Audit:** {_clip_text(tva.get('leakage_or_circularity_check', 'None observed'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Proof & Baseline Fairness Integrity:** {_clip_text(tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)} | {_clip_text(tva.get('baseline_fairness_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
         ]
         abls = [
             ab
-            for ab in self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=8)
+            for ab in self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=_V41_MAX_ABLATIONS)
             if str(ab.get("status", "")).lower() != "supported"
         ]
         if abls:
@@ -509,25 +723,25 @@ class TechnicalDossier:
             for ab in abls[:6]:
                 lines.append(
                     f"  - [{ab.get('status', 'unsupported').upper()}] `{ab.get('claim_id', 'C?')}` "
-                    f"{ab.get('target', '')} vs `{ab.get('replacement_baseline', '')}`: {ab.get('observed_delta', '')}"
+                    f"{_clip_text(ab.get('target', ''), _V41_MAX_ITEM_CHARS)} vs "
+                    f"`{_clip_text(ab.get('replacement_baseline', ''), _V41_MAX_ITEM_CHARS)}`: "
+                    f"{_clip_text(ab.get('observed_delta', ''), _V41_MAX_ITEM_CHARS)}"
                 )
         gaps = self._v41_sorted_gaps()
         lines.append("- **Tracked Evidence Gaps (Hard-Disqualifier vs Localized Caveat; unobservable != contradicted):**")
         if gaps:
-            for g in gaps[:8]:
-                imp = str(g.get("impact") or "").strip()
-                imp_tag = f" | {imp}" if imp and imp != "undetermined" else ""
-                lines.append(
-                    f"  - [{g.get('status', 'unsupported').upper()}{imp_tag} | `{g.get('claim_id', 'C?')}`] "
-                    f"{g.get('detail', '')} (Causal path: {g.get('causal_path', '')})"
-                )
+            lines.extend(_format_v41_gap_line(g) for g in gaps)
         else:
             lines.append("  - None observed in visible manuscript.")
         hypes = [h for h in (d.get("hype_and_scope_alignment") or []) if h.get("status") != "supported"]
         if hypes:
             lines.append("- **Scope / Hype Overreach Audit:**")
-            for h in hypes[:4]:
-                lines.append(f"  - [{h.get('status', '')}] {h.get('claim_in_abstract', '')} (supported={h.get('supported_scope', 'N/A')}) -> {h.get('gap_evidence', '')}")
+            for h in hypes[:_V41_MAX_HYPES]:
+                lines.append(
+                    f"  - [{h.get('status', '')}] {_clip_text(h.get('claim_in_abstract', ''), _V41_MAX_ITEM_CHARS)} "
+                    f"(supported={_clip_text(h.get('supported_scope', 'N/A'), _V41_MAX_ITEM_CHARS)}) -> "
+                    f"{_clip_text(h.get('gap_evidence', ''), _V41_MAX_ITEM_CHARS)}"
+                )
         return lines
 
     def _render_v41_credibility_block(self) -> list[str]:
@@ -537,40 +751,31 @@ class TechnicalDossier:
         apa = d.get("assumption_perturbation_audit") or {}
         vis = d.get("visibility") or {}
         lines = [
-            f"- **Manuscript Visibility:** body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, appendix_included={vis.get('appendix_included', False)}",
-            f"- **Formal Proof & Logic:** {tva.get('proof_and_logic_status', 'N/A')}",
-            f"- **Baseline & Budget Fairness:** {tva.get('baseline_fairness_status', 'N/A')}",
-            f"- **Leakage / Circularity:** {tva.get('leakage_or_circularity_check', 'None observed')}",
-            f"- **Compute & Artifacts:** {tva.get('compute_and_artifact_status', 'N/A')}",
-            f"- **Assumption Relaxation Check (P2b):** {apa.get('relaxation_delta_vs_baseline', 'N/A')}",
+            f"- **Manuscript Visibility:** {_format_v41_visibility_fields(vis)}",
+            f"- **Formal Proof & Logic:** {_clip_text(tva.get('proof_and_logic_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Baseline & Budget Fairness:** {_clip_text(tva.get('baseline_fairness_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Leakage / Circularity:** {_clip_text(tva.get('leakage_or_circularity_check', 'None observed'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Compute & Artifacts:** {_clip_text(tva.get('compute_and_artifact_status', 'N/A'), _V41_MAX_PROSE_CHARS)}",
+            f"- **Assumption Relaxation Check (P2b):** {_clip_text(apa.get('relaxation_delta_vs_baseline', 'N/A'), _V41_MAX_PROSE_CHARS)}",
         ]
-        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=8)
+        abls = self._select_v41_balanced_ablations(d.get("causal_replacement_ablations") or [], limit=_V41_MAX_ABLATIONS)
         if abls:
             lines.append("- **Causal Replacement Ablations (P3):**")
-            for ab in abls:
-                lines.append(
-                    f"  - [{ab.get('status', 'unsupported').upper()}] `{ab.get('claim_id', 'C?')}` "
-                    f"{ab.get('target', '')} vs `{ab.get('replacement_baseline', '')}` "
-                    f"(eq_budget={ab.get('equivalent_budget_preserved', 'unknown')}): {ab.get('observed_delta', '')}"
-                )
+            lines.extend(_format_v41_ablation_line(ab) for ab in abls)
         gaps = self._v41_sorted_gaps()
         lines.append("- **Tracked Evidence Gaps (6-State + Impact; unobservable != contradicted):**")
         if gaps:
-            for g in gaps[:8]:
-                imp = str(g.get("impact") or "").strip()
-                imp_tag = f" | {imp}" if imp and imp != "undetermined" else ""
-                lines.append(
-                    f"  - [{g.get('status', 'unsupported').upper()}{imp_tag} | `{g.get('claim_id', 'C?')}`] "
-                    f"{g.get('detail', '')} (Causal path: {g.get('causal_path', '')})"
-                )
+            lines.extend(_format_v41_gap_line(g) for g in gaps)
         else:
             lines.append("  - None observed in visible manuscript.")
         hypes = [h for h in (d.get("hype_and_scope_alignment") or []) if h.get("status") != "supported"]
         if hypes:
             lines.append("- **Scope / Framing Misalignments:**")
-            for h in hypes[:4]:
-                lines.append(f"  - [{h.get('status', '')}] {h.get('claim_in_abstract', '')} -> {h.get('gap_evidence', '')}")
+            for h in hypes[:_V41_MAX_HYPES]:
+                lines.append(
+                    f"  - [{h.get('status', '')}] {_clip_text(h.get('claim_in_abstract', ''), _V41_MAX_ITEM_CHARS)} -> "
+                    f"{_clip_text(h.get('gap_evidence', ''), _V41_MAX_ITEM_CHARS)}"
+                )
         return lines
 
     def render_v41_stage_c_brief(self, *, stage_c_truncated: bool | None = None) -> str:
@@ -603,17 +808,16 @@ class TechnicalDossier:
         vis = d.get("visibility") or {}
         lines = [
             f"Soft Routing: {self.locked_routing_header()}",
-            f"- Manuscript Visibility: body_truncated={vis.get('body_truncated', False)}, "
-            f"appendix_available={vis.get('appendix_available', False)}, "
-            f"appendix_included={vis.get('appendix_included', False)}"
+            f"- Manuscript Visibility: {_format_v41_visibility_fields(vis)}"
             + (f", stage_c_truncated={bool(stage_c_truncated)}" if stage_c_truncated is not None else ""),
             "- Operational Claims & Preconditions:",
         ]
-        for c in (d.get("claims") or [])[:8]:
-            assm = ", ".join(c.get("assumptions") or []) or "None stated"
-            deps = ", ".join(c.get("dependencies") or []) or "None"
+        for c in _ordered_v41_claims(d.get("claims"), limit=_V41_MAX_CLAIMS):
+            assm = _clip_text(", ".join(c.get("assumptions") or []) or "None stated", _V41_MAX_ITEM_CHARS)
+            deps = _clip_text(", ".join(c.get("dependencies") or []) or "None", _V41_MAX_ITEM_CHARS)
             lines.append(
-                f"  - `{c.get('id', 'C?')}` [{c.get('scope', 'N/A')}] (assumptions: {assm}; deps: {deps}): {c.get('statement', '')}"
+                f"  - {_format_v41_claim_tag(c)} [{_clip_text(c.get('scope', 'N/A'), _V41_MAX_CLAIM_CHARS)}] "
+                f"(assumptions: {assm}; deps: {deps}): {_clip_text(c.get('statement', ''), _V41_MAX_CLAIM_CHARS)}"
             )
         return "\n".join(lines)
 
@@ -716,7 +920,9 @@ class TechnicalDossier:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        result.pop("technical_review", None)
+        return result
 
 
 def aggregate_stage_a_veto_and_champion(
@@ -762,6 +968,7 @@ def extract_dossier(
     image_paths: list[str | Path] | None = None,
     strict: bool = True,
     visibility_override: dict[str, Any] | None = None,
+    appendix_text: str | None = None,
 ) -> TechnicalDossier:
     """Extract (or load from checkpoint) a Stage A Forensic Technical Dossier for one blind paper."""
     neutral_text = blind_text
@@ -788,6 +995,7 @@ def extract_dossier(
                 checkpoint=checkpoint,
                 image_paths=image_paths,
                 visibility_override=visibility_override,
+                appendix_text=appendix_text,
             )
         elif prompt_version == RULER_PROMPT_VERSION:
             res = evaluate_paper_ruler(

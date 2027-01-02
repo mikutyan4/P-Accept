@@ -665,8 +665,6 @@ def write_catalog(presets):
         if old_manifest.exists():
             old = {p["filename"]: p for p in json.loads(old_manifest.read_bytes())["presets"]}
         new_files = {p["filename"] for p in manifest["presets"]}
-        for filename in sorted(new_files):
-            (stage / filename).replace(OUTPUT / filename)
         # A preset the build has no source for is kept, not unlinked: a partial source list
         # (no MICCAI directory, no OpenAlex) must not delete files it never rebuilt.
         for filename, entry in sorted(old.items()):
@@ -681,8 +679,11 @@ def write_catalog(presets):
         manifest_bytes = compact_json(manifest) + b"\n"
         (stage / "manifest.json").write_bytes(manifest_bytes)
         total_bytes = sum(p["size_bytes"] for p in manifest["presets"]) + len(manifest_bytes)
+        total_bytes += sum(path.stat().st_size for path in OUTPUT.glob("*.npz") if path.is_file())
         if total_bytes > 8_000_000:
             raise ValueError(f"Invalid catalog size: {total_bytes:,} bytes")
+        for filename in sorted(new_files):
+            (stage / filename).replace(OUTPUT / filename)
         (stage / "manifest.json").replace(old_manifest)
 
     print(f"{'Preset':<18} {'Papers':>8} {'Direct PDFs':>12} {'Size (MB)':>11}")
@@ -690,7 +691,7 @@ def write_catalog(presets):
         print(f"{item['key']:<18} {item['count']:>8,} {item['direct_pdf_count']:>12,} {item['size_bytes']/1e6:>11.3f}")
     direct_count = sum(p["direct_pdf_count"] for p in manifest["presets"])
     print(f"{'Total':<18} {manifest['total_papers']:>8,} {direct_count:>12,} {total_bytes/1e6:>11.3f}")
-    print(f"{manifest['total_conferences']} presets. Total size includes manifest.json.")
+    print(f"{manifest['total_conferences']} presets. Total size includes manifest.json and search indexes.")
 
 
 def main():

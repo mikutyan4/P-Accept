@@ -96,7 +96,8 @@ def test_validate_protocol_args_flags_every_shortcut() -> None:
         token_mode="standard",
     )
     devs = validate_protocol_args(shortcuts)
-    assert len(devs) == 9
+    assert len(devs) == 8
+    assert not any("--no-swap-pairwise" in d for d in devs)
 
     save_args = SimpleNamespace(
         k=None, permutations=None, pipeline="v2", ref_selection="topic_matched",

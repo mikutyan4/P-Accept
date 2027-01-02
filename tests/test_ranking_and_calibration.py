@@ -1296,7 +1296,8 @@ def test_fused_dev4_weighted_evaluate_with_v4_rubric_and_rigorous_verifiers(tmp_
     assert "veto_capped" in cal["positioning"]
     assert payload["sanity_check"]["alignment"]["exact_permutation"] is True
     assert payload["sanity_check"]["verdict"] == "POSITIVE_ALIGNMENT"
-    assert payload["pairwise"]["ci_low"] is not None and payload["pairwise"]["ci_high"] is not None
+    assert "pairwise" not in payload and "p_pairwise" not in cal
+    assert payload["technical_reviews"]
     assert payload["oral_comparison"]["recency_logit_offset"] == pytest.approx(-0.7875)
 
     md_text = out_md.read_text(encoding="utf-8")

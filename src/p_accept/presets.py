@@ -17,8 +17,8 @@ from pathlib import Path
 
 import numpy as np
 import pymupdf
-from sklearn.feature_extraction.text import TfidfVectorizer
 
+from p_accept.peer_search import benchmark_mismatch_flags, catalog_scores
 from p_accept.resources import bundled_path
 
 _VENUES = {
@@ -107,20 +107,31 @@ def min_pages_for_venue(venue: str) -> int:
     return 7 if normalize_venue_name(venue) in _FULL_LENGTH_VENUES else 5
 
 
+# Same-venue alternatives for targets that default to ICLR 2027.
+ICLR_2027_ALTERNATIVES = {
+    "ICLR": 2026, "ICML": 2026, "NeurIPS": 2025, "AAAI": 2025,
+    "ACL": 2025, "EMNLP": 2024, "COLM": 2025,
+    "CVPR": 2025, "ICCV": 2025, "ECCV": 2024,
+}
+
+
+def defaults_to_iclr_2027(venue: str, year: int | None) -> bool:
+    return year == 2027 and normalize_venue_name(venue) in ICLR_2027_ALTERNATIVES
+
+
 def reference_pool_choice(
     venue: str, year: int | None, ref_venue: str | None, ref_year: int | None,
 ) -> tuple[str, int | None]:
     """Resolve the peer reference venue & year without changing the target venue or its prior."""
-    if not ref_venue or not str(ref_venue).strip():
-        return venue, ref_year
-    ref = normalize_venue_name(ref_venue)
     target = normalize_venue_name(venue)
-    # Convenient default year mapping for ICML 2027 when --ref-year is omitted.
-    if target == "ICML" and year == 2027 and ref_year is None:
-        if ref == "ICLR":
-            return ref, 2027
-        if ref == "ICML":
-            return ref, 2026
+    ref = normalize_venue_name(ref_venue or "")
+    if defaults_to_iclr_2027(target, year) and ref_year is None:
+        if not ref or ref == "ICLR":
+            ref, ref_year = "ICLR", 2027
+        elif ref == target:
+            return ref, ICLR_2027_ALTERNATIVES[target]
+    if not ref:
+        return venue, ref_year
     if ref != target:
         preset = resolve_preset(ref, target_year=year, ref_year=ref_year)
         if not preset or (ref_year is not None and int(preset["year"]) != int(ref_year)):
@@ -148,6 +159,8 @@ def resolve_preset(
         return None
     if ref_year is not None:
         return next((entry for entry in reversed(entries) if int(entry["year"]) <= ref_year), entries[0])
+    if name == "iclr" and target_year == 2027:
+        return next((entry for entry in entries if int(entry["year"]) == 2027), None)
     if target_year is not None:
         return next((entry for entry in reversed(entries) if int(entry["year"]) < target_year), entries[0])
     return entries[-1]
@@ -190,35 +203,31 @@ def search_preset_peers(
     balanced_tiers: bool = True,
     allowed_tiers: frozenset[str] | None = None,
 ) -> tuple[dict | None, list[dict]]:
-    """Rank the accepted catalog by local TF-IDF cosine similarity."""
+    """Rank the accepted catalog locally, without exposing retrieval features to judges."""
     preset = resolve_preset(venue, target_year=target_year, ref_year=ref_year)
     if preset is None or top_k <= 0:
         return preset, []
     papers = load_preset_papers(preset)
-    if allowed_tiers is not None:
-        # Filter before retrieval so a mostly-poster catalog cannot crowd out
-        # top-tier oral/award/spotlight peers before top_k truncation.
-        papers = [paper for paper in papers if str(paper.get("tier") or "").lower() in allowed_tiers]
     if not papers:
         return preset, []
+    path = _presets_dir() / f"{preset.get('key', '')}.search.npz"
+    scores = catalog_scores(papers, candidate_title, candidate_text, path if path.is_file() else None)
+    if allowed_tiers is not None:
+        # Preserve alignment with the full index and restrict eligibility before top-k.
+        keep = [i for i, p in enumerate(papers) if str(p.get("tier") or "").lower() in allowed_tiers]
+        papers = [papers[i] for i in keep]
+        scores = scores[keep]
 
-    documents = []
-    for paper in papers:
-        title = paper.get("title") or ""
-        keywords = paper.get("keywords") or ""
-        if isinstance(keywords, list):
-            keywords = " ".join(keywords)
-        documents.append(f"{title} {title} {paper.get('area') or ''} {keywords}")
-    query = f"{candidate_title} {candidate_title} {candidate_text[:3000]}"
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", max_features=25000)
-    try:
-        matrix = vectorizer.fit_transform(documents)
-    except ValueError as exc:
-        if "empty vocabulary" not in str(exc):
-            raise
-        scores = np.zeros(len(papers))
+    # Isolate benchmark vs non-benchmark peers; keep full pool (same-class first) only when scarce (< top_k).
+    peer_specs = [(p.get("title") or "", p.get("abstract") or "", p.get("area") or "") for p in papers]
+    mismatches = benchmark_mismatch_flags(candidate_title, candidate_text, peer_specs)
+    same_class = np.flatnonzero(~np.asarray(mismatches, dtype=bool))
+    if len(same_class) >= min(top_k, len(papers)):
+        papers = [papers[i] for i in same_class]
+        scores = scores[same_class]
+        rank_order = np.argsort(-scores, kind="stable")
     else:
-        scores = (vectorizer.transform([query]) @ matrix.T).toarray().ravel()
+        rank_order = sorted(range(len(papers)), key=lambda i: (mismatches[i], -float(scores[i])))
 
     tiers = {str(paper.get("tier") or "").lower() for paper in papers}
     mixed_tiers = balanced_tiers and "poster" in tiers and bool(tiers & _FEATURED_TIERS)
@@ -227,7 +236,7 @@ def search_preset_peers(
     candidate_tokens = title_tokens(candidate_title)
 
     ranked_pool: list[tuple[dict, float]] = []
-    for i in np.argsort(-scores, kind="stable"):
+    for i in rank_order:
         paper = papers[i]
         if candidate_tokens and title_jaccard(candidate_tokens, title_tokens(paper.get("title") or "")) >= 0.80:
             continue
@@ -467,6 +476,26 @@ def read_peer_provenance(directory: Path) -> dict[str, dict]:
     except (OSError, ValueError):
         return {}
     return {name: info for name, info in data.items() if isinstance(info, dict)} if isinstance(data, dict) else {}
+
+
+def cached_reference_pool(directory: Path) -> tuple[str, int] | None:
+    """Identify one catalog only when every current PDF has the same provenance."""
+    provenance = read_peer_provenance(directory)
+    if not provenance:
+        return None
+    pool = None
+    for path in directory.glob("*.pdf"):
+        if not path.is_file():
+            continue
+        record = provenance.get(path.name, {})
+        venue, year = record.get("venue"), record.get("year")
+        if not isinstance(venue, str) or not venue.strip() or type(year) is not int or not 1990 <= year <= 2100:
+            return None
+        current = (normalize_venue_name(venue), year)
+        if pool is not None and pool != current:
+            return None
+        pool = current
+    return pool
 
 
 def write_peer_provenance(directory: Path, provenance: dict[str, dict]) -> None:

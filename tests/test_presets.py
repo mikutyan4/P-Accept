@@ -221,7 +221,7 @@ def test_preset_suggestions_and_complete_download_are_local_first(tmp_path, cata
     suggestions = suggest_same_field_papers("nips", 2025, candidate_text="graph clustering")
     assert suggestions == [{
         "title": "Graph clustering", "year": 2025, "pdf_url": url, "url": url,
-        "doi": "", "tier": "main", "similarity": pytest.approx(0.9608),
+        "doi": "", "tier": "main", "similarity": pytest.approx(1.0),
     }]
     assert fetch_open_access_peers("nips", 2025, tmp_path, k=1) == [tmp_path / "graph.pdf"]
 

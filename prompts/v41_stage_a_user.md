@@ -10,7 +10,7 @@ Return ONLY a single valid JSON object with these exact keys:
   "contribution_type": "<'fallback_default' | 'analytical_diagnostic_route' | 'strict_novelty_ruler'>",
   "evidence_paradigm": "<'empirical' | 'pure_theory' | 'hybrid'>",
   "compute_regime": "<'heavy_compute' | 'light_or_medium_compute' | 'not_applicable' | 'unknown'>",
-  "rationale": "1-2 factual sentences supporting this preliminary routing hypothesis.",
+  "rationale": "1-2 factual sentences supporting this preliminary routing hypothesis (cite tested scale units if reported).",
   "overridable_with_evidence": true
  },
  "prior_baseline_context": {
@@ -20,6 +20,7 @@ Return ONLY a single valid JSON object with these exact keys:
   "claims": [
    {
     "id": "C1",
+    "central": <bool: true for <=3 headline claims>,
     "statement": "Precise operational claim with exact quantifiers and domain bounds.",
     "scope": "Neutral factual summary of datasets, scales, architectures, or formal conditions where tested/proved.",
     "assumptions": ["Explicit hypothesis or deployment precondition"],
@@ -76,7 +77,7 @@ Return ONLY a single valid JSON object with these exact keys:
   {
    "claim_in_abstract": "Concrete headline claim made in title/abstract",
    "supported_scope": "Exact scope substantiated in visible results/proofs",
-   "gap_evidence": "Specific scope or core-claim bottleneck-closure mismatch (surrogate slice vs. headline claim) or 'None observed'",
+   "gap_evidence": "Specific scope, probe-scope, or core-claim bottleneck-closure mismatch (surrogate slice vs. headline claim) or 'None observed'",
    "status": "<'supported' | 'contradicted' | 'unsupported' | 'unobservable' | 'scope_limited'>"
   }
  ],
@@ -84,15 +85,15 @@ Return ONLY a single valid JSON object with these exact keys:
    "proof_and_logic_status": "Factual verification of formal theorems, definitions, and consistency (note any counterexamples or deferred omitted proofs with spans).",
    "baseline_fairness_status": "Same-constraint directness and parity vs. mismatched foils, internal-only dominance, omitted cited rivals, or relaxed win constraints (noting exempt diagnostic controls or novel settings).",
    "leakage_or_circularity_check": "Explicit check for test leakage, metric tautology, or circular selection (or 'None observed').",
-   "compute_and_artifact_status": "Added burden locus (compute, runtime, resources, complexity, human effort), gain-per-cost under realistic vs. optimistic-only conditions relative to target regime tolerance (noting non-real-time/one-off/high-assurance or early capability-unlocking regimes), code availability ('public_repo'|'reconstructible_without_url'|'insufficient_spec'), and missing specs.",
+   "compute_and_artifact_status": "Added burden locus (compute, runtime, resources, complexity, human effort), gain-per-cost under realistic vs. optimistic-only conditions relative to target regime tolerance (noting non-real-time/one-off/high-assurance or early capability-unlocking regimes), code availability ('public_repo'|'reconstructible_without_url'|'insufficient_spec'), missing specs, and deferred/unfinished headline evidence (earned compute only).",
    "clarity_and_spec_status": "Intuition-before-formalism quality, notation unambiguity, structural flow, and hyperparameter/pseudocode/protocol completeness.",
    "evidence_gaps": [
    {
     "claim_id": "C1",
     "status": "<'contradicted' | 'unsupported' | 'unobservable' | 'scope_limited'>",
-    "impact": "<'thesis_fatal' | 'localized_caveat' | 'none'>",
+    "impact": "<'thesis_fatal' | 'core_gap' | 'localized_caveat' | 'none'>",
     "causal_path": "Evidence -> Intermediate claim/mechanism -> Affected headline claim(s)",
-    "detail": "1 crisp factual sentence stating the gap and exact coordinate.",
+    "detail": "1 crisp factual sentence stating the gap and coordinate (<=6 root causes: thesis_fatal>core_gap><=2 localized_caveat; omit non-blocking [UNREADABLE_GLYPH]).",
     "source_spans": ["Sec. 5.1"]
    }
   ]

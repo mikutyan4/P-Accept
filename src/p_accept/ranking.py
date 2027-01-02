@@ -58,12 +58,12 @@ V41_CORE_DIMENSIONS: tuple[str, ...] = (
     "novelty",
     "methodology",
     "experiments",
+    "veto_resistance",
     "overall",
 )
 
 V41_SAVE_DIM_PERMS: dict[str, int] = {
     "clarity": 1,
-    "veto_resistance": 1,
 }
 
 V2_PROMPT_VERSIONS: frozenset[str] = frozenset({"v3_full_veto", "v4_rubric", RULER_PROMPT_VERSION, V41_PROMPT_VERSION})
@@ -174,7 +174,7 @@ Return ONLY a valid JSON object containing ALL {n_papers} IDs exactly once:
 RANKING_V41_OVERALL_SUFFIX = """INDEPENDENT SINGLE-ASPECT EVALUATION — OVERALL MERIT (SCORELESS COMPARATIVE RANKING):
 Compare ALL {n_papers} peers directly head-to-head and rank STRICTLY from BEST to WORST on `overall` acceptance priority:
 - {rubric}
-- Respect each peer's soft routing hypotheses (overridable_with_evidence=true), physical V/H channel facts (treat unobservable truncation strictly as neutral uncertainty), localized_caveat vs thesis_fatal severity separation, and Anti-Clarity-Tax.
+- Respect each peer's soft routing hypotheses (overridable_with_evidence=true), physical V/H channel facts (treat unobservable truncation strictly as neutral uncertainty), localized_caveat vs core_gap vs thesis_fatal severity separation, and Anti-Clarity-Tax.
 - STRICTLY NO NUMERIC SCORES OR RATINGS: compare and order peers directly using ONLY `"ranking"` and `"brief_rationales"`.
 
 Return ONLY a valid JSON object with these exact keys:
@@ -743,22 +743,29 @@ def _v41_stage_b_rubric_text(dim: str) -> tuple[str, str]:
             "`novelty` (Human-Guided Multi-Angle Innovation Ruler | Assuming H=1): Rank FIRST by Gate 1 "
             "(exogenous problem necessity advancing capability, representation, learning dynamics, control, generalization, or foundational theory vs. closed artificial micro-puzzles or static post-hoc archive bookkeeping), "
             "then Gate 2 (new problem/scenario, causal paradigm shift & structural coupling with Anti-Decomposition Bias and Minimal Canonical Protection, pre-paper surprise without hindsight, cross-subfield synthesis, and net leverage over strongest same-constraint B*). "
-            "Credit genuine capability-unlocking proofs of concept despite initial cost; discount gains over mismatched foils, mild gains bought at disproportionate cost inside familiar paradigms, core gains reversing under unrestricted standard execution (absent external hard constraints), and non-`pure_theory` decoupled pairings of an isolated worst-case bound on a known flaw with an independent heuristic.",
+            "Credit genuine capability-unlocking proofs of concept despite initial cost; discount gains over mismatched foils, mild gains bought at disproportionate cost inside familiar paradigms, core gains reversing under unrestricted standard execution (absent external hard constraints), and non-`pure_theory` decoupled pairings of an isolated worst-case bound on a known flaw with an independent heuristic. "
+            "Strip rebranding/wrappers for operational leverage. Cohort is primarily accepted papers; treat all identically.",
         )
     if dim == "methodology":
         return (
             "METHODOLOGY (DESIGN RIGOR)",
             "`methodology`: Rank strictly by design-time & formal soundness: (1) logical/proof closure, (2) exogenous assumption realism vs. bespoke closed-world rules, "
-            "(3) cost-tolerance & return proportionality (added burden's locus—compute, runtime, resources, complexity, human effort—vs. target regime tolerance; exempt non-real-time/one-off/high-assurance regimes and early capability-unlocking proofs of concept, and never cascade heavy_compute single-backbone scope limits), "
+            "(3) cost-tolerance & return proportionality (added burden's locus—compute, runtime, resources, complexity, human effort—vs. target regime tolerance; exempt non-real-time/one-off/high-assurance regimes and early capability-unlocking proofs of concept, and never cascade earned heavy_compute single-backbone scope limits; zero exemption for lightweight wrappers), "
             "(4) causal mechanism parsimony (zero kitchen-sink bloat; concise mechanisms never penalized), and (5) hard-invariant & failure-boundary handling.",
         )
     if dim == "experiments":
         return (
-            "EXPERIMENTS (VALIDATION RIGOR)",
-            "`experiments`: Rank strictly by evidence rigor under `evidence_paradigm` and `compute_regime` + Main-Experiment Scoping "
-            "(`pure_theory` by proof closure, lower bounds, & extremal constructions; `heavy_compute` 1-seed/Single-Locus fairness; auxiliary cross-arch sweeps exempt from multi-seed/full-baseline deductions). "
+            "EXPERIMENTS (VALIDATION RIGOR AND SCALE)",
+            "`experiments`: Assess rigor and experimental scale separately before ranking. Apply Main-Experiment Scoping "
+            "(`pure_theory` by proof closure, lower bounds, & extremal constructions; earned `heavy_compute` 1-seed/Single-Locus fairness; auxiliary cross-arch sweeps exempt from multi-seed/full-baseline deductions). "
+            "For empirical claims, compare the scale actually tested with the scope claimed and with peers testing similar claims under similar constraints. "
+            "Use relevant units such as independent datasets, environments, queries, training volume and model sizes. "
+            "Distinguish independent coverage from repeated splits or seeds, proposed systems from baselines, and measured deployments from simulations. "
+            "Rank materially under-tested generalization or scaling claims below comparably rigorous, well-covered claims even with extensive ablations. "
+            "Never reward raw size alone or penalize compact designs, appropriately scoped proofs of concept, or unknown counts. "
             "Reward primary-metric wins over direct same-constraint external rivals, causal `w/o` ablations, realistic cost reporting, Core-Claim Closure (checking whether locally accurate results actually cover the headline claim's asserted bottleneck and causal chain rather than a decoupled surrogate slice, without penalizing dataset count or scale on `pure_theory`, `Minimal Canonical`, or `heavy_compute` single-locus setups), and frontier stress-testing (Honest-Boundary Protection) "
-            "over omitted cited rivals, internal-variant padding, mismatched-constraint foils, relaxed win constraints, core gains reversing under unrestricted standard execution (absent external hard constraints), disproportionate overhead for mild gains, passive archive counting, or tiny sandboxes—while exempting diagnostic controls, novel settings with stated limits, non-real-time/one-off/high-assurance regimes, and early capability-unlocking proofs of concept.",
+            "over omitted cited rivals, internal-variant padding, mismatched-constraint foils, relaxed win constraints, core gains reversing under unrestricted standard execution (absent external hard constraints), disproportionate overhead for mild gains, passive archive counting, or tiny sandboxes—while exempting diagnostic controls, novel settings with stated limits, non-real-time/one-off/high-assurance regimes, and early capability-unlocking proofs of concept. "
+            "Paradigm rival: Theory=bound; Diag/Mech=confounder & counterfactual; Bench=construct/shortcuts/noise; Method=matched-budget simplest rival. Controlled probes suffice for scoped diag/mech claims; discount overclaimed probes.",
         )
     if dim == "clarity":
         return (
@@ -771,13 +778,13 @@ def _v41_stage_b_rubric_text(dim: str) -> tuple[str, str]:
             "VETO RESISTANCE (KILL-SWITCH AUDIT)",
             "`veto_resistance`: Reserve bottom ranks EXCLUSIVELY for verified `contradicted` `thesis_fatal` disqualifiers (refuted core proof defeating method, data leakage, main-regime collapse to trivial baseline, irreconcilable numerical contradiction) "
             "or moot self-manufactured closed premises vanishing under relaxation; apply proportional discounts when headline claims rely on mismatched-constraint cages, relaxed win constraints after losing on primary metrics, core gains reversing under unrestricted standard execution (absent external hard constraints), or disproportionate overhead masked by optimistic-only reporting. "
-            "NEVER penalize valid diagnostic controls, novel-setting baselines with stated limits, non-real-time/one-off/high-assurance regimes, early capability-unlocking proofs of concept, missing secondary ablations (`localized_caveat`), candid outer Q4 stress boundaries, or `[UNOBSERVABLE]` truncation below serious frontier work.",
+            "NEVER penalize valid diagnostic controls, novel-setting baselines with stated limits, non-real-time/one-off/high-assurance regimes, early capability-unlocking proofs of concept, missing secondary ablations (`localized_caveat`), candid outer Q4 stress boundaries, sporadic `[UNREADABLE_GLYPH]`/harmless rounding, or `[UNOBSERVABLE]` truncation below serious frontier work. Apply proportional discounts for `core_gap` threats without bottom-tier fatal demotions.",
         )
     if dim == "overall":
         return (
             "OVERALL",
-            "`overall` (Expected Scientific Contribution E[H * DeltaV] — Consequence-First Ceiling): Enforce priority order `novelty > methodology > experiments > clarity > veto_resistance`. "
-            "Novelty (exogenous consequence + conceptual depth + pre-paper surprise) sets the contribution ceiling; methodology and experiments (including direct same-constraint baseline wins, scenario-matched cost-to-return, non-reversal under unrestricted execution, and Core-Claim Closure—zero fabrication never equals high realized credibility when evidence covers only a decoupled surrogate slice—honoring diagnostic/novel/non-real-time/PoC/Minimal-Canonical/pure_theory exemptions) determine how much of that ceiling is credibly realized. "
+            "`overall` (Expected Scientific Contribution E[H * DeltaV] — Consequence-First Ceiling): Group `novelty` > `methodology` & `experiments` > `clarity` & `veto_resistance` on credible surviving contribution (cohort is primarily accepted papers; treat all identically). "
+            "Novelty sets the contribution ceiling only when central claims are credibly substantiated; unsubstantiated `novelty` with a `core_gap` must not beat a closed focused paper. Methodology and experiments (including direct same-constraint baseline wins, scenario-matched cost-to-return, non-reversal under unrestricted execution, and Core-Claim Closure—zero fabrication never equals high realized credibility when evidence covers only a decoupled surrogate slice—honoring diagnostic/novel/non-real-time/PoC/Minimal-Canonical/pure_theory exemptions) determine how much of that ceiling is credibly realized. "
             "NEVER sort by zero flaws first—an error-free closed micro-puzzle MUST lose to substantive breakthroughs carrying localized caveats.",
         )
     return (
@@ -1276,6 +1283,21 @@ def _execute_joint_dims(
     return outputs
 
 
+def _exp_primacy_offset(
+    slot_1based: int,
+    n_items: int,
+    *,
+    lam: float = 0.05,
+    tau: float = 1.0,
+) -> float:
+    """Zero-sum exponential primacy offset correcting Slot-1/2 under-ranking in listwise panels."""
+    # Boundary cases: n_items < 3 (no primacy tail) or out-of-range slot -> 0.0.
+    if n_items < 3 or slot_1based < 1 or slot_1based > n_items:
+        return 0.0
+    weights = [math.exp(-idx / tau) for idx in range(n_items)]
+    return lam * (weights[slot_1based - 1] - sum(weights) / n_items)
+
+
 def run_comparative_ranking(
     candidate: TechnicalDossier,
     references: list[TechnicalDossier],
@@ -1359,6 +1381,7 @@ def run_comparative_ranking(
 
     # Store per-dimension rankings in internal item indices [0..n_items-1]
     dim_rankings_idx: dict[str, list[list[int]]] = {d: [] for d in eval_dims}
+    dim_perm_offsets: dict[str, list[float]] = {d: [] for d in eval_dims}
     all_pl_rankings: list[list[int]] = []
     cand_rel_scores: list[float] = []
     ref_rel_scores_all: list[list[float]] = []
@@ -1372,6 +1395,12 @@ def run_comparative_ranking(
         anon_to_idx = spec["anon_to_idx"]
         idx_to_anon = spec["idx_to_anon"]
         anon_ids = spec["anon_ids"]
+        cand_slot_1based = anon_ids.index(idx_to_anon[0]) + 1
+        primacy_off = (
+            _exp_primacy_offset(cand_slot_1based, n_items)
+            if prompt_version == V41_PROMPT_VERSION
+            else 0.0
+        )
         total_pt += pt
         total_ct += ct
         total_lat += lat
@@ -1383,10 +1412,11 @@ def run_comparative_ranking(
             cleaned_aids = _sanitize_ranking_list(rankings_obj.get(dim), anon_ids, strict=True)
             idx_rank = [anon_to_idx[a] for a in cleaned_aids]
             dim_rankings_idx[dim].append(idx_rank)
+            dim_perm_offsets[dim].append(primacy_off)
             if dim == "overall":
                 all_pl_rankings.append(idx_rank)
                 cand_rank_1based = idx_rank.index(0) + 1
-                pct = 1.0 - (cand_rank_1based - 1.0) / max(k_refs, 1)
+                pct = float(np.clip(1.0 - (cand_rank_1based - 1.0) / max(k_refs, 1) + primacy_off, 0.0, 1.0))
                 per_perm_overall_pct.append(pct)
 
         # Extract relative scores only when prompt regime actually emits them (not v4_ruler)
@@ -1420,7 +1450,11 @@ def run_comparative_ranking(
         ranks = [r.index(0) + 1 for r in dim_rankings_idx[dim]]
         mean_r = float(np.mean(ranks))
         dim_mean_ranks[dim] = mean_r
-        dim_percentiles[dim] = float(1.0 - (mean_r - 1.0) / max(k_refs, 1))
+        adj_pcts = [
+            1.0 - (rk - 1.0) / max(k_refs, 1) + off
+            for rk, off in zip(ranks, dim_perm_offsets[dim])
+        ]
+        dim_percentiles[dim] = float(np.clip(np.mean(adj_pcts), 0.0, 1.0))
 
     n_done_perms = max((len(dim_rankings_idx[d]) for d in eval_dims), default=0)
     per_perm_borda_means = [
@@ -2194,6 +2228,140 @@ def _validated_stage_c(
         raise
 
 
+def _is_excerpt_truncated(ex_text: str) -> bool:
+    return any(
+        marker in ex_text
+        for marker in (
+            "[... middle text omitted",
+            "[... middle section omitted",
+            "[... appendix tail trimmed",
+            "[... technical appendix omitted",
+            "[... section trimmed for token budget",
+            "[... lower-priority appendix sections omitted",
+        )
+    )
+
+def _upgrade_trunc_flag(text: str) -> str | None:
+    if "stage_c_truncated=True" in text:
+        return text
+    if "stage_c_truncated=False" in text:
+        return text.replace("stage_c_truncated=False", "stage_c_truncated=True", 1)
+    return None
+
+def _with_stage_c_vis(brief: str, ex_text: str) -> str:
+    if not _is_excerpt_truncated(ex_text):
+        return brief
+    upgraded = _upgrade_trunc_flag(brief)
+    if upgraded is not None:
+        return upgraded
+    if "Stage C Excerpt Visibility" in brief:
+        return brief
+    note = "- **Stage C Excerpt Visibility:** stage_c_truncated=True (do not penalize omitted tables/sections beyond Stage C excerpt)"
+    return f"{brief}\n{note}".strip()
+
+def _challenge_and_defend(
+    pk: str, pex: str, pbrief: str, def_ctx: str,
+    evaluator: BaseOfflineEvaluator, checkpoint: CheckpointStore | None,
+    *, candidate_only: bool,
+) -> dict[str, Any] | None:
+    """Isolated C1/C2 with the original cache keys, including host resume."""
+    p_sys = load_v41_prompt_text("v41_stage_c_prosecutor_system")
+    d_sys = load_v41_prompt_text("v41_stage_c_defender_system")
+    p_dig = v41_prompt_digest("v41_stage_c_prosecutor_system")
+    d_dig = v41_prompt_digest("v41_stage_c_defender_system")
+
+    p_usr = f"FACTUAL SKELETON DIGEST:\n{pbrief or 'N/A'}\n\nMANUSCRIPT EXCERPT:\n{pex}"
+    p_usr_sha = hashlib.sha256(p_usr.encode("utf-8")).hexdigest()[:16]
+    p_ck = CheckpointStore.make_key("v41_c1_pros", p_dig, *CheckpointStore.evaluator_key_parts(evaluator), p_usr_sha)
+    pros_parsed = None
+    if checkpoint is not None:
+        c_p = checkpoint.get(p_ck)
+        if isinstance(c_p, dict) and isinstance(c_p.get("parsed"), dict):
+            try:
+                pros_parsed = validate_v41_prosecutor_payload(c_p["parsed"])
+            except ValueError:
+                pros_parsed = None
+    if pros_parsed is None:
+        if getattr(evaluator, "is_host_subagent", False):
+            evaluator.queue_task(
+                cache_key=p_ck, stage="stage_c_prosecutor", result_field="parsed",
+                system_prompt=p_sys, user_prompt=p_usr, max_tokens=700,
+                record_template={"model": f"{evaluator.provider}:{evaluator.model}"},
+            )
+            return None
+        pros_parsed, _ = _validated_stage_c(
+            evaluator, "stage_c1", p_sys, p_usr, 700, validate_v41_prosecutor_payload,
+            f"Stage C1 Prosecutor ({pk})",
+        )
+        if checkpoint is not None:
+            checkpoint.put(p_ck, {"paper_key": pk, "parsed": pros_parsed})
+
+    if candidate_only:
+        progress.emit_stage("stage_c1", "completed", "Stage C1 prosecutor charges ready")
+    if candidate_only and not pros_parsed["charges"]:
+        # Only legacy full arbitration needs a routing override without charges.
+        return {"charges": [], "resolutions": []}
+
+    import json as _json
+    progress.emit_stage("stage_c2", "running", "Verifying charges against manuscript evidence")
+    charges_str = _json.dumps(pros_parsed, ensure_ascii=False, indent=2)
+    d_usr = f"CLAIMS & VISIBILITY CONTEXT:\n{def_ctx}\n\nPROSECUTOR CHARGES:\n{charges_str}\n\nMANUSCRIPT EXCERPT:\n{pex}"
+    d_usr_sha = hashlib.sha256(d_usr.encode("utf-8")).hexdigest()[:16]
+    d_ck = CheckpointStore.make_key("v41_c2_def", d_dig, *CheckpointStore.evaluator_key_parts(evaluator), d_usr_sha)
+    def_parsed = None
+    expected_cids = {c["charge_id"] for c in pros_parsed["charges"] if c.get("charge_id")}
+
+    def _validate_defender(raw: dict[str, Any]) -> dict[str, Any]:
+        return validate_v41_defender_charge_coverage(validate_v41_defender_payload(raw), expected_cids)
+
+    if checkpoint is not None:
+        c_d = checkpoint.get(d_ck)
+        if isinstance(c_d, dict) and isinstance(c_d.get("parsed"), dict):
+            try:
+                def_parsed = _validate_defender(c_d["parsed"])
+            except ValueError:
+                def_parsed = None
+    if def_parsed is None:
+        if getattr(evaluator, "is_host_subagent", False):
+            evaluator.queue_task(
+                cache_key=d_ck, stage="stage_c_defender", result_field="parsed",
+                system_prompt=d_sys, user_prompt=d_usr, max_tokens=800,
+                record_template={
+                    "model": f"{evaluator.provider}:{evaluator.model}",
+                    "expected_charge_ids": sorted(expected_cids),
+                },
+            )
+            return None
+        def_parsed, _ = _validated_stage_c(
+            evaluator, "stage_c2", d_sys, d_usr, 800, _validate_defender,
+            f"Stage C2 Defender ({pk})",
+        )
+        if checkpoint is not None:
+            checkpoint.put(d_ck, {"paper_key": pk, "parsed": def_parsed})
+
+    return {"charges": pros_parsed["charges"], **def_parsed}
+
+
+def run_candidate_verification(
+    dossier: TechnicalDossier, blind_text: str, evaluator: BaseOfflineEvaluator,
+    checkpoint: CheckpointStore | None,
+) -> dict[str, Any]:
+    """Check the candidate's claims. This path never constructs anchors or judge tasks."""
+    excerpt = _head_tail_excerpt(
+        blind_text, head_chars=28000, tail_chars=14000, preserve_technical_appendix=True,
+    )
+    brief = _with_stage_c_vis(dossier.render_v41_stage_c_brief(), excerpt)
+    context = dossier.render_v41_claims_context(
+        stage_c_truncated=True if _is_excerpt_truncated(excerpt) else None
+    ).strip()
+    result = _challenge_and_defend(
+        dossier.paper_key, excerpt, brief, context, evaluator, checkpoint, candidate_only=True,
+    )
+    if result is None:
+        raise SubagentTasksPending("stage_c_isolated_pd", evaluator.consume_pending_tasks())
+    return result
+
+
 def run_direct_pairwise_verification(
     candidate_key: str,
     candidate_blind_text: str,
@@ -2234,35 +2402,6 @@ def run_direct_pairwise_verification(
     ex_head = 28000 if is_v41 else 24000
     ex_tail = 14000 if is_v41 else 12000
 
-    def _is_excerpt_truncated(ex_text: str) -> bool:
-        return any(
-            marker in ex_text
-            for marker in (
-                "[... middle text omitted",
-                "[... middle section omitted",
-                "[... appendix tail trimmed",
-                "[... technical appendix omitted",
-            )
-        )
-
-    def _upgrade_trunc_flag(text: str) -> str | None:
-        if "stage_c_truncated=True" in text:
-            return text
-        if "stage_c_truncated=False" in text:
-            return text.replace("stage_c_truncated=False", "stage_c_truncated=True", 1)
-        return None
-
-    def _with_stage_c_vis(brief: str, ex_text: str) -> str:
-        if not is_v41 or not _is_excerpt_truncated(ex_text):
-            return brief
-        upgraded = _upgrade_trunc_flag(brief)
-        if upgraded is not None:
-            return upgraded
-        if "Stage C Excerpt Visibility" in brief:
-            return brief
-        note = "- **Stage C Excerpt Visibility:** stage_c_truncated=True (do not penalize omitted tables/sections beyond Stage C excerpt)"
-        return f"{brief}\n{note}".strip()
-
     def _neutral_defender_context(pk: str, pbrief: str, ex_text: str) -> str:
         ex_trunc = _is_excerpt_truncated(ex_text)
         if pk in claims_ctx_lookup and claims_ctx_lookup[pk].strip():
@@ -2292,7 +2431,7 @@ def run_direct_pairwise_verification(
         candidate_blind_text, head_chars=ex_head, tail_chars=ex_tail, preserve_technical_appendix=is_v41
     )
     cand_sha = hashlib.sha256(cand_ex.encode("utf-8")).hexdigest()[:16]
-    if candidate_key in brief_lookup or is_v41:
+    if is_v41:
         brief_lookup[candidate_key] = _with_stage_c_vis(brief_lookup.get(candidate_key, ""), cand_ex)
 
     ref_ex_map: dict[str, str] = {}
@@ -2301,7 +2440,7 @@ def run_direct_pairwise_verification(
             ref_text, head_chars=ex_head, tail_chars=ex_tail, preserve_technical_appendix=is_v41
         )
         ref_ex_map[ref_key] = r_ex
-        if ref_key in brief_lookup or is_v41:
+        if is_v41:
             brief_lookup[ref_key] = _with_stage_c_vis(brief_lookup.get(ref_key, ""), r_ex)
 
     # Optional context-isolated 3-step arbitration (C1 Prosecutor -> C2 Evidence-Bound Defender -> C3 Judge)
@@ -2313,87 +2452,18 @@ def run_direct_pairwise_verification(
             paper_items.extend(
                 (rk, ref_ex_map[rk], brief_lookup.get(rk, "")) for rk, _ in anchor_refs
             )
-        p_sys = load_v41_prompt_text("v41_stage_c_prosecutor_system")
-        d_sys = load_v41_prompt_text("v41_stage_c_defender_system")
-        p_dig = v41_prompt_digest("v41_stage_c_prosecutor_system")
-        d_dig = v41_prompt_digest("v41_stage_c_defender_system")
-
         def _run_pd(item: tuple[str, str, str]) -> tuple[str, str, list[dict[str, Any]]]:
             pk, pex, pbrief = item
-            p_usr = f"FACTUAL SKELETON DIGEST:\n{pbrief or 'N/A'}\n\nMANUSCRIPT EXCERPT:\n{pex}"
-            p_usr_sha = hashlib.sha256(p_usr.encode("utf-8")).hexdigest()[:16]
-            p_ck = CheckpointStore.make_key("v41_c1_pros", p_dig, *CheckpointStore.evaluator_key_parts(evaluator), p_usr_sha)
-            pros_parsed = None
-            if checkpoint is not None:
-                c_p = checkpoint.get(p_ck)
-                if isinstance(c_p, dict) and isinstance(c_p.get("parsed"), dict):
-                    try:
-                        pros_parsed = validate_v41_prosecutor_payload(c_p["parsed"])
-                    except ValueError:
-                        pros_parsed = None
-            if pros_parsed is None:
-                if getattr(evaluator, "is_host_subagent", False):
-                    evaluator.queue_task(
-                        cache_key=p_ck, stage="stage_c_prosecutor", result_field="parsed",
-                        system_prompt=p_sys, user_prompt=p_usr, max_tokens=700,
-                        record_template={"model": f"{evaluator.provider}:{evaluator.model}"},
-                    )
-                    return pk, "", []
-                pros_parsed, _ = _validated_stage_c(
-                    evaluator, "stage_c1", p_sys, p_usr, 700, validate_v41_prosecutor_payload,
-                    f"Stage C1 Prosecutor ({pk})",
-                )
-                if checkpoint is not None:
-                    checkpoint.put(p_ck, {"paper_key": pk, "parsed": pros_parsed})
-
-            if v41_c1_c2_candidate_only:
-                progress.emit_stage("stage_c1", "completed", "Stage C1 prosecutor charges ready")
-                if not pros_parsed["charges"]:
-                    # Coverage forces resolutions == [] and candidate-only mode discards routing_override.
-                    return pk, "", []
-
-            import json as _json
-            # Standard mode overlaps C1 and C2 across different papers.
-            progress.emit_stage("stage_c2", "running", "Verifying charges against manuscript evidence")
-            charges_str = _json.dumps(pros_parsed, ensure_ascii=False, indent=2)
-            def_ctx = _neutral_defender_context(pk, pbrief, pex)
-            d_usr = f"CLAIMS & VISIBILITY CONTEXT:\n{def_ctx}\n\nPROSECUTOR CHARGES:\n{charges_str}\n\nMANUSCRIPT EXCERPT:\n{pex}"
-            d_usr_sha = hashlib.sha256(d_usr.encode("utf-8")).hexdigest()[:16]
-            d_ck = CheckpointStore.make_key("v41_c2_def", d_dig, *CheckpointStore.evaluator_key_parts(evaluator), d_usr_sha)
-            def_parsed = None
-            expected_cids = {c["charge_id"] for c in pros_parsed["charges"] if c.get("charge_id")}
-
-            def validate_defender(payload: dict[str, Any]) -> dict[str, Any]:
-                return validate_v41_defender_charge_coverage(validate_v41_defender_payload(payload), expected_cids)
-
-            if checkpoint is not None:
-                c_d = checkpoint.get(d_ck)
-                if isinstance(c_d, dict) and isinstance(c_d.get("parsed"), dict):
-                    try:
-                        def_parsed = validate_defender(c_d["parsed"])
-                    except ValueError:
-                        def_parsed = None
+            def_parsed = _challenge_and_defend(
+                pk, pex, pbrief, _neutral_defender_context(pk, pbrief, pex), evaluator, checkpoint,
+                candidate_only=v41_c1_c2_candidate_only,
+            )
             if def_parsed is None:
-                if getattr(evaluator, "is_host_subagent", False):
-                    evaluator.queue_task(
-                        cache_key=d_ck, stage="stage_c_defender", result_field="parsed",
-                        system_prompt=d_sys, user_prompt=d_usr, max_tokens=800,
-                        record_template={
-                            "model": f"{evaluator.provider}:{evaluator.model}",
-                            "expected_charge_ids": sorted(expected_cids),
-                        },
-                    )
-                    return pk, "", []
-                def_parsed, _ = _validated_stage_c(
-                    evaluator, "stage_c2", d_sys, d_usr, 800, validate_defender, f"Stage C2 Defender ({pk})",
-                )
-                if checkpoint is not None:
-                    checkpoint.put(d_ck, {"paper_key": pk, "parsed": def_parsed})
-
+                return pk, "", []
             if v41_c1_c2_candidate_only:
                 return pk, "", list(def_parsed["resolutions"])
 
-            _imp_prio = {"thesis_fatal": 0, "undetermined": 1, "localized_caveat": 2, "none": 3}
+            _imp_prio = {"thesis_fatal": 0, "core_gap": 1, "undetermined": 2, "localized_caveat": 3, "none": 4}
             _st_prio = {"contradicted": 0, "unsupported": 1, "scope_limited": 2, "unobservable": 3, "supported": 4, "not_applicable": 5}
             sorted_res = sorted(
                 def_parsed["resolutions"],

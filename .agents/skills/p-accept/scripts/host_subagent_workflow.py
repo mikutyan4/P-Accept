@@ -1,7 +1,7 @@
 """Background Antigravity `run_workflow` driver for P-Accept `host-subagent` mode.
 
 Executes all pending P-Accept evaluation waves (`stage_a*` -> `stage_b` -> `stage_c_prosecutor`
--> `stage_c_defender` -> `stage_c` -> Stage 2 -> `finalize`) inside a single workflow run using a
+-> `stage_c_defender` -> Stage 2 -> `finalize`) inside a single workflow run using a
 bounded `asyncio.Semaphore(3..4)` and disk-staged Stage A verification to prevent truncation.
 
 Launch via `run_workflow(ScriptPath=".agents/skills/p-accept/scripts/host_subagent_workflow.py", Args=...)`
@@ -292,7 +292,7 @@ async def run_host_subagent_pipeline(
     cli_runner: Callable[[list[str], Path, Path], Any] | None = None,
     disk_validator: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
-    """Drive P-Accept CLI waves (`A -> B -> C1 -> C2 -> C3 -> finalize`) via bounded parallel agents."""
+    """Drive P-Accept CLI waves (`A -> B -> C1 -> C2 -> finalize`) via bounded parallel agents."""
     eval_tokens = _normalize_eval_args(raw_args)
     repo_root = _resolve_repo_root(raw_args, workspaces)
     concurrency = _clamp_concurrency(raw_args.get("concurrency", 3))

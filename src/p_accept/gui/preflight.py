@@ -36,7 +36,7 @@ class PreflightService:
         return self._pdf.page_check(
             self._files.get_record(req.candidate_id)["path"], venue=req.venue, year=req.year,
             main_page_limit=req.main_page_limit, refs_dir=refs["path"] if refs else None,
-            ref_venue=req.ref_venue,
+            ref_venue=req.ref_venue, paper_type=req.paper_type,
         )
 
     def check(self, req: EvaluationRequest) -> dict[str, Any]:
@@ -125,7 +125,7 @@ def _to_cli_namespace(
         venue=req.venue,
         year=req.year,
         ref_year=req.ref_year,
-        ref_venue=req.ref_venue,
+        ref_venue=req.ref_venue, paper_type=req.paper_type,
         ref_selection=req.ref_selection,
         token_mode=req.token_mode,
         k=eff_k,
@@ -185,6 +185,10 @@ def _build_cli_preview(
         cmd += ["--ref-selection", req.ref_selection]
     if req.accept_rate is not None:
         cmd += ["--accept-rate", f"{req.accept_rate:.4g}"]
+    if req.ignore_desk_warning:
+        cmd.append("--ignore-desk-warning")
+    if req.paper_type != "main":
+        cmd += ["--paper-type", req.paper_type]
     if req.main_page_limit is not None:
         cmd += ["--main-page-limit", str(req.main_page_limit)]
     if req.token_mode != "save":
@@ -205,10 +209,6 @@ def _build_cli_preview(
         cmd.append("--no-vision")
     if not req.pairwise:
         cmd.append("--no-pairwise")
-    if not req.swap_pairwise:
-        cmd.append("--no-swap-pairwise")
-    if req.pairwise_alpha != 0.35:
-        cmd += ["--pairwise-alpha", f"{req.pairwise_alpha:.3g}"]
     if not req.noise_scaling:
         cmd.append("--no-noise-scaling")
     if not req.oral:

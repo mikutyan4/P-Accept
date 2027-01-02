@@ -213,24 +213,28 @@ def _solve_subagent_task(task: dict) -> dict:
                 m_idx = re.search(r"Incremental tweak (\d+)", body)
                 peers.append((int(m_idx.group(1)) if m_idx else 99, aid))
         others = [aid for _, aid in sorted(peers)]
-        ranked = [*others[:3], cand_id, *others[3:]] if (cand_id and others) else ([cand_id] if cand_id else others)
+        ranked = [cand_id, *others] if cand_id else others
         return {
             "ranking": ranked,
             "brief_rationales": {cand_id: "Strongest paper"} if cand_id else {},
         }
     if stage == "stage_c_prosecutor":
-        return {"charges": []}
+        return {"charges": [{
+            "charge_id": "Q1", "claim_id": "C1", "charge_type": "unablated_confounder",
+            "manuscript_span": "Sec. 4", "challenge": "Was the memory budget held constant?",
+        }]}
     if stage == "stage_c_defender":
-        return {"resolutions": [], "routing_override": {"override": False, "new_contribution_type": None, "new_evidence_paradigm": None, "evidence_reason": "None"}}
-    # stage_c
-    cand_in_a = "SECRET_CAND_BODY_TOKEN" in usr.split("\n[Paper_B]\n", 1)[0]
-    return {
-        "value_comparison": "Candidate wins on value",
-        "credibility_comparison": "Candidate wins on rigor",
-        "routing_override_note": "None",
-        "winner": "A" if cand_in_a else "B",
-        "verdict_reason": "Candidate outperforms peer",
-    }
+        return {
+            "resolutions": [{
+                "charge_id": "Q1", "verification_status": "supported", "impact": "none",
+                "evidence_span": "Table 1", "affected_claims": ["C1"], "resolution_note": "Equal VRAM.",
+            }],
+            "routing_override": {
+                "override": False, "new_contribution_type": None, "new_evidence_paradigm": None,
+                "evidence_reason": "None",
+            },
+        }
+    pytest.fail(f"Unexpected subagent task: {stage}")
 
 
 def test_host_subagent_end_to_end_zero_leak_and_stage2(tmp_path: Path, monkeypatch) -> None:
@@ -329,16 +333,10 @@ def test_host_subagent_end_to_end_zero_leak_and_stage2(tmp_path: Path, monkeypat
     expected_waves = [
         ("stage_a_v41", 11),         # Stage 1 A (v4_1 default)
         ("stage_b", 18),             # Stage 1 B (all 3*6 merged into 1 wave since supports_kv_cache=False)
-        ("stage_c_isolated_pd", 4),  # Stage 1 C1 Prosecutor
-        ("stage_c_isolated_pd", 4),  # Stage 1 C2 Defender
-        ("stage_c", 6),              # Stage 1 C3 Judge (3 anchors * 2)
-        ("stage_c", 2),              # Stage 1 C3 Diagnostic triangle (2)
+        ("stage_c_isolated_pd", 1),  # Candidate challenge
+        ("stage_c_isolated_pd", 1),  # Evidence response reused in Stage 2
         ("stage_a_v41", 10),         # Stage 2 A (candidate dossier already cached from Stage 1!)
         ("stage_b", 18),             # Stage 2 B
-        ("stage_c_isolated_pd", 3),  # Stage 2 C1 Prosecutor (candidate already cached from Stage 1)
-        ("stage_c_isolated_pd", 3),  # Stage 2 C2 Defender (candidate already cached from Stage 1)
-        ("stage_c", 6),              # Stage 2 C3 Judge
-        ("stage_c", 2),              # Stage 2 C3 Diagnostic triangle
     ]
 
     tasks_path = subagent_dir / "tasks.json"
@@ -384,6 +382,7 @@ def test_host_subagent_end_to_end_zero_leak_and_stage2(tmp_path: Path, monkeypat
     assert rc_final == 0
 
     payload = json.loads(out_pdf.with_suffix(".json").read_text(encoding="utf-8"))
+    assert payload["technical_reviews"][0]["resolutions"][0]["charge_id"] == "Q1"
     assert payload["protocol_audit"]["offline_isolation_mode"] == "host_subagent"
     assert payload["protocol_audit"]["vision"] is True
     assert payload["ranking"]["model"] == "host-subagent:gemini-4-hydrogen"

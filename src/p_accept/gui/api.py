@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import threading
@@ -10,6 +11,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from p_accept import __version__
 from p_accept.gui.contracts import EvaluationRequest, GuiError
+from p_accept.presets import cached_reference_pool
 from p_accept.protocol import (
     DEFAULT_TOKEN_MODE,
     LOW_TOKEN_MODE_PERMUTATIONS,
@@ -180,8 +182,24 @@ def _handle_upload(handler: Any, ctx: Any, qs: dict[str, list[str]]) -> None:
     handler.send_json(201, res)
 
 
-def _handle_peers_search(handler: Any, ctx: Any) -> None:
+def _read_peer_request(handler: Any, ctx: Any) -> dict[str, Any]:
+    """Use a registered cache's provenance for preview, preflight and evaluation."""
     body = _read_json_body(handler)
+    refs_id = body.get("refs_id")
+    if refs_id is not None and not isinstance(refs_id, str):
+        raise GuiError(400, "INVALID_FIELD", "refs_id must be a string", field="refs_id")
+    if refs_id and body.get("ref_venue") is None and body.get("ref_year") is None:
+        folder = ctx.files.get_record(_validate_id(refs_id, "refs_id"))
+        if folder["role"] != "refs_dir":
+            raise GuiError(400, "INVALID_FIELD", "Expected a reference folder", field="refs_id")
+        cached = cached_reference_pool(folder["path"])
+        if cached:
+            body["ref_venue"], body["ref_year"] = cached
+    return body
+
+
+def _handle_peers_search(handler: Any, ctx: Any) -> None:
+    body = _read_peer_request(handler, ctx)
     candidate_id = body.get("candidate_id")
     venue = body.get("venue")
     if not isinstance(candidate_id, str) or not candidate_id.strip():
@@ -192,6 +210,8 @@ def _handle_peers_search(handler: Any, ctx: Any) -> None:
     year = body.get("year")
     ref_year = body.get("ref_year")
     ref_venue = body.get("ref_venue")
+    if body.get("refs_id") and ref_venue is None and ref_year is None:
+        ref_venue = venue.strip()  # Unlabeled folders retain the same-venue preview.
     if ref_venue is not None and not isinstance(ref_venue, str):
         raise GuiError(400, "INVALID_FIELD", "ref_venue must be a string", field="ref_venue")
     top = body.get("top", 15)
@@ -304,14 +324,18 @@ def _handle_post_api(handler: Any, ctx: Any, path: str, qs: dict[str, list[str]]
         handler.send_json(201, ctx.files.register_path(raw_path, role=role.strip()))
         return True
     if path == "/api/preflight-check":
-        req = EvaluationRequest.from_dict(_read_json_body(handler))
-        handler.send_json(200, ctx.preflight.check(req))
+        req = EvaluationRequest.from_dict(_read_peer_request(handler, ctx))
+        result = ctx.preflight.check(req)
+        desk = result["page_check"].get("desk_check")
+        if desk and desk["counts"].get("risk"):
+            result["desk_warning_pdf"] = base64.b64encode(ctx.pdf.desk_warning_pdf(desk)).decode("ascii")
+        handler.send_json(200, result)
         return True
     if path == "/api/peers/search":
         _handle_peers_search(handler, ctx)
         return True
     if path == "/api/jobs":
-        req = EvaluationRequest.from_dict(_read_json_body(handler))
+        req = EvaluationRequest.from_dict(_read_peer_request(handler, ctx))
         handler.send_json(202, ctx.jobs.start_evaluation(req))
         return True
     if path == "/api/reports/load":

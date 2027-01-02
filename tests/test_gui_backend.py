@@ -409,7 +409,42 @@ def test_catalog_config_presets_models_examples_benchmarks(gui_env: dict[str, An
 
     status, bench = client.get_json("/api/benchmarks")
     assert status == 200
-    assert isinstance(bench, dict) and len(bench) > 0
+    assert bench["version"] == "v4.3"
+    reviewed, expanded = bench["headline"][:2]
+    assert (reviewed["n"], round(reviewed["value"], 3)) == (55, 0.706)
+    assert (expanded["n"], round(expanded["value"], 3)) == (64, 0.728)
+    for suffix in ("", "_zh"):
+        name = f"v43_benchmarks{suffix}.svg"
+        status, headers, content = client.request("GET", f"/figures/{name}")
+        assert status == 200 and headers["content-type"].startswith("image/svg+xml")
+        assert content == (Path(__file__).resolve().parents[1] / "figures" / name).read_bytes()
+    assert client.request("GET", "/figures/v41_benchmarks.svg")[0] == 404
+
+
+def test_preflight_returns_warning_when_chrome_times_out(gui_env, monkeypatch):
+    from base64 import b64decode
+    from p_accept import pdf_report
+
+    timeouts = []
+    original_run = subprocess.run
+
+    def stall_chrome(cmd, *args, **kwargs):
+        if cmd[0] != "slow-chrome":
+            return original_run(cmd, *args, **kwargs)
+        timeouts.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(pdf_report, "_find_chrome_binary", lambda: "slow-chrome")
+    monkeypatch.setattr(subprocess, "run", stall_chrome)
+    status, result = gui_env["client"].post_json("/api/preflight-check", {
+        "candidate_id": gui_env["ctx"].prefill["candidate_id"],
+        "venue": "ICLR", "year": 2027, "token_mode": "save", "model": "claude-cli:opus",
+    })
+    assert status == 200 and timeouts == [5]
+    assert result["page_check"]["desk_check"]["counts"]["risk"]
+    with pymupdf.open(stream=b64decode(result["desk_warning_pdf"]), filetype="pdf") as doc:
+        assert len(doc) == 1
+        assert "Continue anyway" in " ".join(doc[0].get_text().split())
 
 
 def test_preflight_standard_nonstandard_and_weak_model_gate(gui_env: dict[str, Any]) -> None:
@@ -432,6 +467,15 @@ def test_preflight_standard_nonstandard_and_weak_model_gate(gui_env: dict[str, A
     assert res["requires_protocol_override"] is False
     assert isinstance(res["cli_preview"], list) and "evaluate" in res["cli_preview"]
     assert res["page_check"]["main_body_pages"] >= 1
+    assert res["page_check"]["desk_check"]["profile"] == "ICLR"
+    status, short = client.post_json(
+        "/api/preflight-check",
+        {"candidate_id": cand_id, "venue": "ACL", "year": 2027, "paper_type": "short", "model": "claude-cli:opus"},
+    )
+    assert status == 200
+    assert short["page_check"]["limit"] == short["venue_info"]["main_body_page_limit"] == 4
+    assert "short" in short["cli_preview"]
+    assert short["page_check"]["desk_check"]["paper_type"] == "short"
 
     # Nonstandard protocol requires override
     status, nonstd = client.post_json(
@@ -512,7 +556,7 @@ def test_page_checks_match_evaluate_with_local_and_preset_pools(gui_env, monkeyp
     monkeypatch.setattr(cli, "suggest_same_field_papers", lambda *a, **kw: [])
     monkeypatch.setattr(cli, "fetch_venue_references", lambda **kw: pytest.fail("unexpected download"))
 
-    def check(options, limit, status):
+    def check(options, limit, status, *, paused=False):
         fields = {"venue": "ICML", "year": 2026, **options}
         request = {"candidate_id": cand_id, "model": "codex:gpt-6.2-sol", **fields}
         code, page = client.post_json(f"/api/files/{cand_id}/page-check", fields)
@@ -524,22 +568,23 @@ def test_page_checks_match_evaluate_with_local_and_preset_pools(gui_env, monkeyp
 
         paths = _make_job_paths(gui_env["workspace"] / status)
         argv = build_evaluate_argv(EvaluationRequest.from_dict(request), files=files, job_paths=paths)
-        # A page rejection writes a report. Otherwise the empty local pool stops the run.
-        rc = cli.main([*argv, "--no-pdf"])
-        assert page["will_reject"] is (status == "reject")
-        if page["will_reject"]:
-            assert rc == 0
-            result = json.loads(paths["report_json"].read_text(encoding="utf-8"))["calibration"]
-            assert result["page_limit_rejected"] and result["main_body_page_limit"] == limit
-        else:
-            assert rc == 2 and not paths["report_json"].exists()
+        args = cli._resolve_reference_args(cli.build_parser().parse_args(argv))
+        assert cli._desk_preflight(args) == page["desk_check"]
+        assert not page["will_reject"]
+        assert bool(preflight.get("desk_warning_pdf")) is paused
+        if paused:
+            assert cli.main([*argv, "--no-pdf", "--strict-desk"]) == 2
+            assert not paths["report_json"].exists()
+            assert paths["report_json"].with_suffix(".desk-warning.md").exists()
 
-    check({}, 8, "reject")
+    # A verified submission profile pauses. A budget alone is advisory.
+    check({"year": 2027}, 8, "warn", paused=True)
+    check({}, 8, "warn")
     check(local, None, "no_limit")
-    check({**local, "ref_venue": "ICLR", "ref_year": 2025}, 8, "reject")
+    check({**local, "ref_venue": "ICLR", "ref_year": 2025}, 8, "warn")
     cli._pin_venue_page_limit(refs, "ICML", 2025, 7)
     check(local, 7, "ok")  # exactly limit - 2
-    check({**local, "main_page_limit": 9}, 9, "reject")
+    check({**local, "main_page_limit": 9}, 9, "warn")
     cli._pin_venue_page_limit(refs, "ICML", 2027, 10)
     check(local, None, "no_limit")
 
@@ -559,12 +604,13 @@ def test_page_check_ignores_running_header_like_evaluate(gui_env):
     code, page = gui_env["client"].post_json(f"/api/files/{rec['id']}/page-check", {"venue": "ICML", "year": 2026})
     assert code == 200
     assert page["main_body_pages"] == rec["main_body_pages"] == _load_candidate(path).metadata["main_body_pages"] == 6
-    assert page["status"] == "ok" and not page["will_reject"]
+    assert not page["desk_check"]["counts"].get("risk") and not page["will_reject"]
 
     # The same registered path may be replaced with a revised draft.
     _make_academic_pdf(gui_env["cwd"] / "revision.pdf", pages=6).replace(path)
     code, page = gui_env["client"].post_json(f"/api/files/{rec['id']}/page-check", {"venue": "ICML", "year": 2026})
-    assert code == 200 and page["main_body_pages"] == 5 and page["will_reject"]
+    assert code == 200 and page["main_body_pages"] == 5 and not page["will_reject"]
+    assert page["status"] == "warn" and not page["desk_check"]["counts"].get("risk")
 
 
 def test_peers_search_page_check_and_blind_preview(gui_env: dict[str, Any]) -> None:
@@ -805,41 +851,52 @@ def _wait_for_job_state(client: _GuiClient, job_id: str, targets: set[str], time
     raise AssertionError(f"Job {job_id} did not reach {targets}; last={last}")
 
 
-def test_icml_peer_selector_keeps_icml_calibration(gui_env):
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025), ("NeurIPS", 2025), ("CVPR", 2025)])
+def test_2027_peer_selector_keeps_target_calibration(gui_env, target, prior):
     client = gui_env["client"]
     _, cfg = client.get_json("/api/config")
-    req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": "ICML",
+    req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": target,
+           "year": 2027, "model": "claude-cli:opus"}
+    status, baseline = client.post_json("/api/preflight-check", req)
+    assert status == 200 and baseline["venue_info"]["venue"] == target
+    for options, source, year in [({}, "ICLR", 2027), ({"ref_venue": target, "ref_year": prior}, target, prior)]:
+        status, preview = client.post_json("/api/preflight-check", {**req, **options})
+        assert status == 200 and preview["venue_info"] == baseline["venue_info"]
+        argv = preview["cli_preview"]
+        assert argv[argv.index("--ref-venue") + 1] == source
+        assert argv[argv.index("--ref-year") + 1] == str(year)
+        status, peers = client.post_json("/api/peers/search", {**req, **options})
+        assert status == 200 and peers["preset"]["key"] == f"{source.lower()}_{year}"
+        assert peers["main_body_page_limit"] == baseline["venue_info"]["main_body_page_limit"]
+
+    refs = gui_env["ctx"].files.register_path(gui_env["cwd"], role="refs_dir")
+    status, local = client.post_json("/api/preflight-check", {**req, "refs_id": refs["id"]})
+    assert status == 200 and "--refs-dir" in local["cli_preview"] and "--ref-venue" not in local["cli_preview"]
+
+
+def test_manual_cross_venue_pools(gui_env):
+    client = gui_env["client"]
+    _, cfg = client.get_json("/api/config")
+    req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": "ICML", "ref_venue": "ICLR",
            "year": 2027, "model": "claude-cli:opus"}
     status, baseline = client.post_json("/api/preflight-check", req)
     assert status == 200
-    status, default_peers = client.post_json("/api/peers/search", req)
-    assert status == 200 and default_peers["preset"]["key"] == "icml_2026"
-    req["ref_venue"] = "ICLR"
-    status, preview = client.post_json("/api/preflight-check", req)
-    assert status == 200 and preview["venue_info"] == baseline["venue_info"]
-    argv = preview["cli_preview"]
-    assert argv[argv.index("--ref-venue") + 1] == "ICLR"
-    assert argv[argv.index("--ref-year") + 1] == "2027"
-    status, peers = client.post_json("/api/peers/search", req)
-    assert status == 200
-    assert peers["preset"]["key"] == "iclr_2027"
-    assert peers["main_body_page_limit"] == baseline["venue_info"]["main_body_page_limit"]
     # General cross-venue preset selection works across venues/years and preserves target calibration.
     status, alt_pre = client.post_json("/api/preflight-check", {**req, "ref_year": 2026})
     assert status == 200 and alt_pre["venue_info"] == baseline["venue_info"]
     assert alt_pre["cli_preview"][alt_pre["cli_preview"].index("--ref-year") + 1] == "2026"
-    neurips_base = {
-        "candidate_id": cfg["prefill"]["candidate_id"], "venue": "NeurIPS",
+    isca_base = {
+        "candidate_id": cfg["prefill"]["candidate_id"], "venue": "ISCA",
         "year": 2027, "model": "claude-cli:opus",
     }
-    status, n_base = client.post_json("/api/preflight-check", neurips_base)
-    assert status == 200
-    n_cross = {**neurips_base, "ref_venue": "ICLR", "ref_year": 2027}
-    status, n_pre = client.post_json("/api/preflight-check", n_cross)
-    assert status == 200 and n_pre["venue_info"] == n_base["venue_info"]
-    status, n_peers = client.post_json("/api/peers/search", n_cross)
-    assert status == 200 and n_peers["preset"]["key"] == "iclr_2027"
-    assert n_peers["main_body_page_limit"] == n_base["venue_info"]["main_body_page_limit"]
+    status, base = client.post_json("/api/preflight-check", isca_base)
+    assert status == 200 and "--ref-venue" not in base["cli_preview"]
+    cross = {**isca_base, "ref_venue": "ICLR", "ref_year": 2027}
+    status, pre = client.post_json("/api/preflight-check", cross)
+    assert status == 200 and pre["venue_info"] == base["venue_info"]
+    status, peers = client.post_json("/api/peers/search", cross)
+    assert status == 200 and peers["preset"]["key"] == "iclr_2027"
+    assert peers["main_body_page_limit"] == base["venue_info"]["main_body_page_limit"]
     # Invalid / non-existent preset catalogs still return 400.
     assert client.post_json("/api/preflight-check", {**req, "ref_year": 2020})[0] == 400
     assert client.post_json("/api/peers/search", {**req, "ref_venue": "NONEXISTENT_CONF"})[0] == 400
@@ -852,6 +909,7 @@ def test_resume_after_fast_stage_c_failure(gui_env, monkeypatch):
     _, cfg = client.get_json("/api/config")
     req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": "ICLR", "year": 2027,
            "token_mode": "save", "model": "custom:gpt-6.3-astra"}
+    req["ignore_desk_warning"] = True  # Proceed past the short fixture to exercise resume.
     paths = []
 
     def fake_start(runner):
@@ -945,6 +1003,7 @@ sys.exit(0)
     status, created = client.post_json(
         "/api/jobs",
         {
+            "ignore_desk_warning": True,
             "candidate_id": cand_id,
             "venue": "ICLR",
             "year": 2027,
@@ -994,6 +1053,7 @@ sys.exit(0)
     status, created2 = client.post_json(
         "/api/jobs",
         {
+            "ignore_desk_warning": True,
             "candidate_id": cand_id,
             "venue": "ICLR",
             "year": 2027,
@@ -1051,6 +1111,7 @@ sys.exit(3)
     status, created = client.post_json(
         "/api/jobs",
         {
+            "ignore_desk_warning": True,
             "candidate_id": cand_id,
             "venue": "ICLR",
             "year": 2027,
@@ -1152,10 +1213,10 @@ def test_catalog_iclr2027_telemetry_and_get_session_reload(gui_env: dict[str, An
     assert iclr_list, f"ICLR missing from venues: {presets['venues'][:3]}"
     iclr = iclr_list[0]
     by_2027 = iclr.get("by_year", {}).get("2027") or iclr
-    assert float(by_2027["accept_rate"]) == round(10876 / 42762, 4)
+    assert float(by_2027["accept_rate"]) == round(10876 / 32932, 4)
     assert abs(float(by_2027["noise_ratio_v"]) - 4.21) < 0.02
     assert float(by_2027["n_reviewers"]) == 3.10
-    assert abs(float(by_2027["arbuzov_gamma"]) - 0.84) < 0.02
+    assert abs(float(by_2027["arbuzov_gamma"]) - 1.0) < 0.02
 
     # Peer preview returns actionable source URLs (not blank/dashes)
     _, cfg = client.get_json("/api/config")
@@ -1336,6 +1397,7 @@ def _start_minimal_job(client: _GuiClient, cand_id: str) -> str:
     status, created = client.post_json(
         "/api/jobs",
         {
+            "ignore_desk_warning": True,
             "candidate_id": cand_id,
             "venue": "ICLR",
             "year": 2027,
@@ -1433,6 +1495,7 @@ def test_awaiting_host_waits_while_pdf_render_running(
     status, created = client.post_json(
         "/api/jobs",
         {
+            "ignore_desk_warning": True,
             "candidate_id": cand_id,
             "venue": "ICLR",
             "year": 2027,
@@ -1576,6 +1639,25 @@ def test_handle_cache_count_publishes_cache_hits_and_progress_pct(tmp_path: Path
     assert missing_events == []
 
 
+def test_desk_warning_blocks_job_until_confirmed(gui_env):
+    from base64 import b64decode
+    client = gui_env["client"]
+    _, cfg = client.get_json("/api/config")
+    req = {"candidate_id": cfg["prefill"]["candidate_id"], "venue": "ICML", "year": 2027,
+           "model": "claude-cli:opus"}
+    status, pre = client.post_json("/api/preflight-check", req)
+    assert status == 200 and pre["page_check"]["desk_check"]["counts"]["risk"]
+    with pymupdf.open(stream=b64decode(pre["desk_warning_pdf"]), filetype="pdf") as doc:
+        assert len(doc) == 1 and "--ignore-desk-warning" in doc[0].get_text()
+    status, error = client.post_json("/api/jobs", req)
+    assert status == 422 and error["error"]["code"] == "DESK_WARNING"
+    assert not list((gui_env["workspace"] / "jobs").glob("job_*"))
+    status, _ = client.post_json("/api/jobs", dict(req, ignore_desk_warning="true"))
+    assert status == 400
+    status, ready = client.post_json("/api/preflight-check", dict(req, ignore_desk_warning=True))
+    assert status == 200 and "--ignore-desk-warning" in ready["cli_preview"]
+
+
 # ---------------------------------------------------------------------------
 # 6. Spawn Failure Recovery, Cancel Races, Windows Fallback & SSE Shutdown
 # ---------------------------------------------------------------------------
@@ -1597,6 +1679,7 @@ def test_start_evaluation_spawn_oserror_marks_failed_and_unlocks(
         "year": 2027,
         "token_mode": "save",
         "model": "claude-cli:opus",
+        "ignore_desk_warning": True,
     })
 
     watcher_stops: list[str] = []

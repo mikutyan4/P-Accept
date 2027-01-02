@@ -6,6 +6,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -21,12 +22,12 @@ import yaml
 
 from p_accept.blind import (
     RawPaper,
-    _strip_preamble_keep_from_abstract,
     blind_paper,
     blind_pdf_file,
     compute_equalized_cohort_budget,
     create_sealed_pool,
     render_blind_page_montages,
+    retrieval_text,
 )
 from p_accept.calibration import (
     DEFAULT_FORWARD_YEAR_RECENCY_OFFSET,
@@ -42,6 +43,9 @@ from p_accept.calibration import (
     load_calibrator,
     predict_v41_fused_with_ci,
 )
+from p_accept.desk import inspect_submission
+from p_accept.desk_warning import NOTICE, TITLE, warning_markdown, warning_pdf
+from p_accept.revision_notes import markdown_notes
 from p_accept.dossier import (
     TechnicalDossier,
     aggregate_stage_a_veto_and_champion,
@@ -80,8 +84,12 @@ from p_accept.oral import (
     recency_adjusted_score,
     search_oral_peers,
 )
+from p_accept.peer_search import benchmark_mismatch_flags, local_scores
 from p_accept.presets import (
+    ICLR_2027_ALTERNATIVES,
     PROVISIONAL_TOP,
+    cached_reference_pool,
+    defaults_to_iclr_2027,
     download_preset_peers,
     list_presets,
     load_preset_papers,
@@ -101,13 +109,10 @@ from p_accept.ranking import (
     V41_SAVE_DIM_PERMS,
     ComparativeRankResult,
     DirectPairwiseResult,
-    aggregate_pairwise_results,
     aggregate_rank_results,
     compute_symmetric_borda,
     run_comparative_ranking,
-    run_direct_pairwise_verification,
-    select_stratified_pairwise_anchors,
-    should_escalate_v41_stage_c,
+    run_candidate_verification,
 )
 from p_accept import progress
 from p_accept.protocol import (
@@ -319,20 +324,31 @@ def cmd_presets(args: argparse.Namespace) -> int:
 def _resolve_reference_args(args: argparse.Namespace) -> argparse.Namespace:
     """Only peer selection uses the reference venue. All scoring targets the submission venue."""
     args = copy.copy(args)
-    args.ref_venue, args.ref_year = reference_pool_choice(
-        getattr(args, "venue", ""), getattr(args, "year", None),
-        getattr(args, "ref_venue", None), getattr(args, "ref_year", None),
-    )
+    # Keep an unlabeled local folder on the target venue. Recover a downloaded
+    # catalog's actual year for the receipt, recency adjustment and Stage 2.
+    if getattr(args, "refs_dir", None) and not getattr(args, "ref_venue", None):
+        ref_year = getattr(args, "ref_year", None)
+        cached = cached_reference_pool(Path(args.refs_dir)) if ref_year is None else None
+        args.ref_venue, args.ref_year = cached or (args.venue, ref_year)
+    else:
+        args.ref_venue, args.ref_year = reference_pool_choice(
+            getattr(args, "venue", ""), getattr(args, "year", None),
+            getattr(args, "ref_venue", None), getattr(args, "ref_year", None),
+        )
     args.comparison_preset = None
-    if normalize_venue_name(args.ref_venue) != normalize_venue_name(getattr(args, "venue", "")):
+    # Pin the same-year default too. Never backfill a 2027 comparison with
+    # unverified preprints when only part of the accepted catalog downloads.
+    target = normalize_venue_name(getattr(args, "venue", ""))
+    same_year_iclr = (
+        target == "ICLR" and getattr(args, "year", None) == args.ref_year == 2027
+        and not getattr(args, "refs_dir", None)
+    )
+    if normalize_venue_name(args.ref_venue) != target or same_year_iclr:
         preset = resolve_preset(args.ref_venue, ref_year=args.ref_year)
         if not preset or (args.ref_year is not None and int(preset["year"]) != int(args.ref_year)):
             label = f"{args.ref_venue} {args.ref_year}" if args.ref_year is not None else args.ref_venue
-            raise ValueError(f"Cross-venue reference pool requires the exact bundled preset for {label}.")
+            raise ValueError(f"Reference pool requires the exact bundled preset for {label}.")
         args.comparison_preset = preset
-    elif normalize_venue_name(args.ref_venue) == "ICML" and getattr(args, "year", None) == 2027:
-        print("ICML 2027 defaults to ICML 2026 peers. Use --ref-venue ICLR to select ICLR 2027 instead.",
-              file=sys.stderr)
     return args
 
 
@@ -345,12 +361,7 @@ def cmd_search_peers(args: argparse.Namespace) -> int:
     path = Path(args.candidate)
     candidate = _load_candidate(path)
     title = candidate.title
-    query_text = candidate.abstract or candidate.raw_text
-    if path.suffix.lower() == ".pdf" and not candidate.abstract:
-        abstract, _, _ = _strip_preamble_keep_from_abstract(candidate.raw_text, title=title)
-        query_text = abstract or candidate.raw_text
-    elif path.suffix.lower() in {".txt", ".md"}:
-        title = _first_line_title(candidate.raw_text)
+    query_text = retrieval_text(candidate)
     if getattr(args, "oral_only", False):
         preset, matches, _ = search_oral_peers(
             candidate,
@@ -518,6 +529,7 @@ def _run_single_model_stages(
     independent_dims: bool = True,
     evaluator: BaseOfflineEvaluator | None = None,
     visibility_by_pid: dict[str, dict[str, Any]] | None = None,
+    appendix_by_pid: dict[str, str] | None = None,
     active_dims: tuple[str, ...] | None = None,
     dim_perm_limits: dict[str, int] | None = None,
 ) -> tuple[TechnicalDossier, list[TechnicalDossier], Any]:
@@ -540,6 +552,7 @@ def _run_single_model_stages(
             prompt_version=prompt_ver,
             image_paths=imgs,
             visibility_override=(visibility_by_pid or {}).get(pid),
+            appendix_text=(appendix_by_pid or {}).get(pid) or None,
         )
 
     dossiers_by_id: dict[str, TechnicalDossier] = {}
@@ -563,7 +576,11 @@ def _run_single_model_stages(
     if getattr(ev, "is_host_subagent", False) and ev.pending_tasks:
         pending = ev.consume_pending_tasks()
         stages = {str(t.get("stage") or "stage_a") for t in pending}
-        pending_stage = next(iter(stages)) if len(stages) == 1 else "stage_a"
+        pending_stage = (
+            "stage_a_v41"
+            if "stage_a_v41" in stages
+            else (next(iter(stages)) if len(stages) == 1 else "stage_a")
+        )
         raise SubagentTasksPending(pending_stage, pending)
     rank_res = run_comparative_ranking(
         cand_dossier,
@@ -725,10 +742,12 @@ def _run_blind_cohort_pipeline(
     norm_token_mode = normalize_token_mode(token_mode)
     is_low_token_mode = norm_token_mode in ("save", "min")
     dim_perm_limits = dict(V41_SAVE_DIM_PERMS) if (is_v41 and use_indep and is_low_token_mode and permutations > 1) else None
-    use_diag_triangle = bool(is_v41 and norm_token_mode == "standard")
-    c1_c2_cand_only = bool(is_v41 and is_low_token_mode)
     eff_max_chars, eff_max_montages = compute_equalized_cohort_budget(
-        refs, max_body_chars=max_chars, max_montages=3, preserve_technical_appendix=is_v41
+        refs,
+        max_body_chars=max_chars,
+        max_montages=3,
+        preserve_technical_appendix=is_v41,
+        inline_appendix=not is_v41,
     )
     if eff_max_chars < max_chars or eff_max_montages < 3:
         print(
@@ -744,9 +763,11 @@ def _run_blind_cohort_pipeline(
         unit="papers",
     )
     blind_by_pid: dict[str, str] = {}
+    appendix_by_pid: dict[str, str] = {}
+    stage_c_cand_text = ""
     slot_by_pid: dict[str, int] = {}
     visibility_by_pid: dict[str, dict[str, Any]] = {}
-    for slot_idx, (_, raw_p, _) in enumerate(all_raw_items, start=1):
+    for slot_idx, (is_cand, raw_p, _) in enumerate(all_raw_items, start=1):
         bp = blind_paper(
             raw_p,
             f"Paper_{slot_idx:02d}",
@@ -754,14 +775,17 @@ def _run_blind_cohort_pipeline(
             include_title=False,
             strict=True,
             preserve_technical_appendix=is_v41,
+            inline_appendix=not is_v41,
         )
         blind_by_pid[raw_p.paper_id] = bp.blind_text
+        appendix_by_pid[raw_p.paper_id] = bp.appendix_text
         slot_by_pid[raw_p.paper_id] = slot_idx
         visibility_by_pid[raw_p.paper_id] = bp.visibility
+        if is_cand:
+            stage_c_cand_text = bp.full_blind_text_with_appendix()
 
     cand_blind_text = blind_by_pid[cand.paper_id]
     ref_blind_texts = [blind_by_pid[r.paper_id] for r in refs]
-    ref_blind_map = {r.paper_id: blind_by_pid[r.paper_id] for r in refs}
     progress.emit_stage(
         "blinding",
         "completed",
@@ -773,7 +797,7 @@ def _run_blind_cohort_pipeline(
 
     print(
         f"{stage_prefix}[1/4] Extracting blind Stage A technical dossiers ({1 + len(refs)} papers, "
-        f"pipeline={'v2.5' if use_pairwise else ('v2' if use_v2 else 'v1')}, vision={eff_vision}, workers={workers})..."
+        f"pipeline=v2, vision={eff_vision}, workers={workers})..."
     )
     with tempfile.TemporaryDirectory(prefix="p_accept_montages_") as mdir:
         imgs_by_pid: dict[str, list[str] | None] = {}
@@ -791,7 +815,7 @@ def _run_blind_cohort_pipeline(
         ref_imgs_list = [imgs_by_pid[r.paper_id] for r in refs]
 
         dim_mode = (
-            ("KV-cached 6-dim aspect forks (1-perm clarity/veto)" if dim_perm_limits else "KV-cached 6-dim aspect forks")
+            ("KV-cached 6-dim aspect forks (1-perm clarity)" if dim_perm_limits else "KV-cached 6-dim aspect forks")
             if use_indep
             else "joint 6-dim"
         )
@@ -808,12 +832,11 @@ def _run_blind_cohort_pipeline(
             unit="papers",
         )
         per_model_results: list[tuple[str, TechnicalDossier, Any]] = []
-        primary_ref_dossiers: list[TechnicalDossier] = []
         for m_spec in models_to_run:
             evaluator = evaluators_by_spec[m_spec]
             if resume_stage_c:
                 evaluator = _CheckpointOnlyEvaluator(evaluator)
-            c_dos, r_dossiers, r_res = _run_single_model_stages(
+            c_dos, _, r_res = _run_single_model_stages(
                 m_spec,
                 cand,
                 cand_blind_text,
@@ -829,11 +852,10 @@ def _run_blind_cohort_pipeline(
                 independent_dims=use_indep,
                 evaluator=evaluator,
                 visibility_by_pid=visibility_by_pid,
+                appendix_by_pid=appendix_by_pid,
                 dim_perm_limits=dim_perm_limits,
             )
             per_model_results.append((m_spec, c_dos, r_res))
-            if not primary_ref_dossiers:
-                primary_ref_dossiers = r_dossiers
 
     primary_dossier = per_model_results[0][1]
     ensemble_rank = aggregate_rank_results([r for _, _, r in per_model_results])
@@ -860,118 +882,23 @@ def _run_blind_cohort_pipeline(
             raise _SanityGateBlocked(pre_c_sanity)
         progress.emit_stage("sanity", "completed", str(pre_c_sanity.get("summary") or "Sanity check passed"))
 
-    pairwise_res: DirectPairwiseResult | None = None
-    if use_pairwise:
-        canon_ref_ids = sorted([r.paper_id for r in refs if r.paper_id in ref_blind_map])
-        pw_seed = int(
-            hashlib.sha256(
-                f"pw_anchor:{seed}:{cand.paper_id}:{','.join(canon_ref_ids)}".encode("utf-8")
-            ).hexdigest()[:16],
-            16,
-        )
-        stratum_sizes: list[int] | None = None
-        if is_v41:
-            ordered_ref_ids = [
-                rk for rk in (getattr(ensemble_rank, "ref_ordered_keys", None) or []) if rk in ref_blind_map
-            ]
-            if len(ordered_ref_ids) < len(canon_ref_ids):
-                seen_ids = set(ordered_ref_ids)
-                ordered_ref_ids.extend(rk for rk in canon_ref_ids if rk not in seen_ids)
-            anchors, stratum_sizes = select_stratified_pairwise_anchors(
-                ordered_ref_ids,
-                ref_blind_map,
-                n_anchors=3,
-                seed=pw_seed,
+    # Candidate-only verification. Never generate votes or synthetic pairwise estimates.
+    if use_pairwise and prompt_ver == V41_PROMPT_VERSION:
+        print(f"{stage_prefix}[3/4] Checking candidate claims (C1 challenge, C2 defense)...")
+        progress.emit_stage("stage_c1", "running", f"{stage_prefix}Checking candidate claims")
+        for spec, dossier, _ in per_model_results:
+            dossier.technical_review = run_candidate_verification(
+                dossier, stage_c_cand_text or cand_blind_text, evaluators_by_spec[spec], ckpt
             )
-            anchor_label = "stratified anchors" if stratum_sizes else "accepted anchors"
+        if any(dossier.technical_review["charges"] for _, dossier, _ in per_model_results):
+            progress.emit_stage("stage_c2", "completed", "Evidence checks complete")
         else:
-            anchors, stratum_sizes = select_stratified_pairwise_anchors(
-                canon_ref_ids,
-                ref_blind_map,
-                n_anchors=3,
-                seed=pw_seed,
-            )
-            anchor_label = "stratified anchors"
-
-        locked_meta_map: dict[str, str] | None = {primary_dossier.paper_key: primary_dossier.locked_routing_header()}
-        for rd in primary_ref_dossiers:
-            locked_meta_map[rd.paper_key] = rd.locked_routing_header()
-        v41_brief_map: dict[str, str] | None = None
-        v41_claims_context_map: dict[str, str] | None = None
-        cohort_vis: list[dict[str, Any]] = []
-        if is_v41:
-            v41_brief_map = {primary_dossier.paper_key: primary_dossier.render_v41_stage_c_brief()}
-            v41_claims_context_map = {primary_dossier.paper_key: primary_dossier.render_v41_claims_context()}
-            for rd in primary_ref_dossiers:
-                v41_brief_map[rd.paper_key] = rd.render_v41_stage_c_brief()
-                v41_claims_context_map[rd.paper_key] = rd.render_v41_claims_context()
-            cohort_vis = [visibility_by_pid.get(cand.paper_id, {})] + [
-                visibility_by_pid.get(r.paper_id, {}) for r in refs
-            ]
-
-        duel_mode = "bidirectional A/B+B/A" if use_bidir else "single-order"
-        if is_v41:
-            c1_c2_scope = "cand-only" if c1_c2_cand_only else "all-4"
-            tri_tag = " + triangle" if use_diag_triangle else ""
-            stage_c_desc = f"isolated V/H verification (C1->C2[{c1_c2_scope}] -> C3 Judge{tri_tag}"
-        else:
-            stage_c_desc = "parallel direct pairwise verification"
-        print(
-            f"{stage_prefix}[3/4] Running Stage C {stage_c_desc}, "
-            f"{len(anchors)} {anchor_label}, {duel_mode}, models={len(models_to_run)}, workers={workers})..."
-        )
-        pw_prompt_ver = V41_PROMPT_VERSION if is_v41 else prompt_ver
-        pw_results: list[DirectPairwiseResult] = []
-        for m_spec in models_to_run:
-            if is_v41:
-                progress.emit_stage("stage_c1", "running", f"{stage_prefix}Checking for evidence-based charges")
-            else:
-                progress.emit_stage("stage_c3", "running", f"{stage_prefix}Running pairwise comparisons")
-            r_pw = run_direct_pairwise_verification(
-                cand.paper_id,
-                cand_blind_text,
-                anchors,
-                evaluators_by_spec[m_spec],
-                seed=seed,
-                checkpoint=ckpt,
-                prompt_version=pw_prompt_ver,
-                bidirectional=use_bidir,
-                workers=workers,
-                strict=strict_pairwise,
-                k_refs=len(refs),
-                binary_only=True,
-                locked_meta_map=locked_meta_map,
-                v41_brief_map=v41_brief_map,
-                v41_claims_context_map=v41_claims_context_map,
-                isolated_v41_arbitration=is_v41,
-                v41_c1_c2_candidate_only=c1_c2_cand_only,
-                diagnostic_triangle=use_diag_triangle,
-                stratum_sizes=stratum_sizes,
-            )
-            pw_results.append(r_pw)
-        pairwise_res = aggregate_pairwise_results(pw_results)
-        if not is_v41:
-            progress.emit_stage("stage_c1", "skipped", f"{stage_prefix}Direct comparisons only")
-            progress.emit_stage("stage_c2", "skipped", f"{stage_prefix}Direct comparisons only")
-        progress.emit_stage("stage_c3", "completed", f"{stage_prefix}Stage C3 completed")
-        if is_v41:
-            _, post_esc_reasons = should_escalate_v41_stage_c(
-                ensemble_rank, pairwise_res, visibilities=cohort_vis
-            )
-            mode_reason = "v41_c1_c2_candidate_only" if c1_c2_cand_only else "v41_full_3step_arbitration"
-            esc_reasons = [mode_reason, *post_esc_reasons]
-            pairwise_res.escalated = True
-            pairwise_res.escalation_reasons = list(esc_reasons)
-            for r_pw in pw_results:
-                r_pw.escalated = True
-                r_pw.escalation_reasons = list(esc_reasons)
+            progress.emit_stage("stage_c2", "skipped", "No challenges to check")
     else:
-        print(f"{stage_prefix}[3/4] Skipping Stage C direct pairwise verification (--no-pairwise).")
-        progress.emit_stage("stage_c1", "skipped", "Pairwise disabled (--no-pairwise)")
-        progress.emit_stage("stage_c2", "skipped", "Pairwise disabled (--no-pairwise)")
-        progress.emit_stage("stage_c3", "skipped", "Pairwise disabled (--no-pairwise)")
+        progress.emit_stage("stage_c1", "skipped", "Technical review disabled")
+        progress.emit_stage("stage_c2", "skipped", "Technical review disabled")
 
-    return primary_dossier, ensemble_rank, per_model_results, pairwise_res
+    return primary_dossier, ensemble_rank, per_model_results, None
 
 
 def _resolve_permutations(args: Any, token_mode: str | None = None) -> int:
@@ -1028,15 +955,17 @@ def _run_stage2_oral_cohort(
     oral_dir = Path(explicit) if explicit else refs_dir / "oral"
     fetch = not (explicit or getattr(args, "refs_dir", None))
 
-    p_pct = float(cal_pred.get("p_accept", 0.0)) * 100.0
+    score = cal_pred.get("competitiveness")
     tier_label = str(pos.get("label") or "Accept")
+    if score:
+        tier_label += f", competitiveness {score['score']:.1f}/100"
     ref_venue = getattr(args, "ref_venue", None) or args.venue
     provisional = provisional_preset(ref_venue, prior_yr)
     basket = ("temporary Best Paper / Oral proxies selected by unanimous 4/4 ratings"
               if provisional else
               f"targeting up to {award_quota} Best/Award + {max(0, oral_k - award_quota)} Oral/Spotlight")
     print(
-        f"\n[Stage 2] Your paper has a strong chance of acceptance ({tier_label}, P(Accept) = {p_pct:.1f}%).\n"
+        f"\n[Stage 2] Stage 1 verdict: {tier_label}.\n"
         f"          Taking a little extra time to assess its standing among accepted papers by benchmarking\n"
         f"          it in parallel against {oral_k} disjoint top-tier {ref_venue} {prior_yr} peers "
         f"({basket})..."
@@ -1238,11 +1167,13 @@ def _load_stage1_pool(
     seed: int,
     auto_fetched: bool,
     comparison_preset: dict | None = None,
+    preferred_paths: frozenset[Path] = frozenset(),
 ) -> PoolAuditResult:
     """Use spare papers for selection only, then audit the exact Stage 1 cohort."""
     provenance = read_peer_provenance(refs_dir)
     min_pages = min_pages_for_venue(venue) if auto_fetched else MIN_PEER_PAGES
-    query = f"{candidate.title}\n{candidate.abstract or candidate.raw_text[:2500]}".strip()
+    abstract = retrieval_text(candidate) if ref_selection == "topic_matched" else ""
+    query = f"{candidate.title}\n{abstract[:3000]}".strip()
 
     def audit(peers: list[RawPaper]) -> PoolAuditResult:
         return audit_reference_pool(
@@ -1255,7 +1186,7 @@ def _load_stage1_pool(
     candidates = iter_local_pdfs(
         refs_dir, venue=venue, initial_limit=batch_size, strategy=ref_selection, seed=seed,
         candidate_text=query if ref_selection == "topic_matched" else "",
-        prefer_verified=auto_fetched, provenance=provenance,
+        prefer_verified=auto_fetched, provenance=provenance, preferred_paths=preferred_paths,
     )
     if comparison_preset:
         candidates = _catalog_peers(candidates, comparison_preset, provenance)
@@ -1272,11 +1203,23 @@ def _load_stage1_pool(
 
     eligible = list(zip(pool.valid_refs, pool.peer_audits))
     if ref_selection == "topic_matched":
-        eligible.sort(key=lambda pair: (
-            peer_source_priority(pair[1].provenance) if auto_fetched else 0,
-            -pair[1].topic_similarity,
-            pair[1].sha256_short,
+        peer_texts = [(r.title, retrieval_text(r)) for r in pool.valid_refs]
+        scores = local_scores(candidate.title, abstract, peer_texts)
+        bench_mismatches = benchmark_mismatch_flags(
+            candidate.title,
+            abstract,
+            [(title, text, str(r.metadata.get("area") or "")) for r, (title, text) in zip(pool.valid_refs, peer_texts)],
+        )
+        # Isolate benchmark peers from non-benchmark peers and keep fresh search hits ahead of cache leftovers.
+        # The independent relevance and near-duplicate audit still runs on the final K.
+        order = sorted(range(len(eligible)), key=lambda i: (
+            bench_mismatches[i],
+            peer_source_priority(eligible[i][1].provenance) if auto_fetched else 0,
+            Path(eligible[i][1].source_path) not in preferred_paths,
+            -scores[i],
+            eligible[i][1].sha256_short,
         ))
+        eligible = [eligible[i] for i in order]
         if auto_fetched and k >= 5 and len(eligible) > k:
             _feat_set = {"award", "oral", "spotlight"}
             def _is_feat(pair_item: tuple[RawPaper, Any]) -> bool:
@@ -1316,6 +1259,11 @@ def _perm_std_borda(rank_res: Any) -> float:
     if len(vals) > 1:
         return float(np.std(vals, ddof=1))
     return float(getattr(rank_res, "perm_std_overall", 0.0))
+
+
+def _review_resolutions(dossier: TechnicalDossier) -> dict[str, list[dict[str, Any]]] | None:
+    review = getattr(dossier, "technical_review", None)
+    return {dossier.paper_key: review["resolutions"]} if review else None
 
 
 def _score_stage_d(
@@ -1434,7 +1382,7 @@ def _score_stage_d(
     for _, d_obj, _ in per_model_results:
         if prompt_ver == V41_PROMPT_VERSION:
             rec_sev, rec_reason = reconcile_v41_fatal_flaw_severity(
-                d_obj.dossier, def_by_paper, paper_key=d_obj.paper_key
+                d_obj.dossier, _review_resolutions(d_obj) or def_by_paper, paper_key=d_obj.paper_key
             )
             d_copy = copy.deepcopy(d_obj.dossier)
             d_copy["fatal_flaw_severity"] = rec_sev
@@ -1495,6 +1443,64 @@ def _evaluation_output_paths(args: argparse.Namespace, cand_path: Path) -> tuple
     return md_out, json_out, pdf_out
 
 
+def _desk_preflight(args: argparse.Namespace) -> dict[str, Any]:
+    track = getattr(args, "paper_type", "main")
+    budget = resolve_evaluation_page_limit(
+        args.venue, args.year, main_page_limit=getattr(args, "main_page_limit", None),
+        refs_dir=Path(args.refs_dir) if getattr(args, "refs_dir", None) else None,
+        ref_venue=getattr(args, "ref_venue", None),
+    ) if track == "main" else None
+    return inspect_submission(Path(args.candidate), args.venue, args.year, paper_type=track, page_limit=budget)
+
+
+def _print_desk_risks(desk: dict[str, Any]) -> None:
+    """Keep the warning visible on stderr without coloring redirected logs or JSON."""
+    color = sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb"
+    lines = [f"{TITLE}. {NOTICE}"]
+    lines.extend(f"[risk] {item['detail']}" for item in desk["checks"] if item["status"] == "risk")
+    for line in lines:
+        print(f"\033[1;31m{line}\033[0m" if color else line, file=sys.stderr)
+
+
+def _confirm_desk_warning(args: argparse.Namespace) -> bool:
+    if getattr(args, "strict_desk", False):
+        return False
+    if not getattr(args, "interactive_wizard", False) and not (
+        sys.stdin and sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
+    ):
+        return False
+    try:
+        answer = input("Continue anyway and evaluate this version? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in {"y", "yes"}
+
+
+def cmd_desk_check(args: argparse.Namespace) -> int:
+    try:
+        result = _desk_preflight(args)
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    data = json.dumps(result, indent=2)
+    if args.out:
+        path = Path(args.out)
+        try:
+            _check_report_output(path, Path(args.candidate))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.suffix.lower() == ".pdf":
+                path.write_bytes(warning_pdf(result))
+            else:
+                path.write_text(data + "\n", encoding="utf-8")
+        except (ValueError, OSError, RuntimeError) as exc:
+            print(exc, file=sys.stderr)
+            return 2
+    print(data)
+    if result["counts"].get("risk") and sys.stderr.isatty():
+        _print_desk_risks(result)
+    return 2 if result["counts"].get("blocked") else 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     try:
         args = _resolve_reference_args(args)
@@ -1535,7 +1541,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     blocked_model = model_devs if not weak_override_reason else []
     if blocked_non_model or blocked_model:
         next_steps: list[str] = [
-            "Run with Standard Protocol defaults (K>=10, M>=3, topic_matched, vision ON, independent aspect forks ON, bidirectional pairwise ON) and a frontier evaluator model.",
+            "Run with Standard Protocol defaults (K>=10, M>=3, topic_matched, vision ON, independent aspect forks ON, candidate claim checks ON) and a frontier evaluator model.",
         ]
         if blocked_non_model:
             next_steps.append(
@@ -1579,31 +1585,57 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         progress.emit_stage("preflight", "failed", str(exc))
         print(exc, file=sys.stderr)
         return 2
+    progress.emit_stage("preflight", "completed", "Protocol pre-flight check passed")
+    progress.emit_stage("desk_check", "running", "Checking the target submission format")
+    try:
+        desk = _desk_preflight(args)
+    except (ValueError, OSError) as exc:
+        progress.emit_stage("desk_check", "failed", "Could not check the submission")
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"Local desk check ({desk['profile']}, {desk['paper_type']}) {desk['counts']}")
+    if desk["counts"].get("risk"):
+        _print_desk_risks(desk)
+    for check in desk["checks"]:
+        if check["status"] in {"review", "blocked"}:
+            print(f"[{check['status']}] {check['detail']}")
+    if desk["counts"].get("blocked"):
+        progress.emit_stage("desk_check", "failed", "Cannot read the submission")
+        return 2
+    if desk["counts"].get("risk") and not getattr(args, "ignore_desk_warning", False):
+        # Keep paused reviews separate from scored reports and host completion files.
+        suffix = ".desk-warning.md" if getattr(args, "no_pdf", False) else ".desk-warning.pdf"
+        warning = md_out.with_suffix(suffix)
+        try:
+            _check_report_output(warning, cand_path)
+            warning.parent.mkdir(parents=True, exist_ok=True)
+            if warning.suffix == ".md":
+                warning.write_text(warning_markdown(desk), encoding="utf-8")
+            else:
+                warning.write_bytes(warning_pdf(desk))
+        except (OSError, ValueError, RuntimeError) as exc:
+            progress.emit_stage("desk_check", "failed", "Could not save the warning")
+            print(f"Cannot save desk warning: {exc}", file=sys.stderr)
+            return 2
+        print(f"Desk rejection warning saved to {warning}. No model tokens used.", file=sys.stderr)
+        print("Review paused before peer search. Fix the flagged issues or evaluate this version "
+              "with the warning in the report.", file=sys.stderr)
+        if not _confirm_desk_warning(args):
+            print("To continue later, rerun with --ignore-desk-warning and omit --strict-desk.", file=sys.stderr)
+            progress.emit_stage("desk_check", "failed", "Paused for desk warning", meta={"warning_path": str(warning)})
+            return 2
+    if desk["counts"].get("risk"):
+        desk["warning_acknowledged"] = True
+        print("Continuing with the submission warning recorded in the report.", file=sys.stderr)
+    progress.emit_stage("desk_check", "completed", f"Submission checks {desk['counts']}")
     cand = _load_candidate(cand_path)
     ref_selection = getattr(args, "ref_selection", "topic_matched")
     prior_yr = int(getattr(args, "ref_year", None) or ((args.year - 1) if args.year else 2025))
     required_k = max(min_k_req, eff_k) if not override_reason else max(3, eff_k)
 
-    pinned_limit = resolve_evaluation_page_limit(
-        args.venue, args.year, main_page_limit=getattr(args, "main_page_limit", None),
-        refs_dir=Path(args.refs_dir) if args.refs_dir else None, ref_venue=args.ref_venue,
-    )
-    cand_main_pages = cand.metadata.get("main_body_pages") if cand_path.suffix.lower() == ".pdf" else None
-    if pinned_limit is not None and cand_main_pages is not None and int(cand_main_pages) < int(pinned_limit) - 2:
-        progress.emit_stage("preflight", "failed", f"Main-body pages {cand_main_pages} below limit {pinned_limit - 2}")
-        return _emit_page_limit_reject(
-            args=args,
-            cand=cand,
-            cand_path=cand_path,
-            cand_main_pages=int(cand_main_pages),
-            main_page_limit=int(pinned_limit),
-            prior_yr=prior_yr,
-            ref_selection=ref_selection,
-            prompt_ver=prompt_ver,
-            token_mode=token_mode,
-        )
-
-    progress.emit_stage("preflight", "completed", "Protocol pre-flight check passed")
+    pinned_limit = desk["page_limit"]
+    if pinned_limit is None and desk["paper_type"] == "main":
+        pinned_limit = lookup_venue_page_limit(args.venue, year=args.year)
     progress.emit_stage("peers", "running", f"Assembling reference pool for {args.ref_venue} ({prior_yr})")
     comparison_preset = args.comparison_preset
     resume_stage_c = bool(getattr(args, "resume_stage_c", False))
@@ -1611,6 +1643,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         print("Stage C resume requires the original checkpoint file.", file=sys.stderr)
         return 2
     auto_fetched = False
+    preferred_paths = []
     if args.refs_dir:
         refs_dir = Path(args.refs_dir)
     else:
@@ -1627,7 +1660,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         eff_topic = (getattr(args, "ref_topic", "") or "").strip()
         if not eff_topic and ref_selection == "topic_matched":
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
-        query_text = (cand.abstract or cand.raw_text) if ref_selection == "topic_matched" else ""
+        query_text = retrieval_text(cand) if ref_selection == "topic_matched" else ""
         if resume_stage_c:
             print(f"[0/4] Reusing local peers in {refs_dir} for Stage C resume.")
         elif comparison_preset:
@@ -1639,23 +1672,25 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 query_text or eff_topic, args.ref_venue, ref_year=prior_yr,
                 candidate_title=cand.title, top_k=max(40, required_k),
             )
-            download_preset_peers(comparison_preset, matches, k=required_k, cache_dir=refs_dir,
-                                  max_attempts=len(matches))
+            downloaded = download_preset_peers(comparison_preset, matches, k=required_k, cache_dir=refs_dir,
+                                               max_attempts=len(matches))
+            preferred_paths = downloaded["pdf_paths"]
         else:
             print(
                 f"[0/4] Auto-fetching {required_k} same-field accepted {args.ref_venue} ({prior_yr}) papers "
                 f"(subfield: {eff_topic or 'venue-wide'}) via presets, OpenAlex, or arXiv into {refs_dir}..."
             )
-            fetch_venue_references(
+            preferred_paths = fetch_venue_references(
                 venue=args.ref_venue, year=prior_yr, out_dir=refs_dir, count=required_k, topic=eff_topic,
                 candidate_text=query_text, candidate_title=cand.title, seed=args.seed,
             )
-        if pinned_limit is not None and not comparison_preset:
+        if pinned_limit is not None and not comparison_preset and not resume_stage_c:
             _pin_venue_page_limit(refs_dir, args.venue, args.year, pinned_limit)
 
     pool_audit = _load_stage1_pool(
         cand, refs_dir, venue=args.ref_venue, k=max(0, eff_k), ref_selection=ref_selection,
         seed=args.seed, auto_fetched=auto_fetched, comparison_preset=comparison_preset,
+        preferred_paths=frozenset(preferred_paths),
     )
     refs = pool_audit.valid_refs
     enrich_peer_tiers_from_presets(
@@ -1677,7 +1712,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             args.ref_venue,
             prior_yr,
             topic=eff_topic,
-            candidate_text=cand.abstract or cand.raw_text,
+            candidate_text=retrieval_text(cand),
             candidate_title=cand.title,
             limit=max(required_k, 10),
             allow_openalex=auto_fetched,
@@ -1762,9 +1797,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     if not weights_path.exists():
         print(f"Calibration weights not found at {weights_path}. Run calibration first.", file=sys.stderr)
         return 1
-    if getattr(args, "pairwise_weights", None) and not Path(args.pairwise_weights).exists():
-        print(f"Pairwise calibration weights not found at {args.pairwise_weights}.", file=sys.stderr)
-        return 1
+    if getattr(args, "pairwise_weights", None):
+        print("Ignoring obsolete pairwise weights. Stage D uses the listwise model.", file=sys.stderr)
     cal = load_calibrator(weights_path)
     if not override_reason and (
         isinstance(cal, MonotoneBordaCalibrator) or tuple(cal.feature_names) != V41_FEATURE_COLUMNS
@@ -1871,7 +1905,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     progress.emit_stage(
         "stage_d",
         "completed",
-        f"P(Accept) = {float(cal_pred.get('p_accept', 0.0)) * 100:.1f}%",
+        f"Competitiveness = {cal_pred['competitiveness']['score']:.1f}/100",
     )
 
     actual_vision_used = bool(
@@ -1933,6 +1967,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     )
 
     protocol_receipt["ref_venue"] = args.ref_venue
+    protocol_receipt["main_body_page_limit"] = desk["page_limit"]
+    protocol_receipt["main_body_pages"] = desk["main_pages"]
     try:
         oral_comparison = _run_stage2_oral_cohort(
             args=args,
@@ -1967,10 +2003,16 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     if prompt_ver == V41_PROMPT_VERSION:
         def_by_paper = getattr(pairwise_res, "defender_by_paper", None) if pairwise_res is not None else None
         rec_sev, rec_reason = reconcile_v41_fatal_flaw_severity(
-            report_dossier, def_by_paper, paper_key=primary_dossier.paper_key
+            report_dossier, _review_resolutions(primary_dossier) or def_by_paper, paper_key=primary_dossier.paper_key
         )
         report_dossier["fatal_flaw_severity"] = rec_sev
         report_dossier["fatal_flaw_reason"] = rec_reason
+    reviews = [
+        {"model": spec, **dossier.technical_review}
+        for spec, dossier, _ in per_model_results if getattr(dossier, "technical_review", None)
+    ]
+    protocol_receipt["candidate_verification"] = bool(reviews)
+    protocol_receipt["scoring"] = "listwise"
     report_md = format_report_markdown(
         display_title,
         args.venue,
@@ -1994,6 +2036,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         "token_mode": token_mode,
         "venue_noise_info": {"noise_ratio_v": noise_v, "n_reviewers": n_rev},
         "protocol_audit": protocol_receipt,
+        "technical_reviews": reviews,
+        "desk_check": desk,
         "sanity_check": stage1_sanity,
         "peer_alignment": stage1_alignment,
         "reference_pool": protocol_receipt["references"],
@@ -2040,10 +2084,11 @@ def _write_evaluation_outputs(
     ref_venue = getattr(args, "ref_venue", None) or args.venue
     payload["ref_venue"] = ref_venue
     target_label = f"{args.venue} {args.year}" if args.year else str(args.venue)
-    if normalize_venue_name(ref_venue) != normalize_venue_name(args.venue) or (
-        normalize_venue_name(args.venue) == "ICML" and args.year == 2027
-    ):
-        report_md += f"\n\nThis {target_label} evaluation uses the {ref_venue} {payload['ref_year']} reference pool.\n"
+    has_recommendation = defaults_to_iclr_2027(args.venue, args.year)
+    if normalize_venue_name(ref_venue) != normalize_venue_name(args.venue) or has_recommendation:
+        recommended = has_recommendation and (ref_venue, payload["ref_year"]) == ("ICLR", 2027)
+        tag = " (recommended)" if recommended else ""
+        report_md += f"\n\nThis {target_label} evaluation uses the {ref_venue} {payload['ref_year']} reference pool{tag}.\n"
     provisional_meta = _provisional_stage2_metadata(payload, ref_venue)
     if provisional_meta:
         payload["provisional_top"] = provisional_meta
@@ -2052,6 +2097,7 @@ def _write_evaluation_outputs(
             "proxies. Official award and presentation designations are pending.\n"
         )
 
+    report_md += markdown_notes(payload)
     pdf_lang = str(getattr(args, "lang", "en") or "en")
     md_out.write_text(report_md, encoding="utf-8")
     # Signal PDF rendering before report.json appears so awaiting_host watchers do not finalize early.
@@ -2085,120 +2131,6 @@ def _write_evaluation_outputs(
     print(saved_msg)
     print("\n" + report_md)
     return 0
-
-
-def _emit_page_limit_reject(
-    *,
-    args: argparse.Namespace,
-    cand: RawPaper,
-    cand_path: Path,
-    cand_main_pages: int,
-    main_page_limit: int,
-    prior_yr: int,
-    ref_selection: str,
-    prompt_ver: str,
-    token_mode: str,
-) -> int:
-    """Directly reject manuscripts whose main body is more than 2 pages below the venue limit (0 LLM tokens)."""
-    yaml_pi, noise_v, n_rev = lookup_venue_params(
-        args.venue, year=args.year, warn=getattr(args, "accept_rate", None) is None
-    )
-    pi_v = float(args.accept_rate) if getattr(args, "accept_rate", None) is not None else yaml_pi
-    display_title = cand.title.strip() if (cand.title and cand.title.strip()) else cand_path.name
-    reason = (
-        f"Main-body page count ({cand_main_pages}) is below threshold {main_page_limit - 2} "
-        f"(venue main_body_page_limit={main_page_limit} for {args.venue}"
-        f"{f' {args.year}' if args.year else ''})."
-    )
-    print(f"[Page Limit Gate] Direct Reject (0 LLM tokens): {reason}")
-    reject_pos = classify_positioning(
-        0.005,
-        pi_v,
-        fatal_flaw_severity="fatal",
-        champion_strength="none",
-        p_single_shot=0.005,
-        venue_noise_ratio=noise_v,
-        venue_n_reviewers=n_rev,
-    )
-    cal_pred: dict[str, Any] = {
-        "p_accept": 0.005,
-        "ci_low": 0.005,
-        "ci_high": 0.005,
-        "p_oracle": 0.005,
-        "oracle_ci_low": 0.005,
-        "oracle_ci_high": 0.005,
-        "p_single_shot": 0.005,
-        "single_shot_ci_low": 0.005,
-        "single_shot_ci_high": 0.005,
-        "venue_accept_rate": pi_v,
-        "positioning": reject_pos,
-        "bayes_decision": "Reject",
-        "page_limit_rejected": True,
-        "main_body_pages": cand_main_pages,
-        "main_body_page_limit": main_page_limit,
-    }
-    primary_rank = ComparativeRankResult(
-        candidate_key=cand.paper_id,
-        model="rule:page_limit_gate",
-        k_refs=0,
-        n_permutations=0,
-        dim_percentiles={},
-        dim_mean_ranks={},
-        borda_mean=0.0,
-        candidate_rationales=[reason],
-    )
-    report_dossier: dict[str, Any] = {
-        "paper_core_claim": (cand.abstract[:300].strip() if cand.abstract else reason),
-        "fatal_flaw_severity": "fatal",
-        "fatal_flaw_reason": reason,
-        "key_strengths": [],
-        "key_weaknesses_and_gaps": [reason],
-        "champion_strength": "none",
-        "champion_reason": "Rejected by pre-evaluation main-body page limit gate.",
-    }
-    protocol_receipt: dict[str, Any] = {
-        "status_label": "PAGE LIMIT REJECT",
-        "compliant": True,
-        "k_refs": 0,
-        "permutations": 0,
-        "vision": False,
-        "pairwise": False,
-        "bidirectional_pairwise": False,
-        "ref_selection": ref_selection,
-        "offline_isolation_mode": "hard_sandbox",
-        "main_body_pages": cand_main_pages,
-        "main_body_page_limit": main_page_limit,
-        "ref_year": prior_yr,
-        "ref_venue": getattr(args, "ref_venue", None) or args.venue,
-        "references": [],
-    }
-    report_md = format_report_markdown(
-        display_title,
-        args.venue,
-        primary_rank,
-        cal_pred,
-        report_dossier,
-        venue_noise_info=(noise_v, n_rev),
-        protocol_audit=protocol_receipt,
-    )
-    payload: dict[str, Any] = {
-        "candidate": str(cand_path),
-        "candidate_title": display_title,
-        "venue": args.venue,
-        "year": args.year,
-        "ref_year": prior_yr,
-        "pipeline": "v2",
-        "prompt_version": prompt_ver,
-        "token_mode": token_mode,
-        "venue_noise_info": {"noise_ratio_v": noise_v, "n_reviewers": n_rev},
-        "protocol_audit": protocol_receipt,
-        "reference_pool": [],
-        "calibration": cal_pred,
-        "ranking": primary_rank.to_dict(),
-        "dossier": report_dossier,
-        "oral_comparison": None,
-    }
-    return _write_evaluation_outputs(args=args, cand_path=cand_path, report_md=report_md, payload=payload)
 
 
 def _is_host_subagent_spec(spec: str) -> bool:
@@ -2244,7 +2176,7 @@ def _emit_pending_subagent_instructions(
         f"Next steps for the host agent (strict anti-leakage):\n"
         f"  • If `run_workflow` tool is detected (AGY): launch ONE background `run_workflow` script "
         f"(.agents/skills/p-accept/scripts/host_subagent_workflow.py with Semaphore(3~4) driving "
-        f"A -> B -> C1 -> C2 -> C3 -> finalize and Stage A disk validation); do NOT manually loop `invoke_subagent`.\n"
+        f"A -> B -> C1 -> C2 -> finalize and Stage A disk validation); do NOT manually loop `invoke_subagent`.\n"
         f"  • If `run_workflow` is unavailable: if conversation context is heavy, advise starting a fresh "
         f"conversation or `/compact` first, then run small isolated batches (<= 3-4 concurrent subagents), "
         f"persist/validate Stage A JSON to disk (avoid truncated outputs) -> {resp_hint},\n"
@@ -2422,23 +2354,33 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     year_s = input("3. Target year (default: 2026): ").strip() or "2026"
     year = int(year_s) if year_s.isdigit() else None
     ref_venue = None
-    if normalize_venue_name(venue) == "ICML" and year == 2027:
-        choice = input("Reference pool [1] ICML 2026 (default) or [2] ICLR 2027 (recommended alternative)? ").strip().lower()
-        if choice not in {"", "1", "icml", "icml 2026", "2", "iclr", "iclr 2027"}:
-            print("Choose 1 for ICML 2026 or 2 for ICLR 2027.", file=sys.stderr)
+    ref_year = None
+    if defaults_to_iclr_2027(venue, year):
+        target = normalize_venue_name(venue)
+        alternative = f"{target} {ICLR_2027_ALTERNATIVES[target]}"
+        choice = input(f"Reference pool [1] {alternative} or [2] ICLR 2027 (default)? ").strip().lower()
+        if choice in {"", "2", "iclr", "iclr 2027"}:
+            ref_venue = "ICLR" if choice else None
+        elif choice in {"1", target.lower(), alternative.lower()}:
+            ref_venue = target
+            ref_year = ICLR_2027_ALTERNATIVES[target]
+        else:
+            print(f"Choose 1 for {alternative} or 2 for ICLR 2027.", file=sys.stderr)
             return 2
-        ref_venue = "ICLR" if choice in {"2", "iclr", "iclr 2027"} else "ICML"
     ref_choice = input("4. Reference source — [A]uto-fetch from arXiv or [L]ocal PDF folder? (A/l, default: A): ").strip().lower()
 
     refs_dir: Path | None = None  # None lets `evaluate` fetch peers that match the candidate's topic
     if ref_choice.startswith("l"):
         refs_s = input("   Path to local folder of accepted PDFs: ").strip()
         refs_dir = Path(refs_s)
+    elif ref_venue is None and defaults_to_iclr_2027(venue, year):
+        ref_venue = "ICLR"
 
     model = input("5. Offline evaluator model (default: auto): ").strip() or "auto"
     ens = input("6. Optional 2nd model for ensemble (press Enter to skip, e.g. codex:gpt-6.2-astra): ").strip() or None
     out_p = input("7. Output report path (default: ./p_accept_report.pdf): ").strip() or "./p_accept_report.pdf"
     ns = argparse.Namespace(
+        interactive_wizard=True,
         ref_venue=ref_venue,
         candidate=cand,
         refs_dir=str(refs_dir) if refs_dir else None,
@@ -2446,7 +2388,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         oral_k=ORAL_K,
         oral_awards=AWARD_QUOTA,
         no_oral=False,
-        ref_year=None,
+        ref_year=ref_year,
         ref_topic="",
         ref_selection="topic_matched",
         venue=venue,
@@ -2572,7 +2514,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_blind.add_argument("--sealed-dir", default=None, help="Directory for sealed identity map")
     p_blind.set_defaults(func=cmd_blind)
 
+    desk_parser = sub.add_parser("desk-check", help="Local review-submission checks without peer or model calls")
+    desk_parser.add_argument("--candidate", required=True)
+    desk_parser.add_argument("--venue", required=True)
+    desk_parser.add_argument("--year", type=int)
+    desk_parser.add_argument("--main-page-limit", type=int)
+    desk_parser.add_argument("--out", help="One-page check (.pdf) or JSON output")
+    desk_parser.set_defaults(func=cmd_desk_check)
+
     p_eval = sub.add_parser("evaluate", help="Run full blind peer-anchored evaluation & calibrated P(Accept)")
+    for parser in (p_eval, desk_parser):
+        parser.add_argument("--paper-type", choices=["main", "long", "short", "other"], default="main",
+                            help="Main research submission (ACL defaults to long), ACL short, or other for general checks")
+    desk_mode = p_eval.add_mutually_exclusive_group()
+    desk_mode.add_argument("--strict-desk", action="store_true", help="Stop on desk risks without asking whether to continue")
+    desk_mode.add_argument("--ignore-desk-warning", action="store_true",
+                           help="Continue this review after checking desk risks. Unreadable files still stop.")
     p_eval.add_argument("--candidate", required=True, help="Path to candidate PDF or Markdown")
     p_eval.add_argument("--refs-dir", default=None, help="Directory of accepted reference PDFs (if omitted, auto-fetches via presets, OpenAlex, or arXiv!)")
     p_eval.add_argument("--oral-refs-dir", default=None, help="Optional local folder of top-tier Oral/Award PDFs for Stage 2 standing (defaults to <refs-dir>/oral or preset auto-fetch)")
@@ -2581,12 +2538,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--no-oral", action="store_true", help="Skip Stage 2 top-tier Oral/Award cohort standing even when Stage 1 reaches Accept or Strong Accept")
     p_eval.add_argument("--ref-venue", default=None,
                         help="Optional alternate preset venue for the reference peer pool (keeps target venue prior, noise, and page limit).")
-    p_eval.add_argument("--ref-year", type=int, default=None, help="Prior year for auto-fetched references (default: year - 1)")
+    p_eval.add_argument("--ref-year", type=int, default=None, help="Preferred reference year (ICLR 2027 by default for 2027 AI, ML, NLP and vision venues, otherwise prior year)")
     p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
     p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
     p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, NeurIPS, ICML, CVPR, ISCA, or any custom venue)")
     p_eval.add_argument("--year", type=int, default=None, help="Optional target venue year")
-    p_eval.add_argument("--main-page-limit", type=int, default=None, help="Pinned target-year main-body page limit from Step 1; rejects main bodies with < limit - 2 pages at 0 LLM tokens")
+    p_eval.add_argument("--main-page-limit", type=int, default=None, help="Local page budget for general checks. Verified edition limits take priority")
     p_eval.add_argument("--accept-rate", type=_accept_rate, default=None, help="Override historical acceptance rate pi_v in (0,1)")
     p_eval.add_argument("--k", type=int, default=None, help=f"Reference pool size K (default: {STANDARD_MIN_K}, or {MIN_MODE_K} under --token-mode min)")
     p_eval.add_argument(
@@ -2627,7 +2584,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory for isolated host-subagent tasks/assets (default: <out_dir>/.p_accept_subagent)",
     )
     p_eval.add_argument("--ensemble-model", default=None, help="Optional second offline evaluator for 2-model ensembling (e.g., codex:gpt-6.2-astra)")
-    p_eval.add_argument("--pipeline", choices=["v2"], default="v2", help="Pipeline version: v2 only (v4_1 70k + vision + V/H isolation + full Stage C 3-step + noise scaling)")
+    p_eval.add_argument("--pipeline", choices=["v2"], default="v2", help="Pipeline version: v2 only (v4_1 70k + vision + V/H isolation + candidate C1/C2 + noise scaling)")
     p_eval.add_argument(
         "--prompt-version",
         choices=["auto", V41_PROMPT_VERSION],
@@ -2636,10 +2593,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_eval.add_argument("--no-vision", action="store_true", help="Disable blind-masked PDF page images")
     p_eval.add_argument("--joint-dims", action="store_true", help="Legacy non-isolated ranking flag (blocked under v4_1)")
-    p_eval.add_argument("--no-pairwise", action="store_true", help="Disable Stage C 3-anchor V/H E[H · ΔV] pairwise verification")
-    p_eval.add_argument("--no-swap-pairwise", action="store_true", help="Run single-order instead of bidirectional A/B+B/A swapped pairwise duels in Stage C")
-    p_eval.add_argument("--pairwise-alpha", type=float, default=0.35, help="Fusion weight on direct pairwise LLR (default: 0.35)")
-    p_eval.add_argument("--pairwise-weights", default=None, help="Path to standalone pairwise calibrator JSON")
+    p_eval.add_argument("--no-pairwise", action="store_true", help="Legacy flag to skip C1/C2 candidate checks (requires protocol override)")
+    p_eval.add_argument("--no-swap-pairwise", action="store_true", help="Deprecated. No pairwise verdicts are requested.")
+    p_eval.add_argument("--pairwise-alpha", type=float, default=0.35, help="Deprecated, ignored for listwise scores")
+    p_eval.add_argument("--pairwise-weights", default=None, help="Legacy path, ignored for listwise scores")
     p_eval.add_argument("--no-noise-scaling", action="store_true", help="Disable Arbuzov et al. (2026) venue committee-noise slope scaling")
     p_eval.add_argument("--recency-offset", type=float, default=None, help="Logit recency-drift penalty vs prior-year peers (default: -0.45; 0.0 for same-year pools)")
     p_eval.add_argument("--protocol-offset", type=float, default=None, help="Optional paired unlabeled bridge offset delta for MonotoneBordaCalibrator weights")
@@ -2657,7 +2614,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-nonstandard-protocol",
         default=None,
         metavar="REASON",
-        help="Explicit user-approved reason required to deviate from Standard Protocol (K>=10, M>=3, topic_matched, vision, independent dims, bidirectional pairwise)",
+        help="Explicit user-approved reason required to deviate from Standard Protocol (K>=10, M>=3, topic_matched, vision, independent dims, candidate claim checks)",
     )
     p_eval.add_argument(
         "--allow-weak-model",

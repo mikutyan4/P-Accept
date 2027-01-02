@@ -1,18 +1,18 @@
 <div align="center">
 
-<h1><img src="figures/p_accept_icon.svg" width="40" height="40" alt="P-Accept" align="absmiddle">&nbsp; P-Accept v4.2</h1>
+<h1><img src="figures/p_accept_icon.svg" width="40" height="40" alt="P-Accept" align="absmiddle">&nbsp; P-Accept v4.3</h1>
 
 ### Know where your paper stands — *before* you wait months for reviews.
 
-**Compare your draft with real papers accepted at your target conference. Get an acceptance estimate and a review you can use to revise it.**
+**Compare your draft with ten related accepted papers in a blind review. See your competitiveness score and what to revise first.**
 
 **How P-Accept works** · [English video (YouTube)](https://youtu.be/ANQ8s4Qlc74) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1gtU5zcEC9)
 
-**Full deep-dive explainer** · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/)
+**How P-Accept assesses novelty** · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/)
 
-[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui-workbench-new-in-v42) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Results](RESULTS.md)
+[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Reliability](#how-reliable-is-it)
 
-[![Version](https://img.shields.io/badge/version-v4.2-0f172a.svg)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-v4.3-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d9488.svg)](LICENSE)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Codex%20%C2%B7%20Claude%20%C2%B7%20Gemini%20%C2%B7%20Cursor-15803d.svg)](#quick-start)
@@ -22,54 +22,22 @@
 
 </div>
 
-[![P-Accept v4.1 benchmarks. ICLR 2025 acceptance AUC 0.723, rank correlation 0.937 between evaluators, and architecture award AUC 0.778 compared with 0.529 for direct GPT scoring.](figures/v41_benchmarks.svg)](RESULTS.md)
+## How reliable is it?
 
-**An AI reviewer gives your paper 7/10. How would it score the papers that got in?**
+[![ICLR 2027 AUC of 0.73 including withdrawals and 0.71 on reviewed papers. Earlier studies found 0.937 model agreement and architecture award AUCs of 0.778 for P-Accept and 0.529 for Direct GPT.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/README.md)
 
-By default, P-Accept finds ten related papers accepted at your target conference the year before, removes identifying details, and shuffles your draft in with them.
+[Benchmark details, data and reviewer simulations](results/v43/iclr2027-comparison/README.md)
 
-## Local GUI Workbench (New in v4.2)
+## What's new in v4.3?
 
-Prefer clicking options and inspecting your manuscript side-by-side instead of typing CLI flags? **P-Accept v4.2** adds a local-first browser workbench that auto-binds a free loopback port with zero extra dependencies and a built-in Low-Power mode for older laptops.
-
-[![P-Accept v4.2 local GUI workbench showing a calibrated Strong Accept verdict card, calibration ruler, V-H diagnostics, and side-by-side Report PDF.](figures/v42_gui_preview.png)](examples/example_report_CLM_ICLR2027.pdf)
-
-- **Interactive setup & zero-token previews:** Drag and drop a PDF or Markdown draft (rendered offline with Markdown + LaTeX math), pick any venue and token mode, and preview matched same-field peers or blind-masked excerpts locally before spending a single LLM token.
-- **Live pipeline tracking & side-by-side PDF viewer:** Watch real-time stage progress, inspect calibration and V-H diagnostics alongside the rendered EN/中文 Report PDF, browse built-in example reports, or send feedback to the core team in one click.
-- **Zero extra LLM tokens — safe to close anytime:** Launching the GUI adds **zero extra token cost**. When triggered through your AI agent (`Codex`, `Claude Code`, `Gemini`, `Cursor`), the agent opens the local page in the background **and still outputs its full verdict, revision priorities, and PDF path directly in chat**, so you can close the browser tab anytime with zero disruption.
-
-```bash
-p-accept gui --port 0 --open --background
-```
-
-## What's new in v4.1?
-
-### Can a well-written paper fool an AI reviewer?
-
-**Paper A** solves a long-standing problem with a simple idea and two convincing experiments.
-
-**Paper B** introduces elaborate mathematics and pages of experiments. Its advantage disappears as soon as a baseline is allowed to use a standard technique.
-
-Even v3.0 could give Paper B a high score. In v4.1 the reviewer considers two questions separately.
-
-| | What the reviewer asks |
-|---|---|
-| **Scientific value** | If the claims hold, what can we do or understand today that we couldn't before? |
-| **Credibility** | Do the proofs, experiments, and comparisons support those claims? |
-
-That distinction matters when you revise. If the idea is strong but the evidence is thin, a well-chosen experiment could help. If a simpler method already solves the problem, adding more tables may do little.
-
-**How P-Accept assesses novelty** · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/)
-
-[![In 243 simulated comparisons the lower-novelty profile tied or won 220 times with v2.7, 182 times with v4 ruler, and zero times with v4.1.](figures/v41_novelty.svg)](results/v41/v41_cv_summary.json)
-
-[This simulation](experiments/cv_v41_validation.py) pairs 27 polished, low-novelty score profiles with 9 more original profiles with weaker execution. It tests the scoring rule. Recognizing novelty in a real manuscript is a separate challenge.
-
-[See the novelty prompt](prompts/v41_stage_b_value_system.md) · [Help us catch mistakes](#can-you-fool-p-accept)
+- **Spend fewer tokens.** On a long paper, Stage 1 could use about **70% of the previous token budget**. This estimate assumes removing six head-to-head verdicts (C3) saves 20% of the original budget and targeted appendix checks save another 10%. Actual costs vary with appendix length.
+- **Find closer peers.** Search uses titles and abstracts to match the problem, method and evaluation setting. Downloads try official PDFs first and check alternate copies against the selected papers.
+- **Review the contribution on its own terms.** Theory papers are judged on proofs, benchmarks on what they reveal, and diagnostic studies on what their findings explain. Reviewers can check claims against the appendix. All six ranking dimensions remain.
+- **Catch submission issues early.** The local check pauses before model calls if it finds a likely violation. Read the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf), then fix the draft or continue. A pass starts the review automatically.
 
 ## Quick start
 
-You'll need Python 3.10+ and access to an AI model. These commands install P-Accept on macOS or Linux.
+Install with Python 3.10+ on macOS or Linux. You can preview papers and check formatting locally. A full review requires an AI model.
 
 ```bash
 git clone https://github.com/mikutyan4/P-Accept.git
@@ -78,6 +46,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 ```
+
+**Check your provider before reviewing an unpublished draft.** Automatic selection may use a paid API. Cloud models receive anonymized manuscript text and possibly page images. Choose a provider with `--model`.
+
+[Local GUI](#local-gui) · [AI agent](#use-your-ai-agent) · [Terminal](#terminal)
+
+### Local GUI
+
+```bash
+p-accept gui --port 0 --open --background
+```
+
+Drop in a PDF or Markdown draft and choose a venue. Preview the matched papers and anonymized text before spending tokens. During review, follow progress and read the PDF alongside the results.
+
+[![P-Accept local GUI workbench showing a calibrated Strong Accept verdict card, calibration ruler, V-H diagnostics, and side-by-side Report PDF.](figures/v42_gui_preview.png)](examples/example_report_CLM_ICLR2027.pdf)
 
 ### Use your AI agent
 
@@ -89,31 +71,41 @@ Replace `codex` with `claude`, `gemini`, `cursor`, or `all` as needed. Open your
 
 > Use P-Accept to review `draft.pdf` for ICLR 2027. Generate a PDF report and tell me which revision would make the biggest difference.
 
-If you invoke P-Accept without naming a specific paper file, your agent automatically opens the local GUI workbench first so you can drag and drop a draft visually (or simply reply with the file path in chat).
+If you leave out the filename, the agent opens the workbench. You can close it and get the verdict, revision priorities and PDF path in chat.
 
-### Or run it from the terminal
+### Terminal
 
 ```bash
 p-accept evaluate --candidate ./draft.pdf --venue ICLR --year 2027 --out ./report.pdf
 ```
 
-Prefer a guided setup? Run `p-accept gui --port 0 --open --background` for the local visual workbench, or `p-accept wizard` in the terminal. For a Chinese PDF, add `--lang zh` to the evaluation command.
+Run `p-accept wizard` for guided setup. Add `--lang zh` to `evaluate` for a Chinese report.
 
-**Before reviewing an unpublished draft**, check your model provider. Automatic selection can use a configured API and consume paid quota. Blinding happens locally, but a cloud evaluator receives manuscript content, which can include page images. You can select a provider explicitly with `--model`.
+## Before the review
 
-### Check your figures
+`evaluate` checks the target venue’s requirements locally. A pass continues automatically. A likely violation pauses the run **before peer search or model calls**. Read the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf), then fix the draft or choose **Continue anyway** (type `yes` in the terminal). The report keeps the warning. It does not affect the score.
+
+<details>
+<summary>Check submission rules or figures without a model</summary>
+
+```bash
+p-accept desk-check --venue ACL --year 2027 --paper-type short --candidate draft.pdf --out checks.json
+p-accept desk-check --venue ICML --year 2027 --candidate draft.pdf --out check.pdf
+```
+
+ACL defaults to long papers. For another track, use `--paper-type short` or `--paper-type other` as appropriate. The [submission guide](docs/submission-checks.md) covers template and bibliography checks, page limits, examples and how to resume scripts after a warning.
 
 ```bash
 p-accept figures --candidate ./draft.pdf --html
 ```
 
-This reads the PDF only. For every figure it reports the size and contrast of the lettering at print size, the resolution of embedded images, colors that look alike with red-green color blindness, and Type 3 fonts, and it writes a Markdown and a JSON file; with `--html` it also writes a page that shows each figure beside its findings. It calls no model, uses no tokens, and is not part of P(Accept). Add `--lang zh` for a Chinese report.
+`figures` checks lettering, contrast, resolution, colors and fonts. The optional `--review` uses a vision model and consumes tokens. Figure checks leave the acceptance estimate unchanged.
 
-Add `--review` to also have a vision model answer a fixed checklist about the figures (caption, consistency, layout). This is off by default and uses tokens; `--passes 1` halves the cost.
+</details>
 
 ## What you get
 
-P-Accept writes a **PDF review**, a Markdown report, and a JSON result. Start with the reviewer's explanation of the biggest weakness. Use the rankings to see whether the same issue shows up across comparisons.
+You get a PDF review, a Markdown report and a JSON file. Use the six rankings to decide what to revise first.
 
 Kinetix ranked second for novelty but closer to fifth for experiments. The [review summary](figures/v41_overview.svg) suggests testing whether the agent can handle tasks unlike those it trained on.
 
@@ -127,10 +119,6 @@ Kinetix ranked second for novelty but closer to fifth for experiments. The [revi
 | [Context Language Models · PDF](examples/example_report_CLM_ICLR2027.pdf) | ICLR | 86.9% | Strong Accept |
 | [RPU · PDF](examples/example_report_RPU_vs_ISCA2025.pdf) | ISCA | 17.7% | Borderline Reject |
 
-> **Short drafts**
->
-> When a main-text page limit is available, this branch automatically assigns **Reject (0.5%)** to PDFs more than two pages short of that limit. For an eight-page limit, five pages trigger the rule and six pass it. A `PAGE LIMIT REJECT` report contains no scientific review or novelty score.
-
 ## Choose a token mode
 
 **Save is the default.** All three modes evaluate novelty, methodology, experiments, clarity, potential reasons for rejection, and overall contribution.
@@ -138,7 +126,7 @@ Kinetix ranked second for novelty but closer to fifth for experiments. The [revi
 | Mode | Papers compared with your draft | How it works |
 |---|---:|---|
 | **Save** (`save`) | 10 | One run for all six dimensions |
-| **Standard** (`standard`) | 10 | Three runs for all six dimensions, plus extra checks on the reference papers |
+| **Standard** (`standard`) | 10 | Three runs for all six dimensions |
 | **Min** (`min`) | 6 | The same review schedule as Save, with a smaller comparison group |
 
 Ask your agent to use **Min** for a first look or add `--token-mode standard` for a more thorough check. Actual token use depends on the papers, model, and cache. Strong submissions can trigger a second comparison with award or oral papers. Add `--no-oral` to skip it.
@@ -149,56 +137,49 @@ If Stage C fails with caching enabled, choose **Live Run → Resume from checkpo
 
 [![Match ten papers, hide identities, compare value and evidence, and produce a review.](figures/v41_workflow.svg)](prompts/README.md)
 
-1. **Find comparable papers.** P-Accept searches 66,663 paper records across 22 conferences and retrieves available PDFs. Preview the matches with `p-accept search-peers --candidate ./draft.pdf --venue ICLR --year 2027`.
-2. **Blind the review.** The program removes identifying cues, checks for remaining identifiers, and shuffles the papers. The evaluator reviews the supplied material without web search.
-3. **Rank and challenge.** Reviewers compare papers in different orders, check selected pairs in both directions, and look for evidence that supports or rules out serious objections.
-4. **Estimate acceptance.** P-Accept combines the comparisons with historical review data and the venue's acceptance rate. The report includes an uncertainty interval.
+1. **Find comparable papers.** For ICLR 2026 and 2027, [search](docs/peer-search.md) uses titles and abstracts to match the problem, method and evaluation setting. It downranks clear mismatches between theory and empirical methods. Hybrid papers remain eligible.
+2. **Blind the review.** P-Accept removes identifying cues, checks for leaks and shuffles the papers. The evaluator works from the supplied material without web search.
+3. **Compare value and evidence.** If the claims hold, what can we do or understand that we couldn’t before? How well do the proofs, experiments and comparisons support those claims? The reviewer ranks the papers and checks objections against the draft.
+4. **Estimate acceptance.** P-Accept combines the rankings with historical reviews and the target venue’s acceptance rate. The report includes an uncertainty interval.
 
-### Choosing a reference pool for ICML 2027
+For **clarity**, P-Accept compares its summaries of the anonymous papers. It looks at how precisely each paper states its claims, assumptions and methods. We don’t yet know how closely this rank matches readers’ judgments of the writing.
 
-An ICML 2027 review uses **ICML 2026** peers by default. To compare with newer papers, select **ICLR 2027** in the GUI or wizard, or pass `--ref-venue ICLR` to `evaluate` or `search-peers`.
+**2027 AI submissions default to ICLR 2027 peers.** This covers ICLR, ICML, NeurIPS, AAAI, ACL, EMNLP, COLM, CVPR, ICCV and ECCV. Other fields and years keep their usual reference pools. You can always choose another pool. Submission rules and the acceptance rate follow the target venue.
+
+We recommend the current pool because an [earlier test with ICLR 2026 peers](docs/iclr-2027-evaluation.md) ranked 52 fresh submissions near chance (AUC 0.508). The samples and scoring also changed, so the effect of the peer year alone is uncertain.
+
+<details>
+<summary>Preview matches, change the reference pool or use your own papers</summary>
 
 ```bash
-p-accept evaluate --candidate ./draft.pdf --venue ICML --year 2027 --ref-venue ICLR --out ./review.pdf
+p-accept search-peers --candidate ./draft.pdf --venue ICML --year 2027
+p-accept evaluate --candidate ./draft.pdf --venue ICLR --year 2027 --ref-year 2026 --out ./review.pdf
+p-accept evaluate --candidate ./draft.pdf --venue ICML --year 2027 --ref-venue ICML --out ./review.pdf
+p-accept evaluate --candidate ./draft.pdf --venue ACL --year 2027 --ref-venue ACL --out ./review.pdf
 ```
 
-Each run uses one pool and produces one report. You can also choose any bundled preset catalog as an alternate reference pool in the GUI workbench (**Other Preset Pool**) or via `--ref-venue <VENUE> --ref-year <YEAR>`. The target prior, reviewer noise and page limit always stay with `--venue` / `--year`. ICLR 2027 peers use the same-year recency adjustment for 2027 targets. To supply local papers, use `--refs-dir PATH` with top references in `PATH/oral/`. Cross-venue preset runs match files to the accepted catalog by title or provenance. Ordinary ICLR 2027 evaluations still default to ICLR 2026 peers.
+Use **Other Preset Pool** in the GUI or `--ref-venue <VENUE> --ref-year <YEAR>` in the terminal. Run `p-accept presets` for available venues and years. For local PDFs use `--refs-dir PATH`, with oral or award references in `PATH/oral/`. For local ICLR 2027 papers, add `--ref-venue ICLR --ref-year 2027`.
 
 The [ICLR 2027 catalog](DATA_SOURCES.md#iclr-2027) includes 10,876 accepted papers. For Stage 2, the 39 with unanimous 4/4 reviews serve as **provisional Best Paper / Oral references** pending official designations. Preview these locally with `p-accept search-peers --candidate ./draft.pdf --venue ICLR --ref-year 2027 --oral-only`.
 
-### Can I use this outside AI?
-
-Yes. For example, use `--venue MICRO` for computer architecture. Run `p-accept presets` to see available conference years. For a custom venue, supply relevant accepted PDFs and the historical acceptance rate. This example uses a 25% rate.
+For computer architecture, try `--venue MICRO`. For a custom venue, supply the accepted PDFs and historical acceptance rate.
 
 ```bash
 p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
   --venue MyConference --year 2027 --accept-rate 0.25 --out ./report.pdf
 ```
 
-The comparison papers change with the field. The novelty prompt is shared across disciplines, so check whether its reasoning fits your field.
+</details>
 
-## How reliable is it?
+<details>
+<summary>Earlier releases (v4.2 and v4.1) and benchmarks</summary>
 
-In the opening figure, the left panel shows GPT-6.2-Sol estimates for 60 ICLR papers. Each dot in the middle is one of those papers, ranked by both Sol and Astra. The right panel compares direct GPT-6.2-Sol scores with the P-Accept ensemble on the same 45 accepted architecture papers. The chart below averages the two evaluators’ estimates for the 60 ICLR papers.
+- **v4.2** introduced the [local workbench](#local-gui) with peer previews, live progress and a side-by-side PDF viewer.
+- **v4.1** separated scientific value from the strength of the evidence. The [novelty simulation](figures/v41_novelty.svg) tested the scoring rule on synthetic profiles. [Code](experiments/cv_v41_validation.py) · [Data](results/v41/v41_cv_summary.json)
 
-[![Mean estimates on 60 ICLR 2025 papers ranged from 30.4% for rejects to 33.7% for posters, 38.4% for spotlights, and 72.5% for oral papers.](figures/v41_outcomes.svg)](results/v41/v41_cv_summary.json)
+Earlier studies · [Benchmarks](figures/v41_benchmarks.svg) · [ICLR 2025 outcomes](figures/v41_outcomes.svg) · [Model agreement](figures/v41_agreement.svg) · [Historical results](RESULTS.md) · [Mathematical details](PROOF.md)
 
-Oral papers stand out. Rejected papers and posters were only **3.3 percentage points** apart on average. Near the cutoff, pay particular attention to the specific concerns in the review.
-
-| v4.1 evaluation | Papers | Result |
-|---|---:|---|
-| ICLR 2023, cross-validation | 120 | ROC-AUC 0.824 |
-| ICLR 2025, held-out set, single model | 60 | ROC-AUC 0.723 |
-| Architecture, award winners vs. regular accepted papers | 45 | ROC-AUC 0.778 |
-| Initial blind test, four strong and four negative examples | 8 | All eight classified on the expected side of the acceptance threshold |
-
-ROC-AUC measures how well a system ranks two groups. A random ranking scores 0.5 and a perfect ranking scores 1.0. The architecture test compared papers that were **already accepted**. The eight-paper test is an early check. We still need more independent examples to measure how often polished but weak work slips through.
-
-In an [earlier test](results/gemini_reduced_analysis.json), GPT-6.2-Sol and Gemini 4 Neon reviewed the same 115 papers. Their acceptance estimates differed by 16.4 percentage points on average when asked directly and 10.2 points with P-Accept. This measures agreement between models.
-
-[![On the same 115 papers, the average absolute gap between two models fell from 16.4 to 10.2 percentage points.](figures/v41_agreement.svg)](RESULTS.md)
-
-[Results and confidence intervals](RESULTS.md) · [Mathematical details](PROOF.md) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
+</details>
 
 ## What counts as novelty in your field?
 

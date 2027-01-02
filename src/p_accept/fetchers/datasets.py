@@ -22,8 +22,9 @@ import numpy as np
 import pymupdf
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from p_accept.blind import RawPaper, blind_pdf_file
+from p_accept.blind import RawPaper, blind_pdf_file, retrieval_text
 from p_accept.resources import bundled_path
+from p_accept.peer_search import benchmark_mismatch_flags, local_scores
 from p_accept.presets import (
     _arxiv_entry_source,
     _cache_pdf,
@@ -340,7 +341,7 @@ _GENERIC_ACADEMIC_STOPWORDS: set[str] = {
 def extract_candidate_topic_query(candidate: RawPaper, *, max_terms: int = 5) -> str:
     """Extract concise subfield/domain keywords from a candidate paper's title & abstract."""
     title_txt = (candidate.title or "").strip()
-    abs_txt = (candidate.abstract or candidate.raw_text[:2500] or "").strip()
+    abs_txt = retrieval_text(candidate)[:2500].strip()
     # Weight title tokens 3x so core subfield terminology dominates
     combined = f"{title_txt} {title_txt} {title_txt} {abs_txt}"
     tokens = re.findall(r"\b[A-Za-z][A-Za-z0-9\-]{2,24}\b", combined)
@@ -521,6 +522,7 @@ def iter_local_pdfs(
     seed: int,
     prefer_verified: bool,
     provenance: dict[str, dict],
+    preferred_paths: frozenset[Path] = frozenset(),
 ) -> Iterator[RawPaper]:
     """Order a directory once and extract full text only as more peers are needed."""
     all_pdfs = sorted(directory.glob("*.pdf"))
@@ -533,7 +535,7 @@ def iter_local_pdfs(
     elif strategy == "topic_matched" and candidate_text.strip():
         # Fast Page-0 + abstract scan to select the closest same-field papers without blinding all 400 PDFs
         readable: list[Path] = []
-        snippets: list[str] = []
+        snippets: list[tuple[str, str]] = []
         for p in all_pdfs:
             try:
                 with pymupdf.open(str(p)) as doc:
@@ -543,23 +545,24 @@ def iter_local_pdfs(
                 continue
             readable.append(p)
             title = provenance.get(p.name, {}).get("title") or ""
-            snippets.append(f"{title} {snip}".strip())
+            paper = RawPaper("", title, snip, source_path=str(p))
+            snippets.append((title, retrieval_text(paper)))
         if not readable:
             return
-        try:
-            vec = TfidfVectorizer(max_features=5000, stop_words="english")
-            mat = vec.fit_transform([candidate_text[:4000]] + snippets)
-            sims = (mat[0] @ mat[1:].T).toarray().ravel()
-        except ValueError:  # Empty TF-IDF vocabulary
-            sims = np.zeros(len(readable))
+        sims = local_scores("", candidate_text, snippets)
+        bench_mismatches = benchmark_mismatch_flags(
+            "",
+            candidate_text,
+            [(title, text, str(provenance.get(path.name, {}).get("area") or "")) for path, (title, text) in zip(readable, snippets)],
+        )
 
         # Keep the shortlist independent of filenames, even for identical cover pages.
         counts = Counter(snippets)
 
-        def topic_key(i: int) -> tuple[int, float, str, bytes]:
+        def topic_key(i: int) -> tuple[bool, int, float, tuple[str, str], bytes]:
             path, text = readable[i], snippets[i]
             digest = hashlib.sha256(path.read_bytes()).digest() if counts[text] > 1 else b""
-            return preferences[path], -sims[i], text, digest
+            return bench_mismatches[i], preferences[path], -sims[i], text, digest
 
         chosen_pdfs = [readable[i] for i in sorted(range(len(readable)), key=topic_key)]
     else:
@@ -572,7 +575,8 @@ def iter_local_pdfs(
             rng.shuffle(remaining)
             chosen_pdfs.extend(remaining)
 
-    chosen_pdfs.sort(key=preferences.__getitem__)
+    # Prefer the current query's matches over unrelated cached material of equal provenance.
+    chosen_pdfs.sort(key=lambda path: (preferences[path], strategy == "topic_matched" and path not in preferred_paths))
     for p in chosen_pdfs:
         try:
             rp = blind_pdf_file(p, paper_id=p.stem, venue=venue, year=year, label="reference")
@@ -896,7 +900,7 @@ def select_reference_pool(
     seed: int = 42,
     exclude_id: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Select K reference papers from a pool of accepted papers (random or TF-IDF topic-matched)."""
+    """Select K reference papers from a pool of accepted papers (random or topic-matched)."""
     eligible = [r for r in pool_records if r.get("paper_id") != exclude_id]
     if len(eligible) <= k:
         return list(eligible)
@@ -906,14 +910,15 @@ def select_reference_pool(
         return rng.sample(eligible, k)
 
     if strategy == "topic_matched":
-        docs = [candidate_text] + [
-            (r.get("abstract") or r.get("abstract_snippet") or r.get("raw_text") or r.get("blind_text", ""))[:2500]
-            for r in eligible
-        ]
-        vec = TfidfVectorizer(max_features=5000, stop_words="english")
-        mat = vec.fit_transform(docs)
-        sims = (mat[0] @ mat[1:].T).toarray().ravel()
-        top_idx = np.argsort(-sims)[:k]
-        return [eligible[int(i)] for i in top_idx]
+        docs = [(r.get("title") or "", r.get("abstract") or r.get("abstract_snippet")
+                 or r.get("raw_text") or r.get("blind_text") or "") for r in eligible]
+        sims = local_scores("", candidate_text, docs)
+        bench_mismatches = benchmark_mismatch_flags(
+            "",
+            candidate_text,
+            [(title, text, str(r.get("area") or "")) for r, (title, text) in zip(eligible, docs)],
+        )
+        top_idx = sorted(range(len(eligible)), key=lambda i: (bench_mismatches[i], -float(sims[i])))[:k]
+        return [eligible[i] for i in top_idx]
 
     raise ValueError(f"Unknown selection strategy: {strategy!r}")

@@ -1,0 +1,167 @@
+{
+  "query_year": 2027,
+  "primary_k": 10,
+  "shortlist_k": 40,
+  "bootstrap_resamples": 10000,
+  "exploratory_2026": {
+    "reference_year": 2026,
+    "seed": 43027,
+    "queries": 150,
+    "citation_links": 273,
+    "distinct_cited_titles": 235,
+    "top_10": {
+      "queries_with_hit": {
+        "baseline": 55,
+        "bm25_metadata": 64,
+        "bm25_terms": 72,
+        "hybrid": 70
+      },
+      "mean_recall_pct": {
+        "baseline": 25.92,
+        "bm25_metadata": 31.05,
+        "bm25_terms": 37.72,
+        "hybrid": 36.29
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 10.0,
+        "ci95_pp": [
+          4.0,
+          16.0
+        ],
+        "wins": 19,
+        "losses": 4
+      }
+    },
+    "top_40": {
+      "queries_with_hit": {
+        "baseline": 85,
+        "bm25_metadata": 88,
+        "bm25_terms": 103,
+        "hybrid": 108
+      },
+      "mean_recall_pct": {
+        "baseline": 44.66,
+        "bm25_metadata": 47.48,
+        "bm25_terms": 56.71,
+        "hybrid": 60.94
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 15.33,
+        "ci95_pp": [
+          8.67,
+          22.67
+        ],
+        "wins": 27,
+        "losses": 4
+      }
+    }
+  },
+  "exploratory_2027": {
+    "reference_year": 2027,
+    "seed": 43027,
+    "queries": 100,
+    "citation_links": 115,
+    "distinct_cited_titles": 94,
+    "top_10": {
+      "queries_with_hit": {
+        "baseline": 22,
+        "bm25_metadata": 27,
+        "bm25_terms": 30,
+        "hybrid": 28
+      },
+      "mean_recall_pct": {
+        "baseline": 20.5,
+        "bm25_metadata": 25.5,
+        "bm25_terms": 28.5,
+        "hybrid": 26.5
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 6.0,
+        "ci95_pp": [
+          -2.0,
+          14.0
+        ],
+        "wins": 12,
+        "losses": 6
+      }
+    },
+    "top_40": {
+      "queries_with_hit": {
+        "baseline": 41,
+        "bm25_metadata": 39,
+        "bm25_terms": 48,
+        "hybrid": 52
+      },
+      "mean_recall_pct": {
+        "baseline": 39.0,
+        "bm25_metadata": 36.33,
+        "bm25_terms": 44.17,
+        "hybrid": 48.5
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 11.0,
+        "ci95_pp": [
+          2.0,
+          20.0
+        ],
+        "wins": 16,
+        "losses": 5
+      }
+    }
+  },
+  "confirmation_2027": {
+    "reference_year": 2027,
+    "seed": 43028,
+    "queries": 300,
+    "citation_links": 357,
+    "distinct_cited_titles": 243,
+    "top_10": {
+      "queries_with_hit": {
+        "baseline": 73,
+        "bm25_metadata": 75,
+        "bm25_terms": 81,
+        "hybrid": 86
+      },
+      "mean_recall_pct": {
+        "baseline": 22.0,
+        "bm25_metadata": 22.78,
+        "bm25_terms": 25.28,
+        "hybrid": 26.72
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 4.33,
+        "ci95_pp": [
+          -0.33,
+          9.33
+        ],
+        "wins": 33,
+        "losses": 20
+      }
+    },
+    "top_40": {
+      "queries_with_hit": {
+        "baseline": 129,
+        "bm25_metadata": 128,
+        "bm25_terms": 156,
+        "hybrid": 165
+      },
+      "mean_recall_pct": {
+        "baseline": 39.11,
+        "bm25_metadata": 38.17,
+        "bm25_terms": 48.06,
+        "hybrid": 50.39
+      },
+      "hybrid_vs_baseline": {
+        "hit_change_pp": 12.0,
+        "ci95_pp": [
+          7.33,
+          16.67
+        ],
+        "wins": 45,
+        "losses": 9
+      }
+    }
+  },
+  "shared_exploratory_queries": 18,
+  "confirmation_queries_in_prior_sets": 0
+}

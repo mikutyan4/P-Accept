@@ -23,11 +23,30 @@ def test_evaluate_protects_candidate_pdf_before_writing_any_report(tmp_path, mon
     assert draft.read_bytes() == original
     assert list(tmp_path.iterdir()) == [draft]
 
-    # The page-limit report can still use that stem if no PDF will be written.
-    assert cli.main([*args, "--no-pdf"]) == 0
+    # With PDF disabled, a short manuscript can receive a normal report at the same stem.
+    parsed = cli.build_parser().parse_args([*args, "--no-pdf"])
+    assert cli._write_evaluation_outputs(
+        args=parsed, cand_path=draft, report_md="Review", payload={"candidate": str(draft)}
+    ) == 0
     assert draft.read_bytes() == original
-    assert draft.with_suffix(".md").is_file()
-    assert json.loads(draft.with_suffix(".json").read_text())["calibration"]["page_limit_rejected"]
+    assert draft.with_suffix(".md").read_text().startswith("Review")
+    assert json.loads(draft.with_suffix(".json").read_text())["candidate"] == str(draft)
+
+
+@pytest.mark.parametrize("alias", ["direct", "symlink", "hardlink"])
+def test_desk_check_protects_manuscript(tmp_path, capsys, alias):
+    draft = tmp_path / "draft.md"
+    draft.write_text("# My manuscript")
+    output = tmp_path / "checks.json"
+    if alias == "direct":
+        output = draft
+    elif alias == "symlink":
+        output.symlink_to(draft)
+    else:
+        output.hardlink_to(draft)
+    assert cli.main(["desk-check", "--candidate", str(draft), "--venue", "ICML", "--out", str(output)]) == 2
+    assert "overwrite" in capsys.readouterr().err
+    assert draft.read_text() == "# My manuscript"
 
 
 @pytest.mark.parametrize("output", ["draft.pdf", "review.pdf", "alias.md"])

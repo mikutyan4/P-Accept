@@ -28,6 +28,14 @@ def test_letter_line_headings_open_the_appendix() -> None:
     assert "Routing at scale" not in appendix
 
 
+def test_wrapped_headings_survive_appendix_budgeting() -> None:
+    from p_accept.blind import _split_appendix_sections
+
+    text = _appendix("A\n3D Reconstruction\nMeshes are fused.\n\nB\nAdditional Results\nAccuracy rises.")
+    sections = _split_appendix_sections(text)
+    assert [title for _, title, _ in sections] == ["A 3D Reconstruction", "B Additional Results"]
+
+
 def test_digit_leading_and_long_titles_open_sections() -> None:
     long_title = "Ablations on the Number of Routing Experts, the Capacity Factor and the Load-Balancing Loss Weight"
     appendix = _appendix(

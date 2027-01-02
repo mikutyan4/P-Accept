@@ -25,6 +25,7 @@ except ImportError:  # pragma: no cover - non-POSIX fallback
 PROGRESS_ENV_VAR = "P_ACCEPT_PROGRESS_FILE"
 STAGE_IDS: tuple[str, ...] = (
     "preflight",
+    "desk_check",
     "peers",
     "blinding",
     "stage_a",
@@ -32,7 +33,6 @@ STAGE_IDS: tuple[str, ...] = (
     "sanity",
     "stage_c1",
     "stage_c2",
-    "stage_c3",
     "stage_d",
     "stage_2",
     "pdf_render",

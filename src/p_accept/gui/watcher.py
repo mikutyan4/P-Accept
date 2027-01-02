@@ -11,13 +11,13 @@ from typing import Any, Callable
 STAGE_NAME_MAP: dict[str, str] = {
     "stage_a": "stage_a",
     "stage_a_v41": "stage_a",
+    "stage_a_appendix_closure": "stage_a",
     "stage_a_ruler": "stage_a",
     "stage_a_rubric": "stage_a",
     "stage_b": "stage_b",
     "stage_c_prosecutor": "stage_c1",
     "stage_c_defender": "stage_c2",
     "stage_c_isolated_pd": "stage_c1",
-    "stage_c": "stage_c3",
 }
 
 ACTIVE_POLL_S = 0.5

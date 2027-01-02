@@ -1,4 +1,4 @@
-"""ICLR 2027 metadata and opt-in ICML comparison. No downloads or inference."""
+"""ICLR 2027 metadata and default AI comparisons. No downloads or inference."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -11,7 +11,8 @@ from p_accept import cli, oral
 from p_accept.blind import RawPaper
 from p_accept.pdf_report import build_report_html
 from p_accept.presets import (
-    PROVISIONAL_TOP, load_preset_papers, provisional_preset, resolve_preset,
+    ICLR_2027_ALTERNATIVES, PROVISIONAL_TOP, list_presets, load_preset_papers,
+    provisional_preset, reference_pool_choice, resolve_preset,
 )
 from p_accept.sanity import tier_ordinal
 
@@ -25,6 +26,21 @@ def offline(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", deny)
 
 
+def test_reference_defaults_by_field_and_explicit_overrides():
+    ai = {"ICLR", "ICML", "NeurIPS", "AAAI", "ACL", "EMNLP", "COLM", "CVPR", "ICCV", "ECCV"}
+    assert set(ICLR_2027_ALTERNATIVES) == ai
+    for target in {p["venue"] for p in list_presets()} | {"Custom"}:
+        assert reference_pool_choice(target, 2026, None, None) == (target, None)
+        if target not in ai:
+            assert reference_pool_choice(target, 2027, None, None) == (target, None)
+            continue
+        assert reference_pool_choice(target.lower(), 2027, None, None) == ("ICLR", 2027)
+        year = max(p["year"] for p in list_presets() if p["venue"] == target and p["year"] < 2027)
+        assert ICLR_2027_ALTERNATIVES[target] == year
+        assert reference_pool_choice(target, 2027, None, year) == (target, year)
+        assert reference_pool_choice(target, 2027, "ACL", 2024) == ("ACL", 2024)
+
+
 def test_accepted_snapshot_and_provisional_tier():
     preset = provisional_preset("iclr", 2027)
     assert preset["tiers"] == {"main": 10837, PROVISIONAL_TOP: 39}
@@ -36,14 +52,15 @@ def test_accepted_snapshot_and_provisional_tier():
     assert all(p["proxy_basis"] == "unanimous_4_of_4" for p in proxies)
     assert all("award_name" not in p and "abstract" not in p and "authors" not in p for p in papers)
     assert tier_ordinal(PROVISIONAL_TOP) is None
-    assert resolve_preset("ICLR", target_year=2027)["year"] == 2026
+    assert resolve_preset("ICLR", target_year=2027)["year"] == 2027
     assert resolve_preset("ICLR", target_year=2028)["year"] == 2027
     assert provisional_preset("ICLR", 2028) is None
     assert provisional_preset("ICML", 2027) is None
-    assert cli.lookup_venue_params("ICLR", 2027) == (pytest.approx(10876/42762), 4.21, 3.10)
+    assert cli.lookup_venue_params("ICLR", 2027) == (pytest.approx(10876/32932), 4.21, 3.10)
     assert cli.lookup_venue_params("ICLR", 2026)[0] == .274
     info = yaml.safe_load(cli.DEFAULT_VENUES_YAML.read_text())["venues"]["ICLR"]["by_year"][2027]
     assert info["decided_accept_rate"] == pytest.approx(10876/32932)
+    assert info["public_accept_rate"] == pytest.approx(10876/42762)
     assert cli.DEFAULT_VENUES_YAML.read_bytes() == Path(".agents/skills/p-accept/references/venues.yaml").read_bytes()
 
 
@@ -88,32 +105,80 @@ def test_provisional_stage2_never_borrows_other_tiers(monkeypatch, tmp_path):
     assert "provisional" in oral.format_basket_mix({cohort: 2})
 
 
-@pytest.mark.parametrize(("option", "source", "year"), [([], "ICML", 2026), (["--ref-venue", "ICLR"], "ICLR", 2027)])
-def test_one_icml_report_with_selected_peers(tmp_path, monkeypatch, option, source, year):
-    calls = []
-    def load(path):
-        calls.append(path)
-        return RawPaper("draft", "Short draft", "Abstract", metadata={"main_body_pages": 2})
-    monkeypatch.setattr(cli, "_load_candidate", load)
-    out = tmp_path / "report.pdf"
-    args = ["evaluate", "--candidate", "short.pdf", "--venue", "ICML", "--year", "2027",
-            "--out", str(out), "--no-pdf"]
-    assert cli.main(args + option) == 0
-    assert calls == [Path("short.pdf")]
-    assert {p.name for p in tmp_path.iterdir()} == {"report.json", "report.md"}
-    r = json.loads(out.with_suffix(".json").read_text())
-    assert (r["venue"], r["year"]) == ("ICML", 2027)
+@pytest.mark.parametrize("target", ["ICLR", "ICML", "ACL"])
+@pytest.mark.parametrize("mode", ["auto", "local", "local_iclr"])
+def test_2027_report_with_selected_peers(tmp_path, monkeypatch, target, mode):
+    from test_missing_pairwise_weights import _evaluate, _make_pool, _Scripted
+
+    # Catalog identity matching is covered separately. Use the same synthetic peers in each arm.
+    monkeypatch.setattr(cli, "_catalog_peers", lambda candidates, *_: candidates)
+    options = ["--venue", target, "--year", "2027", "--ignore-desk-warning"]
+    if mode == "auto":
+        monkeypatch.chdir(tmp_path)
+        cand, refs = _make_pool(tmp_path)
+        out = tmp_path / "report.json"
+
+        def fake_download(preset, matches, *, k, cache_dir, **kwargs):
+            assert preset["key"] == "iclr_2027" and len(matches) >= k
+            refs.rename(cache_dir)
+            return {"pdf_paths": list(cache_dir.glob("*.pdf"))}
+
+        monkeypatch.setattr(cli, "download_preset_peers", fake_download)
+        monkeypatch.setattr(cli, "min_pages_for_venue", lambda venue: 6)  # Six-page synthetic peers
+        monkeypatch.setattr(cli, "create_evaluator", lambda spec: _Scripted())
+        assert cli.main(["evaluate", "--candidate", str(cand), "--out", str(out), "--model", "codex:gpt-6.2-sol",
+                         "--no-cache", "--no-pdf", "--no-oral", "--workers", "1", *options]) == 0
+    else:
+        if mode == "local_iclr":
+            options += ["--ref-venue", "ICLR"]
+        rc, created, out = _evaluate(tmp_path, monkeypatch, options)
+        assert rc == 0 and created
+    source, year = (target, 2026) if mode == "local" else ("ICLR", 2027)
+    r = json.loads(out.read_text())
+    assert r["desk_check"]["profile"] == target
+    assert r["desk_check"]["counts"]["risk"] >= 1
+    assert r["desk_check"]["warning_acknowledged"]
+    assert (r["venue"], r["year"]) == (target, 2027)
     assert (r["ref_venue"], r["ref_year"]) == (source, year)
     assert r["protocol_audit"]["ref_venue"] == source
-    assert r["protocol_audit"]["main_body_page_limit"] == cli.lookup_venue_page_limit("ICML", 2027)
-    pi, noise, reviewers = cli.lookup_venue_params("ICML", 2027)
+    assert r["protocol_audit"]["main_body_page_limit"] == cli.lookup_venue_page_limit(target, 2027)
+    pi, noise, reviewers = cli.lookup_venue_params(target, 2027)
     assert r["calibration"]["venue_accept_rate"] == pi
     assert r["venue_noise_info"] == {"noise_ratio_v": noise, "n_reviewers": reviewers}
-    assert f"{source} {year}" in out.with_suffix(".md").read_text()
-    # Page-limit rejection skips Stage 2, so the Stage-2 provisional proxy notice must not appear.
+    recommended = mode != "local"
+    md = out.with_suffix(".md").read_text()
+    en, zh = build_report_html(r), build_report_html(r, lang="zh")
+    score = r["calibration"]["competitiveness"]
+    assert score["temperature"] == .6
+    assert f"Competitiveness **{score['score']:.1f}/100**" in md
+    assert f"{score['venue_cutoffs']['accept']:.1f} pts" in md
+    assert "Competitiveness / 100" in en and "竞争力得分 / 100" in zh
+    for html in (en, zh):
+        assert f">{score['score']:.1f}<" in html
+        assert f">{r['calibration']['p_accept']:.1%}<" in html
+    assert ("ICLR 2027 reference pool (recommended)" in md) == recommended
+    assert ("ICLR 2027 (recommended)" in en) == recommended
+    assert ("ICLR 2027（推荐）" in zh) == recommended
+    # Stage 2 was disabled, so the provisional notice must not appear.
     assert "provisional_top" not in r
-    assert "provisional Best Paper" not in build_report_html(r)
-    assert "暂定参照" not in build_report_html(r, lang="zh")
+    assert "provisional Best Paper" not in en
+    assert "暂定参照" not in zh
+
+
+@pytest.mark.parametrize(("venue", "year", "ref_year"), [
+    ("ISCA", 2027, 2027), ("ICML", 2028, 2027), ("ACL", 2027, 2026),
+])
+def test_other_comparisons_do_not_receive_recommendation(tmp_path, venue, year, ref_year):
+    out = tmp_path / "report.json"
+    args = cli.build_parser().parse_args([
+        "evaluate", "--candidate", "draft.pdf", "--venue", venue, "--year", str(year),
+        "--ref-venue", "ICLR", "--ref-year", str(ref_year), "--out", str(out), "--no-pdf",
+    ])
+    payload = {"venue": venue, "year": year, "ref_year": ref_year, "calibration": {"p_accept": .2}}
+    assert cli._write_evaluation_outputs(args=args, cand_path=Path("draft.pdf"), report_md="", payload=payload) == 0
+    assert "reference pool (recommended)" not in out.with_suffix(".md").read_text()
+    assert "(recommended)" not in build_report_html(payload)
+    assert "（推荐）" not in build_report_html(payload, lang="zh")
 
 
 def test_provisional_notice_only_emitted_when_stage2_uses_provisional_cohort(tmp_path):
@@ -165,25 +230,31 @@ def test_provisional_notice_only_emitted_when_stage2_uses_provisional_cohort(tmp
     saved_scored = json.loads(out_scored.with_suffix(".json").read_text())
     assert saved_scored["provisional_top"]["official"] is False
     assert "temporary Best Paper / Oral proxies" in out_scored.with_suffix(".md").read_text()
+    assert "ICLR 2027 (recommended)" in build_report_html(saved_scored)
     assert "provisional Best Paper" in build_report_html(saved_scored)
     assert "暂定参照" in build_report_html(saved_scored, lang="zh")
 
 
-def test_icml_and_cross_venue_search_uses_matching_preset(tmp_path, capsys):
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
+def test_2027_search_uses_matching_preset(tmp_path, capsys, target, prior):
+    draft = tmp_path / "draft.md"
+    draft.write_text("# A language model for visual learning")
+    base = ["search-peers", "--candidate", str(draft), "--venue", target, "--year", "2027", "--json"]
+    for args, source, year in [
+        ([], "ICLR", 2027), (["--ref-venue", target], target, 2027 if target == "ICLR" else prior),
+        (["--ref-venue", "ICLR"], "ICLR", 2027), (["--ref-year", str(prior)], target, prior),
+        (["--ref-venue", "ICLR", "--ref-year", "2026"], "ICLR", 2026),
+    ]:
+        assert cli.main(base + args) == 0
+        preview = json.loads(capsys.readouterr().out)
+        assert (preview["preset"]["venue"], preview["preset"]["year"]) == (source, year)
+        assert preview["main_body_page_limit"] == cli.lookup_venue_page_limit(target, 2027)
+
+
+def test_other_targets_and_invalid_pools(tmp_path, capsys):
     draft = tmp_path / "draft.md"
     draft.write_text("# A language model for visual learning")
     base = ["search-peers", "--candidate", str(draft), "--venue", "ICML", "--year", "2027", "--json"]
-    for source, year in [("ICML", 2026), ("ICLR", 2027)]:
-        assert cli.main(base + ["--ref-venue", source]) == 0
-        preview = json.loads(capsys.readouterr().out)
-        assert (preview["preset"]["venue"], preview["preset"]["year"]) == (source, year)
-        assert preview["main_body_page_limit"] == cli.lookup_venue_page_limit("ICML", 2027)
-    # Cross-venue selection works for other bundled presets and keeps the target venue's page limit.
-    assert cli.main(base + ["--ref-venue", "ICLR", "--ref-year", "2026"]) == 0
-    preview = json.loads(capsys.readouterr().out)
-    assert (preview["preset"]["venue"], preview["preset"]["year"]) == ("ICLR", 2026)
-    assert preview["main_body_page_limit"] == cli.lookup_venue_page_limit("ICML", 2027)
-
     assert cli.main([
         "search-peers", "--candidate", str(draft), "--venue", "NeurIPS", "--year", "2027",
         "--ref-venue", "ICLR", "--ref-year", "2027", "--json",
@@ -242,16 +313,23 @@ def test_unavailable_snapshot_stops_before_evaluation(monkeypatch):
                      "--ref-venue", "ICLR"]) == 2
 
 
-@pytest.mark.parametrize(("reply","source"), [("", "ICML"), ("2", "ICLR")])
-def test_wizard_selects_one_pool(monkeypatch, reply, source):
-    answers = iter(["draft.pdf", "ICML", "2027", reply, "a", "auto", "", ""])
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("reply", "local"), [("", False), ("1", False), ("2", False), ("", True), ("2", True)])
+def test_wizard_selects_one_pool(monkeypatch, target, prior, reply, local):
+    source = ["l", "my-refs"] if local else ["a"]
+    answers = iter(["draft.pdf", target, "2027", reply, *source, "auto", "", ""])
     prompts = []
     def respond(prompt):
         prompts.append(prompt)
         return next(answers)
     monkeypatch.setattr("builtins.input", respond)
     calls = []
-    monkeypatch.setattr(cli, "cmd_evaluate", lambda ns: calls.append(ns) or 0)
+    monkeypatch.setattr(cli, "cmd_evaluate", lambda ns: calls.append(cli._resolve_reference_args(ns)) or 0)
     assert cli.main(["wizard"]) == 0
-    assert "ICLR 2027" in prompts[3] and "ICML 2026" in prompts[3]
-    assert len(calls) == 1 and calls[0].venue == "ICML" and calls[0].ref_venue == source
+    assert "ICLR 2027 (default)" in prompts[3] and f"{target} {prior}" in prompts[3]
+    (args,) = calls
+    assert args.venue == target and args.refs_dir == ("my-refs" if local else None)
+    expected = (target, prior) if reply == "1" else ("ICLR", 2027)
+    if local and not reply:
+        expected = (target, None)
+    assert (args.ref_venue, args.ref_year) == expected

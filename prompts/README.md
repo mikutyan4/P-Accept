@@ -11,10 +11,10 @@ This directory stores the prompt templates loaded by [`src/p_accept/rubric.py`](
 | [`v41_stage_b_value_system.md`](v41_stage_b_value_system.md) | Stage B | Isolated **Value (`V | H=1`)** system prompt ranking `novelty` under conditional validity. |
 | [`v41_stage_b_credibility_system.md`](v41_stage_b_credibility_system.md) | Stage B | Isolated **Credibility (`H`)** system prompt ranking `methodology`, `experiments`, `clarity`, and `veto_resistance`. |
 | [`v41_stage_b_overall_system.md`](v41_stage_b_overall_system.md) | Stage B | Isolated **Overall** ranking system prompt without numeric relative scores. |
-| [`v41_stage_c_user.md`](v41_stage_c_user.md) | Stage C | Shared user template for scoreless `E[H * Delta V]` swapped (`A/B` and `B/A`) binary duels. |
+| [`v41_stage_c_user.md`](v41_stage_c_user.md) | Legacy replay only | Shared user template for scoreless `E[H * Delta V]` swapped (`A/B` and `B/A`) binary duels. |
 | [`v41_stage_c_prosecutor_system.md`](v41_stage_c_prosecutor_system.md) | Stage C | **C1 Blind Prosecutor** raising targeted claim-challenge charges when conflict triggers fire. |
 | [`v41_stage_c_defender_system.md`](v41_stage_c_defender_system.md) | Stage C | **C2 Evidence-Bound Defender** auditing charges under the strict `contradicted + thesis_fatal` invariant. |
-| [`v41_stage_c_judge_system.md`](v41_stage_c_judge_system.md) | Stage C | **C3 Judge** adjudicating isolated pairwise duels using reconciled findings. |
+| [`v41_stage_c_judge_system.md`](v41_stage_c_judge_system.md) | Legacy replay only | **C3 Judge** adjudicating isolated pairwise duels using reconciled findings. |
 
 Run the active pipeline with:
 

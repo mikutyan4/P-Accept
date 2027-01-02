@@ -1,0 +1,5 @@
+model,scoring,auroc_all,auroc_prx,spearman_rho_vs_human_mean
+one_reviewer,discrete,0.6426,0.7546,+0.3949
+one_reviewer,continuous,0.6670,0.7963,+0.4222
+committee,discrete,0.7144,0.8758,+0.5610
+committee,continuous,0.7296,0.9019,+0.5926

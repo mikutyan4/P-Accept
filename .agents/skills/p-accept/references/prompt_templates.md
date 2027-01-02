@@ -10,7 +10,7 @@ Every manuscript (candidate and all $K$ prior-year accepted references) passes t
 - **Appendix-Preserving Cohort Length Equalization:** `compute_equalized_cohort_budget(..., max_body_chars=70000, preserve_technical_appendix=True)` computes the cohort-matched character cap while explicitly preserving technical appendices, proofs, and theorem derivations when truncation is required.
 - **Automated Leakage Audit:** Programmatically verifies zero regex matches for any leakage cue and renders blind-masked interior page montages (`page_m*.jpg`) before allowing evaluation to proceed.
 
-## 2. Scoreless Physical V/H Isolation & Full 3-Step Arbitration (`v4_1`)
+## 2. Scoreless Physical V/H Isolation & Candidate Verification (`v4_1`)
 All LLM calls execute in **strict offline mode** (zero tools, zero web search plugins, and `:online` models rejected). Prompt definitions live under `prompts/v41_*.md`.
 
 ### Stage A: Scoreless Factual Skeleton Extraction (`prompts/v41_stage_a_*.md`)
@@ -24,10 +24,12 @@ All $K+1$ anonymized skeletons are cryptographically shuffled $M=3$ times with f
 - **Physical Fork Separation:** Independent Value (`novelty`), Credibility (`methodology`, `experiments`, `clarity`, `veto_resistance`), and Overall (`overall`) system prompts isolate channels via read-then-fork KV caching without numeric scores (`has_rel_scores=False`).
 - **Novelty-Weighted Plackett-Luce & Hodge Diagnostics:** Aggregates complete rankings using Hunter's MM with `V41_PL_DIM_WEIGHTS` (`novelty: 0.34`, `overall: 0.22`, `methodology: 0.17`, `experiments: 0.13`, `clarity: 0.08`, `veto_resistance: 0.06`), and computes discrete Helmholtz/Hodge gradient, curl (3-cycle), and harmonic energy diagnostics (`hodge_decompose`).
 
-### Stage C: Stratified Anchors & Full C1→C2→C3 Arbitration (`prompts/v41_stage_c_*.md`)
-- **Stratified Bidirectional Judge Duels:** Selects balanced-stratum peers (`select_stratified_pairwise_anchors`) and computes exact finite-population stratified confidence intervals (`exact_stratified_ci`) via scoreless `E[H * Delta V]` `A/B + B/A` binary adjudication (`has_margin_scale=False`).
-- **Full Context-Isolated 3-Step Arbitration:** Every `v4_1` evaluation runs **C1 Blind Prosecutor → C2 Evidence-Bound Defender → C3 Judge** plus peer-vs-peer triangle curl checks (recording any `should_escalate_v41_stage_c` diagnostic triggers alongside `v41_full_3step_arbitration`) and enforces `_score_v41_findings` severity invariant: only `contradicted + thesis_fatal` incurs fatal veto weight.
+The clarity ranking compares the anonymized Stage A dossiers for exposition, precision of claims and assumptions, and completeness of technical details.
 
-## 3. Stage D: Supermodular $V \times H$, Hermite Safe-Toy Guard & OpenReview Calibration
-- **Features:** `V41_FEATURE_COLUMNS = (r_overall, r_V, u_vh_harm, r_experiments, pl_margin)` with harmonic index $u_{\mathrm{harm}} = \frac{2 r_V r_H}{r_V + r_H}$, fitted by `references/calibration_weights_v41_lw.json` (plus `pw_win_rate` in `references/calibration_weights_v41_pw.json`).
-- **Hermite Safe-Toy Guard (`compute_v41_toy_guard`, `fuse_v41_llrs`):** Applies a $C^1$-smooth cubic Hermite attenuation factor $\gamma_{\mathrm{toy}}(r_V, r_H) \in (0, 1]$ inside the high-rigor/low-novelty scissor zone ($r_V < 0.55$, $r_H - r_V > 0.25$) and weights pairwise LLRs by swap consistency before prior-odds transfer (`venues.yaml`) and Arbuzov venue noise de-attenuation.
+### Stage C / Candidate verification
+
+C1 raises technical challenges against the candidate. C2 sees the neutral claims context and evidence, and must address each challenge exactly once. Checkpoints preserve the two responses. Historical judge templates remain for replay only.
+
+## 3. Stage D / OpenReview calibration
+
+The production score uses listwise features `r_overall`, `r_V`, `u_vh_harm`, `r_experiments` and `pl_margin`. Desk-check flags do not affect the probability. The six-axis profile still includes veto resistance from Stage B. C2 can affect the severity shown in the positioning verdict.

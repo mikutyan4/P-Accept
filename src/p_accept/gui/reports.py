@@ -84,6 +84,7 @@ class ReportService:
                 "venue": payload.get("venue"),
                 "year": payload.get("year"),
                 "p_accept": cal.get("p_accept"),
+                **({"competitiveness": cal["competitiveness"]} if "competitiveness" in cal else {}),
                 "tier_key": pos.get("tier_key"),
                 "tier_label": pos.get("label_en") or pos.get("tier_label") or pos.get("tier_key"),
                 "artifacts": dict(entry["artifacts"]),

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>P-Accept • Stage 1 evidence review</title>
+<style>
+@page {size:A4;margin:0} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#e6ebed;margin:0;color:#142e45;font:15.6px/1.33 Lato,Arial,sans-serif}
+article{width:210mm;height:297mm;background:white;margin:auto;padding:46px 52px;position:relative;break-after:page}
+article:last-child{break-after:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header,footer,.cap{font:bold 11.5px/1.45 Lato,Arial;letter-spacing:1.15px;text-transform:uppercase;color:#426073}
+header{border-bottom:2px solid #142e45;padding-bottom:11px}header b{color:#006c67}footer{position:absolute;bottom:30px;left:52px;right:52px;border-top:1px solid #cbd8dc;padding-top:10px;font-size:10.5px}
+h1{font-size:37px;line-height:1.07;letter-spacing:-1.1px;margin:21px 0 12px}h2{font-size:21px;letter-spacing:-.35px;margin:20px 0 8px}
+p{margin:6px 0 11px}.sub{font-size:18px;color:#425f73;line-height:1.38;margin-bottom:16px}.small,small{font-size:13.5px;color:#425f73;line-height:1.42}
+.teal{color:#006e68}.warn{color:#9e421a}.wide{background:#e6f5f1;border-left:4px solid #06766e;padding:14px 17px;margin:14px 0}.caution{background:#fff2e8;border-color:#be5b2e}
+.panel{background:#f2f6f8;border-radius:8px;padding:15px 20px;margin:12px 0}
+.nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.nums div{background:#eef5f6;padding:13px 15px;border-radius:6px}.nums strong{display:block;font-size:33px;line-height:1.15;letter-spacing:-1.05px;color:#006862}
+.nums small{font-size:13px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:8px 7px;text-align:right;border-bottom:1px solid #d8e3e6}th{color:#456270;font-size:13px}td:first-child,th:first-child{text-align:left}
+tr:last-child td{border:0}td{font-size:15.5px}.barrow{display:grid;grid-template-columns:145px 1fr 94px;gap:10px;align-items:center;margin-top:15px;font-size:15px;font-weight:700}
+.barrow b{text-align:right;font-variant-numeric:tabular-nums}.track{display:flex;height:23px;background:#dce7ea;border-radius:3px;overflow:hidden}.track i{display:block;background:#097e77}.track .grey{background:#698598}.track .orange{background:#c76334}.track .ink{background:#254862}
+.legend{font-size:13px;display:flex;gap:18px;margin-top:13px;color:#425f73}.legend i{display:inline-block;height:10px;width:10px;margin-right:5px}
+.half{width:50%}.row{align-items:start}.row .panel{flex:1}.row h2{margin:0 0 7px;font-size:18px}
+a{color:#01665f;text-underline-offset:2px} .controls{display:grid;grid-template-columns:145px 1fr 64px;gap:13px;align-items:center;margin:15px 0}
+.controls span{display:flex;gap:3px}.controls i{height:27px;background:#087970;border-radius:2px;flex:1}.controls .grey{background:#c6d6dc}.controls .blue{background:#68879b}
+hr{border:none;border-top:1px solid #cbd8dc;margin:15px 0}
+@media screen{article{margin:20px auto;box-shadow:0 5px 20px #0001}}
+</style><article><header><b>P-Accept &nbsp; / &nbsp; Research review</b><span>01 &nbsp; Decision brief</span></header>
+<h1>Stage 1 uses 25% fewer tokens.<br>Accuracy is still an open question.</h1>
+<p class="sub">Removing six head-to-head judgments saves tokens. Stage 1 keeps the six-axis chart, suggests writing edits and checks submission rules locally.</p>
+<div class="nums"><div><strong>25.1%</strong><small>estimated token saving</small></div><div><strong>25 → 19</strong><small>model calls per Save run</small></div><div><strong>17 of 19</strong><small>steps reused per paper</small></div></div>
+<h2>Where the saving comes from</h2>
+<div class="panel"><div class="cap">Mean visible input + output tokens per paper</div>
+<div class="barrow"><span>Previous Save</span><div class="track"><i class="ink" style="width:73.79%"></i><i class="orange" style="width:26.21%"></i></div><b>885,376</b></div>
+<div class="barrow"><span>Revised Save</span><div class="track"><i class="ink" style="width:73.79%"></i><i style="width:1.13%"></i></div><b>663,316</b></div>
+<div class="legend"><span><i style="background:#254862"></i>Retained cost</span><span><i style="background:#c76334"></i>Removed C3</span><span><i style="background:#097e77"></i>Extra ranking tokens</span></div></div>
+<p>Removing C3 saves about <b>232,071</b> tokens. Opening prose and edits add <b>9,227</b>. A separate change already on the branch adds <b>784</b> for evaluating experimental scale. The desk check adds zero model tokens.</p>
+<h2>How well did forecasts match decisions?</h2>
+<p class="small">Brier error measures the squared gap between a forecast and the decision. Lower is better.</p>
+<table><tr><th>ICLR 2027 papers</th><th>Previous</th><th>C3 removed only</th><th>Revised branch</th></tr>
+<tr><td>Calibration · 23</td><td>0.1846</td><td>0.2051</td><td><b>0.2062</b></td></tr><tr><td>Follow-up · 23</td><td>0.1960</td><td>0.1963</td><td><b>0.1963</b></td></tr><tr><td>Combined · 46</td><td>0.1903</td><td>0.2007</td><td><b>0.2012</b></td></tr>
+</table>
+<div class="wide caution"><b class="warn">Recommendation &nbsp; / &nbsp; Keep the change in testing.</b><br>Follow-up error barely changed, but calibration error rose. Across 46 papers, the error change was +0.0110, with a paired 95% interval from −0.0105 to +0.0326. The data allow a meaningful loss of accuracy.</div>
+<p class="small">Save mode, one shuffle, text only, ten accepted ICLR 2026 peers per submission. Costs use visible text tokenized with o200k_base. Hidden reasoning, retries, caching and quota charges are outside this estimate.</p>
+<footer><span>27 December 2026 &nbsp; • &nbsp; ICLR 2027 study &nbsp; / &nbsp; Astra Medium</span><span>Development branch &nbsp; 1 / 3</span></footer></article><article><header><b>P-Accept &nbsp; / &nbsp; Research review</b><span>02 &nbsp; Writing clarity</span></header>
+<h1>The model notices awkward prose.<br>Top ranks are too common.</h1>
+<p class="sub">The clarity comparison reads up to 4,000 characters from each blinded opening. Only the candidate’s suggested edits appear in the report.</p>
+<h2>How often did an abstract get a worse rank?</h2>
+<div class="panel"><div class="cap">Each block represents one paper &nbsp; • &nbsp; colored means worse</div>
+<div class="controls"><b>Unchanged repeat</b><span><i class="blue"></i><i class="blue"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i></span><b>2 / 22</b></div><div class="controls"><b>Added filler</b><span><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="grey"></i></span><b>21 / 22</b></div><div class="controls"><b>Sentence order</b><span><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i><i class="grey"></i></span><b>17 / 22</b></div>
+<p class="small">Repeat versus original, then each manipulation versus the unchanged repeat. Gray blocks are ties. None of the edited versions improved on its repeat.</p></div>
+<p>Filler cost <b>6.68 places</b> on average (95% interval 5.45–7.82). Changing sentence order cost <b>4.64 places</b> (3.27–5.95). The unchanged repeat moved 0.14 places on average. We held the original assessment, peer set and order fixed.</p>
+<h2>Why we should be cautious with a top rank</h2>
+<div class="panel"><div class="cap">Original submissions ranked first among eleven papers</div>
+<div class="barrow"><span>Summary only</span><div class="track"><i class="grey" style="width:34.783%"></i></div><b>16 / 46</b></div><div class="barrow"><span>With opening</span><div class="track"><i class="orange" style="width:76.087%"></i></div><b>35 / 46</b></div>
+</div>
+<p>With most submissions ranked first, the chart has little room to separate stronger openings. Correlation with reviewers’ presentation ratings fell from +0.01 to −0.10 across the 46 papers.</p>
+<div class="wide"><b class="teal">A second test changed the comparison group.</b><br>For 44 new 2027 papers ranked against others from the same year using only opening prose, agreement between two groupings was <b>0.90</b>. Agreement with human presentation scores was <b>0.29</b>. Use the suggested edits as prompts for revision.</div>
+<p class="small">Three calibration cases came first. Then 22 of 23 previously studied follow-up papers met the sentence-splitting rules. These controlled edits are conspicuous. Sensitivity to subtle writing differences remains unproven.</p>
+<footer><span>27 December 2026 &nbsp; • &nbsp; ICLR 2027 study &nbsp; / &nbsp; Astra Medium</span><span>Development branch &nbsp; 2 / 3</span></footer></article><article><header><b>P-Accept &nbsp; / &nbsp; Research review</b><span>03 &nbsp; Submission checks and methods</span></header>
+<h1>Catch submission risks early.<br>Leave the decision to the venue.</h1>
+<p class="sub">The checker scans the local document before model calls. Short papers no longer receive automatic rejections for falling below a page maximum.</p>
+<div class="row"><div class="panel"><h2>ACL 2027 &nbsp; / &nbsp; 12 cases</h2>Eight pages for long papers, four for short. Check Limitations, mixed pages, section order and tracking links.<hr><b>Author confirms</b><br>ARR history, profiles, contributor service, ethics and checklist answers.</div>
+<div class="panel"><h2>ICML 2027 &nbsp; / &nbsp; 10 cases</h2>Eight pages, Impact Statement and AI Disclosure Statement. Check missing, empty and misplaced sections.<hr><b>Author confirms</b><br>Template, anonymous files, fees or waiver, conflicts and reviewer eligibility.</div></div>
+<div class="wide"><b class="teal">28 of 28 expected outcomes matched.</b> Six more examples covered ICLR, CVPR and NeurIPS. Astra Medium agreed on all 28 when given the rules and synthetic examples without the answers. The examples test rule handling. They cannot estimate real-world detection or false alarm rates.</div>
+<p class="small">ICML author instructions place the AI section before references. The AI policy allows either side. The checker asks authors to review later placement. Scans, columns and unusual headings can also need inspection.</p>
+<h2>What the study can support</h2>
+<p><b>Acceptance.</b> The 46 submissions included 15 accepts. We compared single-shot forecasts against decisions. Combined AUC fell from 0.731 to 0.723. Intervals use 20,000 paired paper resamples. Both original groups had been studied before.</p>
+<p><b>Reuse.</b> Each run reused 11 manuscript assessments, four rankings, one challenge and one response. We reran only clarity and experimental evidence. C3 removal was isolated with archived listwise predictions. Veto resistance stays in Stage B.</p>
+<p><b>Clarity.</b> Rankings use one to eleven, with one best. Correlations are Spearman’s. Two regroupings of 44 earlier papers from the same year with assessments retained yielded 0.825 repeatability and 0.10 human agreement. The fresh 44 used openings alone. Different samples and inputs prevent a causal comparison.</p>
+<p class="small"><b>Before merging</b> &nbsp; Define a tolerable error increase, test on unseen decisions, collect human judgments on natural edits and audit real desk cases. The default acceptance score excludes writing rank and desk findings.</p>
+<p class="small"><b>Rules checked 27 Dec 2026</b> &nbsp; <a href="https://2027.aclweb.org/calls/main/">ACL</a> · <a href="https://aclrollingreview.org/cfp">ARR</a> · <a href="https://icml.cc/Conferences/2027/AuthorInstructions">ICML</a> · <a href="https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors">AI policy</a> · <a href="https://iclr.cc/Conferences/2027/AuthorGuidelines">ICLR</a> · <a href="https://cvpr.thecvf.com/Conferences/2027/AuthorGuidelines">CVPR</a> · <a href="https://neurips.cc/Conferences/2026/MainTrackHandbook">NeurIPS</a></p>
+<footer><span>27 December 2026 &nbsp; • &nbsp; ICLR 2027 study &nbsp; / &nbsp; Astra Medium</span><span>Development branch &nbsp; 3 / 3</span></footer></article></html>

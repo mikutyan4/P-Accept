@@ -53,10 +53,9 @@ RANK5_FEATURE_COLUMNS: tuple[str, ...] = (
 
 V41_FEATURE_COLUMNS: tuple[str, ...] = (
     "r_overall",
-    "r_V",
-    "u_vh_harm",
-    "r_experiments",
-    "pl_margin",
+    "r_novelty",
+    "r_methodology",
+    "r_veto_resistance",
 )
 
 PW_WINRATE_COLUMNS: tuple[str, ...] = ("pw_win_rate",)
@@ -130,6 +129,43 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
 # (newer drafts cite newer baselines/models and face annual venue-bar inflation, inflating raw
 # peer percentile by ~+8 to +12 pts; set to 0.0 automatically for same-year peer pools).
 DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.45
+
+
+COMPETITIVENESS_TEMPERATURE = 0.6
+
+
+def competitiveness_score(probability: float, venue_accept_rate: float) -> float:
+    """Map calibrated merit to points, anchored at the target venue's prior.
+
+    Use unrounded probabilities for all decisions. This strictly increasing
+    transform preserves order within a venue, but is not a probability.
+    """
+    if not 0 < venue_accept_rate < 1 or not 0 <= probability <= 1:
+        raise ValueError("Expected a prior in (0, 1) and a probability in [0, 1]")
+    if probability in (0, 1, venue_accept_rate):
+        return 100.0 * probability
+    anchor = logit(venue_accept_rate)
+    return float(100 * expit(anchor + (logit(probability) - anchor) / COMPETITIVENESS_TEMPERATURE))
+
+
+def with_competitiveness(prediction: dict[str, Any]) -> dict[str, Any]:
+    """Add a score, range and nominal tier cutoffs without altering calibration."""
+    prior = prediction["venue_accept_rate"]
+
+    def points(probability: float) -> float:
+        return competitiveness_score(probability, prior)
+
+    cutoffs = prediction["positioning"]["venue_cutoffs"]
+    return {
+        **prediction,
+        "competitiveness": {
+            "temperature": COMPETITIVENESS_TEMPERATURE,
+            "score": points(prediction["p_accept"]),
+            "ci_low": points(prediction["ci_low"]),
+            "ci_high": points(prediction["ci_high"]),
+            "venue_cutoffs": {key: points(value) for key, value in cutoffs.items()},
+        },
+    }
 
 
 def classify_positioning(
@@ -592,7 +628,7 @@ class MonotoneBordaCalibrator:
         ci_low = float(expit(eta - z_alpha * logit_se))
         ci_high = float(expit(eta + z_alpha * logit_se))
 
-        return {
+        return with_competitiveness({
             "calibrator_type": "monotone_borda",
             "p_accept": p_accept,
             "ci_low": ci_low,
@@ -607,7 +643,7 @@ class MonotoneBordaCalibrator:
             "prior_shift": prior_shift,
             "positioning": classify_positioning(p_accept, pi_v),
             "bayes_decision": bayes_optimal_decision(p_accept),
-        }
+        })
 
     def unlearn_candidates(
         self,
@@ -1333,6 +1369,17 @@ class PriorAdjustedCalibrator:
         llr = self.predict_log_likelihood_ratio(
             X, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
         )
+        if tuple(self.feature_names) == V41_FEATURE_COLUMNS:
+            x_arr = np.asarray(X, dtype=float)
+            x_2d = np.atleast_2d(x_arr)
+            guarded = np.array(
+                [
+                    _apply_listwise_toy_guard(float(lv), row[1], row[2], row[3])[0]
+                    for lv, row in zip(np.atleast_1d(llr), x_2d)
+                ],
+                dtype=float,
+            )
+            llr = guarded[0] if x_arr.ndim == 1 else guarded
         return expit(float(logit(pi_v)) + llr + float(recency_logit_offset))
 
     def predict_with_ci(
@@ -1351,20 +1398,22 @@ class PriorAdjustedCalibrator:
     ) -> dict[str, float]:
         """Predict calibrated P(Accept) and (1-alpha) CI propagating epistemic + finite-K + perm uncertainty."""
         x = np.array([[float(feature_dict[f]) for f in self.feature_names]], dtype=float)
-        point = float(
-            self.predict_proba(
-                x,
-                venue_accept_rate=venue_accept_rate,
-                venue_noise_ratio=venue_noise_ratio,
-                venue_n_reviewers=venue_n_reviewers,
-                recency_logit_offset=recency_logit_offset,
-            )[0]
-        )
-
-        rng = np.random.default_rng(seed)
+        is_v41_dawes4 = tuple(self.feature_names) == V41_FEATURE_COLUMNS
         pi_v = float(np.clip(venue_accept_rate, 1e-4, 1.0 - 1e-4))
         gamma = self.venue_noise_gamma(venue_noise_ratio, venue_n_reviewers)
         logit_pi_v = float(logit(pi_v))
+
+        llr = float(
+            self.predict_log_likelihood_ratio(
+                x, venue_noise_ratio=venue_noise_ratio, venue_n_reviewers=venue_n_reviewers
+            )[0]
+        )
+        toy_guard_factor: float | None = None
+        if is_v41_dawes4:
+            llr, toy_guard_factor = _apply_listwise_toy_guard(llr, x[0, 1], x[0, 2], x[0, 3])
+        point = float(expit(logit_pi_v + llr + float(recency_logit_offset)))
+
+        rng = np.random.default_rng(seed)
 
         # Finite-K sampling std for rank percentile r: sqrt(r*(1-r)/K)
         r_ov = float(np.clip(feature_dict.get("r_overall", 0.5), 0.05, 0.95))
@@ -1401,6 +1450,8 @@ class PriorAdjustedCalibrator:
                 int_b = float(self.intercept)
 
             llr_mc = self._temperature_adjusted_llr(int_b + float(xs_mc @ w_b)) * gamma
+            if is_v41_dawes4:
+                llr_mc, _ = _apply_listwise_toy_guard(llr_mc, x_mc[1], x_mc[2], x_mc[3])
             p_mc = float(expit(logit_pi_v + llr_mc + float(recency_logit_offset)))
             samples.append(p_mc)
 
@@ -1417,7 +1468,7 @@ class PriorAdjustedCalibrator:
         orac_hi = oracle_merit_probability(
             hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
         )
-        return {
+        return with_competitiveness({
             "p_accept": p_orac,
             "ci_low": orac_lo,
             "ci_high": orac_hi,
@@ -1431,6 +1482,7 @@ class PriorAdjustedCalibrator:
             "venue_accept_rate": pi_v,
             "venue_noise_gamma": gamma,
             "recency_logit_offset": float(recency_logit_offset),
+            **({"toy_guard_factor": round(toy_guard_factor, 4)} if toy_guard_factor is not None else {}),
             "positioning": classify_positioning(
                 p_orac,
                 pi_v,
@@ -1439,7 +1491,7 @@ class PriorAdjustedCalibrator:
                 venue_n_reviewers=eff_m,
                 ai_noise_var=self.ai_noise_var,
             ),
-        }
+        })
 
     def save(self, path: str | Path) -> None:
         p = Path(path)
@@ -1569,7 +1621,7 @@ def predict_fused_with_ci(
     p_pw_orac = oracle_merit_probability(
         p_pw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
     )
-    return {
+    return with_competitiveness({
         "p_accept": p_orac,
         "ci_low": orac_lo,
         "ci_high": orac_hi,
@@ -1596,7 +1648,7 @@ def predict_fused_with_ci(
             venue_n_reviewers=eff_m,
             ai_noise_var=listwise_cal.ai_noise_var,
         ),
-    }
+    })
 
 
 def compute_vh_contribution_features(features: dict[str, float]) -> dict[str, float]:
@@ -1647,10 +1699,9 @@ def compute_feature_support(
 
 DEFAULT_V41_FEATURE_SUPPORT: dict[str, dict[str, float]] = {
     "r_overall": {"min": 0.0, "max": 1.0, "q05": 0.0, "q95": 1.0},
-    "r_V": {"min": 0.01, "max": 0.99, "q05": 0.01, "q95": 0.99},
-    "u_vh_harm": {"min": 0.01, "max": 0.99, "q05": 0.05, "q95": 0.90},
-    "r_experiments": {"min": 0.0, "max": 1.0, "q05": 0.0, "q95": 1.0},
-    "pl_margin": {"min": -6.849, "max": 3.286, "q05": -3.15, "q95": 2.10},
+    "r_novelty": {"min": 0.0, "max": 1.0, "q05": 0.0, "q95": 1.0},
+    "r_methodology": {"min": 0.0, "max": 1.0, "q05": 0.0, "q95": 1.0},
+    "r_veto_resistance": {"min": 0.0, "max": 1.0, "q05": 0.0, "q95": 1.0},
 }
 
 
@@ -1718,6 +1769,20 @@ def compute_v41_toy_guard(
     smooth_ramp = t * t * (3.0 - 2.0 * t)
     scissor_excess = max(0.0, rh - rv - 0.25)
     return float(np.exp(-float(lam) * smooth_ramp * (1.0 - rv) * scissor_excess))
+
+
+def _apply_listwise_toy_guard(
+    llr: float,
+    r_novelty: float,
+    r_methodology: float,
+    r_veto_resistance: float,
+) -> tuple[float, float]:
+    """Damp positive listwise LLR when cleanliness exceeds novelty (Safe-Toy scissor)."""
+    r_h = 0.5 * (float(r_methodology) + float(r_veto_resistance))
+    tg = compute_v41_toy_guard(r_novelty, r_h)
+    if llr > 0.0 and tg < 1.0:
+        llr = llr * (1.0 - V41_TOY_GUARD_FUSED_CAP * (1.0 - tg))
+    return float(llr), float(tg)
 
 
 def fuse_v41_llrs(
@@ -1839,6 +1904,7 @@ def predict_v41_fused_with_ci(
             "r_V": eps_common + rng.normal(0.0, 0.35 * sigma_total_r),
             "r_methodology": eps_common + rng.normal(0.0, 0.35 * sigma_total_r),
             "r_experiments": eps_common + rng.normal(0.0, 0.35 * sigma_total_r),
+            "r_veto_resistance": eps_common + rng.normal(0.0, 0.35 * sigma_total_r),
         }
         for rk, eps_k in eps_map.items():
             if rk in vh_mc:
@@ -1906,7 +1972,7 @@ def predict_v41_fused_with_ci(
     p_pw_orac = oracle_merit_probability(
         p_pw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
     )
-    return {
+    return with_competitiveness({
         "p_accept": p_orac,
         "ci_low": orac_lo,
         "ci_high": orac_hi,
@@ -1951,7 +2017,7 @@ def predict_v41_fused_with_ci(
             venue_n_reviewers=eff_m,
             ai_noise_var=listwise_cal.ai_noise_var,
         ),
-    }
+    })
 
 
 class BetaCalibrator:

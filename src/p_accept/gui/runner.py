@@ -25,7 +25,7 @@ _STAGE_MARKER_MAP: tuple[tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"^\[1/4\]"), "stage_a", "running"),
     (re.compile(r"^\[2/4\]"), "stage_b", "running"),
     (re.compile(r"^\[Sanity Check\]"), "sanity", "completed"),
-    (re.compile(r"^\[3/4\]"), "stage_c3", "running"),
+    (re.compile(r"^\[3/4\]"), "stage_c1", "running"),
     (re.compile(r"^\[4/4\]"), "stage_d", "running"),
     (re.compile(r"^\[Stage 2\]"), "stage_2", "running"),
 )
@@ -53,7 +53,6 @@ def build_evaluate_argv(
         "--token-mode", req.token_mode,
         "--ref-selection", req.ref_selection,
         "--lang", req.lang,
-        "--pairwise-alpha", f"{req.pairwise_alpha:.4g}",
         "--oral-awards", str(req.oral_awards),
         "--max-chars", str(req.max_chars),
         "--workers", str(req.workers),
@@ -73,6 +72,10 @@ def build_evaluate_argv(
         args += ["--ref-topic", req.ref_topic.strip()]
     if req.accept_rate is not None:
         args += ["--accept-rate", f"{req.accept_rate:.6g}"]
+    if req.ignore_desk_warning:
+        args.append("--ignore-desk-warning")
+    if req.paper_type != "main":
+        args += ["--paper-type", req.paper_type]
     if req.main_page_limit is not None:
         args += ["--main-page-limit", str(req.main_page_limit)]
     if req.k is not None:
@@ -89,8 +92,6 @@ def build_evaluate_argv(
         args.append("--no-vision")
     if not req.pairwise:
         args.append("--no-pairwise")
-    if not req.swap_pairwise:
-        args.append("--no-swap-pairwise")
     if not req.noise_scaling:
         args.append("--no-noise-scaling")
     if not req.oral:

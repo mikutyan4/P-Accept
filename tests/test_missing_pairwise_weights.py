@@ -1,8 +1,4 @@
-"""A --pairwise-weights path that does not exist stops the run, like a missing --weights path.
-
-Without the check the run skipped the fused Stage C calibrator and reported a Stage B-only
-P(Accept) with exit code 0. The bundled default file keeps its silent fallback.
-"""
+"""Listwise scoring is independent of the obsolete pairwise weights."""
 
 from __future__ import annotations
 
@@ -117,15 +113,14 @@ def _evaluate(tmp_path: Path, monkeypatch, extra: list[str]) -> tuple[int, list[
     return rc, created, out
 
 
-def test_missing_pairwise_weights_path_stops_before_model_calls(tmp_path, monkeypatch, capsys):
+def test_obsolete_weights_flag_is_ignored(tmp_path, monkeypatch, capsys):
     missing = tmp_path / "calibration_weights_v25_pairwise_sol.jsn"
 
     rc, created, out = _evaluate(tmp_path, monkeypatch, ["--pairwise-weights", str(missing)])
 
-    assert rc == 1
-    assert f"Pairwise calibration weights not found at {missing}" in capsys.readouterr().err
-    assert created == []
-    assert not out.exists()
+    assert rc == 0 and created
+    assert "Ignoring obsolete pairwise weights" in capsys.readouterr().err
+    assert "pairwise" not in json.loads(out.read_text())
 
 
 def test_missing_default_pairwise_weights_keeps_stage_b_fallback(tmp_path, monkeypatch):

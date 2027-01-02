@@ -10,6 +10,12 @@ The preset contains only unconditional accepts. Its 39 temporary top references 
 
 To rebuild only this preset, install the `iclr-build` extra, place the four files in the [pinned source manifest](data/iclr_2027_sources.json) under `data/raw/iclr_pool/` using the manifest keys as filenames, then run `python scripts/build_preset_catalog.py --iclr-2027-only`. The builder verifies SHA-256 digests before processing the local files. No manuscript text, reviewer comments or PDFs are bundled.
 
+## Offline peer search indexes
+
+The [index builder](scripts/build_peer_index.py) joins accepted papers by OpenReview ID to [ICLR 2026 metadata](https://huggingface.co/datasets/latkes/ai-research-index-iclr-openreview/blob/4c9e09931a7814d7500630ffd064b74f1c01bcf3/papers/iclr-2026/papers.jsonl) (`papers_2026.jsonl`) and ICLR 2027 `submissions.parquet` from the [pinned manifest](data/iclr_2027_sources.json). With the `iclr-build` extra and both files available, run `PYTHONPATH=src python scripts/build_peer_index.py --pool data/raw/iclr_pool`. The builder checks both SHA-256 digests. The indexes store paper IDs, a vocabulary, unordered term IDs, a compressed projection and a contribution code derived from the title and abstract. They omit abstract sentences, decisions and reviews.
+
+The [search evaluation](docs/peer-search.md) uses the October snapshot's `papers_2027.jsonl` from that manifest and [extracted 2027 text](https://huggingface.co/datasets/latkes/ai-research-index-iclr-openreview/blob/4c9e09931a7814d7500630ffd064b74f1c01bcf3/extracted_text/iclr-2027/iclr-2027.jsonl) saved locally as `text_2027.jsonl`. The [contribution check](experiments/evaluate_contribution_search.py) additionally reads [extracted 2026 text](https://huggingface.co/datasets/latkes/ai-research-index-iclr-openreview/blob/4c9e09931a7814d7500630ffd064b74f1c01bcf3/extracted_text/iclr-2026/iclr-2026.jsonl) as `text_2026.jsonl`. Keep the archives outside version control.
+
 ---
 
 ## 1. OpenReview Calibration & Benchmark Datasets (Online, Public, Ungated)

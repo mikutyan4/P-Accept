@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from p_accept.presets import reference_pool_choice
+from p_accept.presets import defaults_to_iclr_2027, reference_pool_choice
 from p_accept.protocol import TOKEN_MODES
 
 _REF_SELECTIONS = ("topic_matched", "random")
@@ -138,6 +138,8 @@ class EvaluationRequest:
     ref_selection: str = "topic_matched"
     accept_rate: float | None = None
     main_page_limit: int | None = None
+    paper_type: str = "main"
+    ignore_desk_warning: bool = False
     token_mode: str = "save"
     k: int | None = None
     permutations: int | None = None
@@ -193,10 +195,14 @@ class EvaluationRequest:
             raise GuiError(400, "INVALID_FIELD", "pairwise_alpha must be a number", field="pairwise_alpha")
 
         venue = _require_str(raw, "venue")
+        paper_type = _opt_str(raw, "paper_type") or "main"
+        if paper_type not in (("main", "short", "long", "other") if venue.upper() == "ACL" else ("main", "other")):
+            raise GuiError(400, "INVALID_FIELD", "Invalid paper type for venue", field="paper_type")
         year = _opt_int(raw, "year", (1990, 2100))
         ref_venue = _opt_str(raw, "ref_venue")
         ref_year = _opt_int(raw, "ref_year", (1990, 2100))
-        if ref_venue:
+        refs_id = _opt_str(raw, "refs_id")
+        if ref_venue or (not refs_id and ref_year is None and defaults_to_iclr_2027(venue, year)):
             try:
                 ref_venue, ref_year = reference_pool_choice(venue, year, ref_venue, ref_year)
             except ValueError as exc:
@@ -207,12 +213,14 @@ class EvaluationRequest:
             venue=venue,
             year=year,
             ref_venue=ref_venue,
-            refs_id=_opt_str(raw, "refs_id"),
+            refs_id=refs_id,
             oral_refs_id=_opt_str(raw, "oral_refs_id"),
             ref_year=ref_year,
             ref_topic=_require_str(raw, "ref_topic", allow_empty=True) if "ref_topic" in raw else "",
             ref_selection=_choice(raw, "ref_selection", _REF_SELECTIONS, "topic_matched"),
             accept_rate=_opt_float(raw, "accept_rate", (0.0, 1.0), strict=True),
+            paper_type=paper_type,
+            ignore_desk_warning=_opt_bool(raw, "ignore_desk_warning", False),
             main_page_limit=_opt_int(raw, "main_page_limit", (1, 100)),
             token_mode=_choice(raw, "token_mode", TOKEN_MODES, "save"),
             k=_opt_int(raw, "k", (1, 50)),

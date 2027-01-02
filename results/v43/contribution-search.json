@@ -1,0 +1,479 @@
+{
+  "abstract_development": {
+    "before": {
+      "n": 39,
+      "queries_with_method": 16,
+      "method_slots": 35
+    },
+    "after": {
+      "n": 39,
+      "queries_with_method": 2,
+      "method_slots": 3
+    }
+  },
+  "body": {
+    "reference_counts": {
+      "other": 7729,
+      "method": 2831,
+      "theory": 316
+    },
+    "theory": {
+      "n": 150,
+      "opposite_slots": {
+        "before": 131,
+        "after": 124,
+        "change_per_query": -0.04666666666666667,
+        "ci95": [
+          -0.08666666666666667,
+          -0.006666666666666667
+        ]
+      },
+      "same_slots": {
+        "before": 218,
+        "after": 227,
+        "change_per_query": 0.06,
+        "ci95": [
+          -0.013333333333333334,
+          0.14
+        ]
+      },
+      "queries_with_opposite": {
+        "before": 62,
+        "after": 58,
+        "change_per_query": -0.02666666666666667,
+        "ci95": [
+          -0.06666666666666667,
+          0.006666666666666667
+        ]
+      }
+    },
+    "method": {
+      "n": 150,
+      "opposite_slots": {
+        "before": 3,
+        "after": 3,
+        "change_per_query": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "same_slots": {
+        "before": 659,
+        "after": 670,
+        "change_per_query": 0.07333333333333333,
+        "ci95": [
+          0.03333333333333333,
+          0.12
+        ]
+      },
+      "queries_with_opposite": {
+        "before": 3,
+        "after": 3,
+        "change_per_query": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "strict": {
+    "reference_counts": {
+      "other": 3876,
+      "method": 1434,
+      "theory": 41
+    },
+    "theory": {
+      "n": 46,
+      "opposite_slots": {
+        "before": 24,
+        "after": 22,
+        "change_per_query": -0.043478260869565216,
+        "ci95": [
+          -0.15217391304347827,
+          0.08695652173913043
+        ]
+      },
+      "same_slots": {
+        "before": 48,
+        "after": 50,
+        "change_per_query": 0.043478260869565216,
+        "ci95": [
+          0.0,
+          0.10869565217391304
+        ]
+      },
+      "queries_with_opposite": {
+        "before": 17,
+        "after": 13,
+        "change_per_query": -0.08695652173913043,
+        "ci95": [
+          -0.17391304347826086,
+          -0.021739130434782608
+        ]
+      }
+    },
+    "method": {
+      "n": 150,
+      "opposite_slots": {
+        "before": 0,
+        "after": 0,
+        "change_per_query": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "same_slots": {
+        "before": 631,
+        "after": 634,
+        "change_per_query": 0.02,
+        "ci95": [
+          0.0,
+          0.04666666666666667
+        ]
+      },
+      "queries_with_opposite": {
+        "before": 0,
+        "after": 0,
+        "change_per_query": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "archived_evidence": {
+    "unique_references": 410,
+    "consensus_references": 383,
+    "source_cohorts": 46,
+    "top_k": 10,
+    "restricted": {
+      "all": {
+        "queries": 383,
+        "before": {
+          "pure_theory": 58,
+          "hybrid": 1375,
+          "empirical": 2397,
+          "same_evidence": 2467,
+          "same_topic_group": 1117,
+          "same_area": 1034,
+          "opposite": 24,
+          "query_with_opposite": 12
+        },
+        "after": {
+          "pure_theory": 55,
+          "hybrid": 1368,
+          "empirical": 2407,
+          "same_evidence": 2486,
+          "same_topic_group": 1119,
+          "same_area": 1030,
+          "opposite": 14,
+          "query_with_opposite": 8
+        },
+        "paired": {
+          "retained": 3706,
+          "set_changed": 64,
+          "opposite_tie": 377,
+          "opposite_up": 0,
+          "opposite_down": 6
+        }
+      },
+      "pure_theory": {
+        "queries": 9,
+        "before": {
+          "pure_theory": 14,
+          "hybrid": 55,
+          "empirical": 21,
+          "same_evidence": 14,
+          "same_topic_group": 13,
+          "same_area": 21,
+          "opposite": 21,
+          "query_with_opposite": 9
+        },
+        "after": {
+          "pure_theory": 17,
+          "hybrid": 60,
+          "empirical": 13,
+          "same_evidence": 17,
+          "same_topic_group": 16,
+          "same_area": 25,
+          "opposite": 13,
+          "query_with_opposite": 7
+        },
+        "paired": {
+          "retained": 70,
+          "set_changed": 6,
+          "opposite_tie": 5,
+          "opposite_up": 0,
+          "opposite_down": 4
+        }
+      },
+      "empirical": {
+        "queries": 232,
+        "before": {
+          "pure_theory": 3,
+          "hybrid": 592,
+          "empirical": 1725,
+          "same_evidence": 1725,
+          "same_topic_group": 689,
+          "same_area": 619,
+          "opposite": 3,
+          "query_with_opposite": 3
+        },
+        "after": {
+          "pure_theory": 1,
+          "hybrid": 579,
+          "empirical": 1740,
+          "same_evidence": 1740,
+          "same_topic_group": 690,
+          "same_area": 612,
+          "opposite": 1,
+          "query_with_opposite": 1
+        },
+        "paired": {
+          "retained": 2289,
+          "set_changed": 23,
+          "opposite_tie": 230,
+          "opposite_up": 0,
+          "opposite_down": 2
+        }
+      },
+      "hybrid": {
+        "queries": 142,
+        "before": {
+          "pure_theory": 41,
+          "hybrid": 728,
+          "empirical": 651,
+          "same_evidence": 728,
+          "same_topic_group": 415,
+          "same_area": 394
+        },
+        "after": {
+          "pure_theory": 37,
+          "hybrid": 729,
+          "empirical": 654,
+          "same_evidence": 729,
+          "same_topic_group": 413,
+          "same_area": 393
+        },
+        "paired": {
+          "retained": 1347,
+          "set_changed": 35
+        }
+      }
+    },
+    "unrestricted": {
+      "all": {
+        "before": {
+          "total": 3830,
+          "observed": 467,
+          "opposite": 1
+        },
+        "after": {
+          "total": 3830,
+          "observed": 474,
+          "opposite": 1
+        }
+      },
+      "pure_theory": {
+        "before": {
+          "total": 90,
+          "observed": 12,
+          "opposite": 1
+        },
+        "after": {
+          "total": 90,
+          "observed": 12,
+          "opposite": 1
+        }
+      },
+      "empirical": {
+        "before": {
+          "total": 2320,
+          "observed": 269,
+          "opposite": 0
+        },
+        "after": {
+          "total": 2320,
+          "observed": 270,
+          "opposite": 0
+        }
+      }
+    },
+    "classification": {
+      "pure_theory": {
+        "THEORY": 6,
+        "METHOD": 0,
+        "HYBRID": 1,
+        "UNKNOWN": 2
+      },
+      "empirical": {
+        "THEORY": 1,
+        "METHOD": 169,
+        "HYBRID": 0,
+        "UNKNOWN": 62
+      },
+      "hybrid": {
+        "THEORY": 14,
+        "METHOD": 67,
+        "HYBRID": 21,
+        "UNKNOWN": 40
+      }
+    }
+  },
+  "citations": {
+    "prior": {
+      "queries": 300,
+      "citation_links": 357,
+      "targets": 243,
+      "seed": 43028,
+      "bootstrap_resamples": 10000,
+      "v43_vs_hybrid": {
+        "hit@10": {
+          "baseline_count": 86,
+          "revised_count": 83,
+          "mean": -0.01,
+          "bootstrap_95": [
+            -0.023333333333333334,
+            0.0
+          ],
+          "wins": 0,
+          "losses": 3,
+          "ties": 297,
+          "exact_p": 0.25
+        },
+        "hit@40": {
+          "baseline_count": 165,
+          "revised_count": 163,
+          "mean": -0.006666666666666667,
+          "bootstrap_95": [
+            -0.02,
+            0.006666666666666667
+          ],
+          "wins": 1,
+          "losses": 3,
+          "ties": 296,
+          "exact_p": 0.625
+        }
+      },
+      "v43_vs_tfidf": {
+        "hit@10": {
+          "baseline_count": 73,
+          "revised_count": 83,
+          "mean": 0.03333333333333333,
+          "bootstrap_95": [
+            -0.013416666666666592,
+            0.08333333333333333
+          ],
+          "wins": 32,
+          "losses": 22,
+          "ties": 246,
+          "exact_p": 0.22032849417661093
+        },
+        "hit@40": {
+          "baseline_count": 129,
+          "revised_count": 163,
+          "mean": 0.11333333333333333,
+          "bootstrap_95": [
+            0.06666666666666667,
+            0.16
+          ],
+          "wins": 45,
+          "losses": 11,
+          "ties": 244,
+          "exact_p": 5.37831811014966e-06
+        }
+      },
+      "theory_subset": {
+        "n": 9,
+        "hit@10": {
+          "changed_sets": 9,
+          "swaps": 29,
+          "earlier": 3,
+          "latest": 2,
+          "wins": 0,
+          "losses": 1
+        }
+      },
+      "changed_top10": 24
+    },
+    "independent": {
+      "queries": 300,
+      "citation_links": 371,
+      "targets": 238,
+      "seed": 43029,
+      "bootstrap_resamples": 10000,
+      "v43_vs_hybrid": {
+        "hit@10": {
+          "baseline_count": 99,
+          "revised_count": 97,
+          "mean": -0.006666666666666667,
+          "bootstrap_95": [
+            -0.02,
+            0.006666666666666667
+          ],
+          "wins": 1,
+          "losses": 3,
+          "ties": 296,
+          "exact_p": 0.625
+        },
+        "hit@40": {
+          "baseline_count": 154,
+          "revised_count": 153,
+          "mean": -0.0033333333333333335,
+          "bootstrap_95": [
+            -0.016666666666666666,
+            0.01
+          ],
+          "wins": 2,
+          "losses": 3,
+          "ties": 295,
+          "exact_p": 1.0
+        }
+      },
+      "v43_vs_tfidf": {
+        "hit@10": {
+          "baseline_count": 78,
+          "revised_count": 97,
+          "mean": 0.06333333333333334,
+          "bootstrap_95": [
+            0.02,
+            0.10666666666666667
+          ],
+          "wins": 32,
+          "losses": 13,
+          "ties": 255,
+          "exact_p": 0.006608822842281368
+        },
+        "hit@40": {
+          "baseline_count": 125,
+          "revised_count": 153,
+          "mean": 0.09333333333333334,
+          "bootstrap_95": [
+            0.04666666666666667,
+            0.14333333333333334
+          ],
+          "wins": 43,
+          "losses": 15,
+          "ties": 242,
+          "exact_p": 0.000306947015546566
+        }
+      },
+      "theory_subset": {
+        "n": 12,
+        "hit@10": {
+          "changed_sets": 12,
+          "swaps": 37,
+          "earlier": 6,
+          "latest": 4,
+          "wins": 0,
+          "losses": 2
+        }
+      },
+      "changed_top10": 30
+    }
+  }
+}

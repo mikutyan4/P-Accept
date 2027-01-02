@@ -1,4 +1,4 @@
-"""Venue/preset catalog, model discovery, bundled examples, peer search, and v4.1 benchmarks."""
+"""Venue/preset catalog, model discovery, bundled examples, peer search, and benchmarks."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from p_accept.blind import RawPaper, _strip_preamble_keep_from_abstract, blind_pdf_file
+from p_accept.blind import RawPaper, blind_pdf_file, retrieval_text
 from p_accept.calibration import PriorAdjustedCalibrator, load_calibrator
 from p_accept.cli import (
     DEFAULT_WEIGHTS_V41_LW_JSON,
@@ -272,6 +272,7 @@ class CatalogService:
                 "venue": data.get("venue"),
                 "year": data.get("year"),
                 "p_accept": cal.get("p_accept"),
+                **({"competitiveness": cal["competitiveness"]} if "competitiveness" in cal else {}),
                 "tier_key": pos.get("tier_key"),
                 "tier_label": pos.get("label_en") or pos.get("tier_label") or pos.get("tier_key"),
                 "json_id": json_rec["id"],
@@ -292,7 +293,7 @@ class CatalogService:
         top: int = 15,
         oral_only: bool = False,
     ) -> dict[str, Any]:
-        """Run 0-token local TF-IDF peer search against bundled accepted-paper catalogs."""
+        """Run 0-token local peer search against bundled accepted-paper catalogs."""
         if not candidate_path.is_file():
             raise GuiError(404, "FILE_NOT_FOUND", f"Candidate not found: {candidate_path.name}")
         try:
@@ -312,12 +313,8 @@ class CatalogService:
                 min_required=1,
             )
         else:
-            query_text = candidate.abstract or candidate.raw_text
-            if candidate_path.suffix.lower() == ".pdf" and not candidate.abstract:
-                abstract, _, _ = _strip_preamble_keep_from_abstract(candidate.raw_text, title=candidate.title)
-                query_text = abstract or candidate.raw_text
             preset, matches = search_preset_peers(
-                query_text,
+                retrieval_text(candidate),
                 ref_venue,
                 target_year=year,
                 ref_year=ref_year,
@@ -332,11 +329,11 @@ class CatalogService:
         }
 
     def get_benchmarks(self) -> dict[str, Any]:
-        """Return verified P-Accept v4.1 benchmark statistics from results/README/RESULTS."""
+        """Return the current benchmark summary and historical studies."""
         with self._lock:
             if self._benchmarks_cache is not None:
                 return self._benchmarks_cache
-        data = _build_v41_benchmarks(self._repo_root)
+        data = _build_benchmarks(self._repo_root)
         with self._lock:
             self._benchmarks_cache = data
         return data
@@ -434,24 +431,28 @@ def _detect_backends() -> list[dict[str, Any]]:
     return backends
 
 
-def _build_v41_benchmarks(repo_root: Path) -> dict[str, Any]:
+def _build_benchmarks(repo_root: Path) -> dict[str, Any]:
     summary_path = repo_root / "results" / "v41" / "v41_cv_summary.json"
-    source_label = "results/v41/v41_cv_summary.json"
-    raw: dict[str, Any] = {}
-    if summary_path.is_file():
-        try:
-            loaded = json.loads(summary_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                raw = loaded
-        except (OSError, ValueError):
-            raw = {}
-    else:
-        source_label = "RESULTS.md / README.md"
-
     return {
-        "version": "v4.2",
-        "source": source_label,
+        "version": "v4.3",
+        "source": "results/v43/iclr2027-comparison/README.md",
         "headline": [
+            {
+                "id": "iclr2027_reviewed",
+                "split": "ICLR 2027 reviewed papers",
+                "n": 55,
+                "metric": "ROC-AUC",
+                "value": 512.5 / 726,
+                "notes": "33 accepted and 22 rejected papers. Human comparisons are simulated.",
+            },
+            {
+                "id": "iclr2027_expanded",
+                "split": "ICLR 2027 including withdrawals",
+                "n": 64,
+                "metric": "ROC-AUC",
+                "value": 745 / 1023,
+                "notes": "Nine withdrawals added to the negative group.",
+            },
             {
                 "id": "iclr2023_oof_fused",
                 "split": "ICLR 2023 OOF (Fused)",
@@ -525,5 +526,5 @@ def _build_v41_benchmarks(repo_root: Path) -> dict[str, Any]:
             {"tier": "Oral", "p_oracle": 0.7165},
         ],
         "iclr2025_tiers_model": "GPT-6.2-Sol",
-        "has_raw_summary": bool(raw),
+        "has_raw_summary": summary_path.is_file(),
     }

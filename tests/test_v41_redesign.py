@@ -292,10 +292,13 @@ def test_v41_calibration_vh_antitoy_support_and_conflict() -> None:
 
     vh_corner = compute_vh_contribution_features({
         "r_overall": 1.0, "r_novelty": 0.99, "r_methodology": 0.99,
-        "r_experiments": 0.99, "pl_margin": 3.92,
+        "r_experiments": 0.99, "r_veto_resistance": 0.99, "pl_margin": 3.92,
     })
-    warns = check_calibration_support(vh_corner, (cal_lw.metadata or {}).get("feature_support"))
-    assert len(warns) == 1 and "pl_margin=3.920" in warns[0]
+    assert check_calibration_support(vh_corner, (cal_lw.metadata or {}).get("feature_support")) == []
+    warns_bound = check_calibration_support({"r_overall": 1.05}, (cal_lw.metadata or {}).get("feature_support"))
+    assert len(warns_bound) == 1 and "r_overall=1.050" in warns_bound[0]
+    warns_pl = check_calibration_support(vh_corner, {"pl_margin": {"min": -6.849, "max": 3.286}})
+    assert len(warns_pl) == 1 and "pl_margin=3.920" in warns_pl[0]
 
     clean_res = predict_v41_fused_with_ci(
         cal_lw, cal_pw, real, {"pw_win_rate": 0.67}, venue_accept_rate=0.317,
@@ -398,15 +401,14 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch, caps
     assert cli_mod.cmd_evaluate(parser.parse_args(mock_argv)) == 0
     mock_payload = json.loads(out_mock.with_suffix(".json").read_text(encoding="utf-8"))
     assert mock_payload["prompt_version"] == "v4_1"
-    assert mock_payload["pairwise"]["escalated"] is True
-    assert any("value_credibility_gap" in r for r in mock_payload["pairwise"]["escalation_reasons"])
-    assert "diagnostic_edge" in mock_payload["pairwise"]["cycle_diagnostics"]
-    assert mock_payload["pairwise"]["pw_win_rate"] == pytest.approx(1.0)
+    assert "pairwise" not in mock_payload and "p_pairwise" not in mock_payload["calibration"]
+    assert mock_payload["technical_reviews"][0]["resolutions"][0]["verification_status"] == "supported"
+    assert mock_payload["protocol_audit"]["scoring"] == "listwise"
     assert "expected_scientific_contribution" in mock_payload["calibration"]
     md_txt = out_mock.read_text(encoding="utf-8")
     assert "Stage A Factual Skeleton Audit (`v4_1`)" in md_txt
     assert "+18.0% (+7.4 tok/s) at equal VRAM" in md_txt
-    assert "Context-Isolated 3-Step Arbitration" in md_txt
+    assert "Technical checks" in md_txt and "Proven on real hardware." in md_txt
 
     # Replay up to C1, then verify a missing earlier entry stops before any inference.
     records = checkpoint.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -437,7 +439,7 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch, caps
     assert not calls
 
 
-def test_v41_cli_e2e_host_subagent_conflict_escalation(tmp_path: Path) -> None:
+def test_v41_cli_e2e_host_candidate_verification(tmp_path: Path) -> None:
     cand_pdf, refs_dir = _make_v41_cohort(tmp_path)
     parser = cli_mod.build_parser()
 
@@ -483,7 +485,7 @@ def test_v41_cli_e2e_host_subagent_conflict_escalation(tmp_path: Path) -> None:
     (tmp_path / "r2.json").write_text(json.dumps(r2), encoding="utf-8")
     assert submit_subagent_results(sub_dir / "tasks.json", tmp_path / "r2.json") == 18
 
-    for expected_stage, expected_count in [("stage_c_isolated_pd", 4), ("stage_c_isolated_pd", 4), ("stage_c", 6), ("stage_c", 2)]:
+    for expected_stage, expected_count in [("stage_c_isolated_pd", 1), ("stage_c_isolated_pd", 1)]:
         assert cli_mod.cmd_evaluate(parser.parse_args(sub_argv)) == EXIT_SUBAGENT_PENDING
         b = json.loads((sub_dir / "tasks.json").read_text(encoding="utf-8"))
         assert b["stage"] == expected_stage and len(b["tasks"]) == expected_count
@@ -653,7 +655,9 @@ def test_v41_value_channel_completeness_impact_and_dossier_isolation() -> None:
     assert "Simple 1-line threshold" in v_txt
     assert "Frozen binary small subset" in v_txt
     assert "Natural-Regime Relaxation Behavior (P2b)" in v_txt
-    assert "Evaluated only on frozen small binary benchmarks." in v_txt
+    # Verification-dependent hype_and_scope_alignment.supported_scope stays out of V | H=1
+    assert "Evaluated only on frozen small binary benchmarks." not in v_txt
+    assert "Evaluated only on frozen small binary benchmarks." in dos.render_for_comparison("Paper_01", aspect="experiments")
     assert "Secondary cross-architecture transfer" not in v_txt
 
     brief = dos.render_v41_stage_c_brief(stage_c_truncated=True)
@@ -912,8 +916,7 @@ def test_v41_stratified_anchors_exact_ci_and_pre_escalation_skip(tmp_path: Path,
             "--token-mode", "standard", "--prompt-version", "v4_1", "--model", "mock:gpt-6.2-sol", "--no-cache", "--no-pdf", "--out", str(out),
         ])
     ) == 0
-    # 3 anchors * 2 directions + 1*2 diagnostic triangle = 8 isolated Judge calls (NO 6 redundant pre-escalation calls)
-    assert judge_calls["pros"] == 4 and judge_calls["def"] == 4 and judge_calls["judge"] == 8
+    assert judge_calls == {"pros": 1, "def": 1, "judge": 0}
 
 
 def test_presets_award_and_featured_floor(tmp_path: Path, monkeypatch) -> None:
@@ -969,10 +972,10 @@ def test_v41_severity_invariant_dedup_and_defender_reconciliation() -> None:
         {"claim_id": "C1", "status": "scope_limited", "impact": "thesis_fatal", "causal_path": "Subset", "detail": "Tested on subset.", "source_spans": ["Sec 5"]},
     ]
     dos = v41_to_dossier(validate_v41_stage_a_payload(p))
-    # Unsupported/scope_limited + thesis_fatal clamp to localized_caveat -> minor, never fatal
-    assert dos["fatal_flaw_severity"] == "minor"
+    # Unsupported/scope_limited + thesis_fatal clamp monotonically to core_gap -> major, never fatal
+    assert dos["fatal_flaw_severity"] == "major"
     for g in dos["technical_validity_audit"]["evidence_gaps"]:
-        assert g["impact"] == "localized_caveat"
+        assert g["impact"] == "core_gap"
 
     # Undetermined contradiction caps at major (not fatal), and duplicate undetermined unsupported stays minor
     p_dup = _sample_v41_stage_a_payload()
@@ -1006,17 +1009,17 @@ def test_v41_severity_invariant_dedup_and_defender_reconciliation() -> None:
             ]
         }
     )
-    assert def_payload["resolutions"][0]["impact"] == "localized_caveat"
+    assert def_payload["resolutions"][0]["impact"] == "core_gap"
 
     # Candidate isolation: peer fatal never contaminates candidate; candidate verified contradiction escalates without mutating Stage A dict
     base_sev = dos["fatal_flaw_severity"]
     anchor_only = {"ANCHOR_1": [{"charge_id": "Q1", "verification_status": "contradicted", "impact": "thesis_fatal", "evidence_span": "Sec 2", "affected_claims": ["C1"], "resolution_note": "Broken anchor."}]}
     sev_iso, _ = reconcile_v41_fatal_flaw_severity(dos, anchor_only, paper_key="CAND")
-    assert sev_iso == base_sev == "minor"
+    assert sev_iso == base_sev == "major"
     cand_fatal = {"CAND": [{"charge_id": "Q2", "verification_status": "contradicted", "impact": "thesis_fatal", "evidence_span": "Sec 3", "affected_claims": ["C1"], "resolution_note": "Leaked labels."}]}
     sev_up, reason_up = reconcile_v41_fatal_flaw_severity(dos, cand_fatal, paper_key="CAND")
     assert sev_up == "fatal" and "Leaked labels" in reason_up
-    assert dos["fatal_flaw_severity"] == "minor"
+    assert dos["fatal_flaw_severity"] == "major"
 
 
 def test_v41_physical_aspect_isolation_and_balanced_selection(tmp_path: Path) -> None:
@@ -1025,6 +1028,7 @@ def test_v41_physical_aspect_isolation_and_balanced_selection(tmp_path: Path) ->
     from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
 
     p = _sample_v41_stage_a_payload(tag="ISO")
+    p["routing_hypotheses"]["rationale"] = "Tested on 17 independent workloads."
     p["novelty_lenses"] = {
         "problem_necessity_and_consequence": "Targets genuine system bandwidth limit.",
         "paradigm_and_structural_coupling": "Couples cache eviction with runtime scheduling.",
@@ -1066,10 +1070,14 @@ def test_v41_physical_aspect_isolation_and_balanced_selection(tmp_path: Path) ->
     # strong_prior must not be truncated behind 12 naive_one_line entries
     assert "StrongSOTA" in views["novelty"]
     assert "Human Multi-Angle Novelty Lenses" in views["novelty"]
-    # experiments must strip Pareto delta spin while keeping match constraints and supported P3
-    assert "+990%_0" not in views["experiments"]
+    # experiments restores factual claim statements and P1 outcomes without novelty/consensus spin
+    assert "+990%_0" in views["experiments"]
+    assert "10 -> 99" in views["experiments"]
+    assert "ISO reduces memory traffic by 2.4x" in views["experiments"]
     assert "Prior Baseline Consensus:" not in views["experiments"]
+    assert "Human Multi-Angle Novelty Lenses" not in views["experiments"]
     assert "CoreSupportedGate" in views["experiments"]
+    assert [dim for dim, text in views.items() if "17 independent workloads" in text] == ["experiments"]
     # clarity renders clarity specs without headline delta hype
     assert "Full pseudocode and exact KV kernel params." in views["clarity"]
     assert "+990%_0" not in views["clarity"]
@@ -1202,7 +1210,7 @@ def test_v41_hermite_toy_guard_continuity_and_mc_propagation() -> None:
     assert res_oo["toy_guard_factor"] < 0.5
 
 
-def test_v41_cli_always_runs_full_3step_stage_c_even_without_conflict(tmp_path: Path, monkeypatch) -> None:
+def test_v41_cli_checks_candidate_only_even_without_conflict(tmp_path: Path, monkeypatch) -> None:
     """Even with zero V/H gap and 100% swap consistency, p-accept evaluate runs full C1->C2->C3 + triangle."""
     cand_pdf, refs_dir = _make_v41_cohort(tmp_path)
     calls = {"pros": 0, "def": 0, "judge": 0}
@@ -1269,11 +1277,9 @@ def test_v41_cli_always_runs_full_3step_stage_c_even_without_conflict(tmp_path: 
     ) == 0
     payload = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
     assert payload["prompt_version"] == "v4_1"
-    assert payload["pairwise"]["escalated"] is True
-    assert "v41_full_3step_arbitration" in payload["pairwise"]["escalation_reasons"]
-    assert any("stage_b_c_disagreement" in r for r in payload["pairwise"]["escalation_reasons"])
-    assert "diagnostic_edge" in payload["pairwise"]["cycle_diagnostics"]
-    assert calls == {"pros": 4, "def": 4, "judge": 8}
+    assert "pairwise" not in payload
+    assert "veto_resistance" in payload["ranking"]["dim_percentiles"]
+    assert calls == {"pros": 1, "def": 1, "judge": 0}
 
 
 def test_v41_hardening_prefixed_appendix_drop_defender_completeness_and_calibrator_guard(tmp_path: Path) -> None:
@@ -1352,6 +1358,8 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
 
     monkeypatch.setattr(TechnicalDossier, "render_for_comparison", _spy_render)
 
+    scale_prompts: list[str] = []
+
     class _KvMockEval(BaseOfflineEvaluator):
         provider, model = "mock", "gpt-6.2-sol"
         supports_kv_cache = True
@@ -1360,6 +1368,8 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
             self.c3_first_slots: list[str] = []
 
         def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            if "rigor and experimental scale separately" in usr_p:
+                scale_prompts.append(usr_p)
             if "[Paper_A]" in usr_p:
                 slot_a = usr_p.split("[Paper_A Manuscript Excerpt]")[1].split("[Paper_B]")[0]
                 self.c3_first_slots.append("CAND" if "CAND_TEXT" in slot_a else "REF")
@@ -1386,6 +1396,11 @@ def test_v41_skip_joint_prerender_and_kv_prefix_warmup(tmp_path: Path, monkeypat
     # Core 4 dims (novelty, methodology, experiments, overall) * 2 perms * 3 papers
     assert render_aspects.count(None) == 0
     assert render_aspects.count("overall") == 2 * 3
+    assert len(scale_prompts) == 2
+    for prompt in scale_prompts:
+        assert "on `experiments` ONLY" in prompt
+        assert prompt.count("Experimental setup and scale (routing context)") == 3
+        assert "pure_theory" in prompt and "heavy_compute" in prompt
 
     pw = ranking_mod.run_direct_pairwise_verification(
         "CAND", "CAND_TEXT", [("REF1", "REF1_TEXT"), ("REF2", "REF2_TEXT")],
@@ -1453,6 +1468,11 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
                 self.stage_b_dims.append("overall")
             elif (m_dim := re.search(r"on `([a-z_]+)` ONLY", usr_p)):
                 self.stage_b_dims.append(m_dim.group(1))
+                if m_dim.group(1) == "clarity":
+                    # Only Stage A dossiers enter this ranking. Raw markers occur in the PDFs.
+                    assert "Exposition, Notation & Specification Completeness" in usr_p
+                    assert "CAND_HBM_TOK" not in usr_p and "PEER_TOK_" not in usr_p
+                    assert "clarity_feedback" not in usr_p
             blocks = []
             for chunk in usr_p.split("[Paper_")[1:]:
                 aid = "Paper_" + chunk[:2]
@@ -1487,22 +1507,26 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
             assert rc == 0
             payload = json.loads(out_p.with_suffix(".json").read_text(encoding="utf-8"))
             results_by_mode[(cand_label, mode)] = payload
+            assert "clarity" in payload["ranking"]["dim_percentiles"]
+            assert not {"clarity_source", "clarity_feedback"}.intersection(payload["ranking"])
+            assert payload["desk_check"]["venue"] == "ICML"
+            assert "Desk check" in out_p.read_text(encoding="utf-8")
             if mode == "standard":
-                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (11, 18, 4, 4, 8)
+                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (11, 18, 1, 1, 0)
                 assert ev.stage_a_order[0] == "CAND"
-                assert "diagnostic_edge" in payload["pairwise"]["cycle_diagnostics"]
+                assert "pairwise" not in payload and len(payload["technical_reviews"]) == 1
                 assert payload["protocol_audit"]["compliant"] is True
                 assert list(payload["ranking"]["dim_percentiles"]) == list(ranking_mod.DIMENSIONS_V2)
             elif mode == "save":
                 from collections import Counter
 
-                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (11, 6, 1, 1, 6)
+                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (11, 6, 1, 1, 0)
                 assert Counter(ev.stage_b_dims) == {
                     "overall": 1, "novelty": 1, "methodology": 1, "experiments": 1, "clarity": 1, "veto_resistance": 1
                 }
                 assert ev.stage_a_order[0] == "CAND"
                 assert ev.c1_targets == ["CAND"]
-                assert payload["pairwise"]["cycle_diagnostics"] == {}
+                assert "pairwise" not in payload and payload["protocol_audit"]["candidate_verification"]
                 assert payload["protocol_audit"]["compliant"] is True
                 assert payload["protocol_audit"]["token_mode"] == "save"
                 assert payload["protocol_audit"]["permutations"] == 1
@@ -1512,14 +1536,13 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
             else:
                 from collections import Counter
 
-                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (7, 6, 1, 1, 6)
+                assert (ev.stage_a, ev.stage_b, ev.c1, ev.c2, ev.c3) == (7, 6, 1, 1, 0)
                 assert Counter(ev.stage_b_dims) == {
                     "overall": 1, "novelty": 1, "methodology": 1, "experiments": 1, "clarity": 1, "veto_resistance": 1
                 }
                 assert ev.stage_a_order[0] == "CAND"
                 assert ev.c1_targets == ["CAND"]
-                assert payload["pairwise"]["cycle_diagnostics"] == {}
-                assert payload["pairwise"]["stratum_sizes"] == [2, 2, 2]
+                assert "pairwise" not in payload and payload["protocol_audit"]["candidate_verification"]
                 assert payload["protocol_audit"]["token_mode"] == "min"
                 assert payload["protocol_audit"]["permutations"] == 1
                 assert payload["protocol_audit"]["k_refs"] == 6
@@ -1552,7 +1575,7 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
     ) == 0
     def_payload = json.loads(out_def.with_suffix(".json").read_text(encoding="utf-8"))
     assert def_payload["token_mode"] == "save"
-    assert (ev_def.stage_a, ev_def.stage_b, ev_def.c1, ev_def.c2, ev_def.c3) == (11, 6, 1, 1, 6)
+    assert (ev_def.stage_a, ev_def.stage_b, ev_def.c1, ev_def.c2, ev_def.c3) == (11, 6, 1, 1, 0)
     assert Counter(ev_def.stage_b_dims) == {
         "overall": 1, "novelty": 1, "methodology": 1, "experiments": 1, "clarity": 1, "veto_resistance": 1
     }
@@ -1580,7 +1603,7 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
         "--no-pdf", "--out", str(out_sub),
     ]
     for expected_stage, expected_count in [
-        ("stage_a_v41", 11), ("stage_b", 6), ("stage_c_isolated_pd", 1), ("stage_c_isolated_pd", 1), ("stage_c", 6)
+        ("stage_a_v41", 11), ("stage_b", 6), ("stage_c_isolated_pd", 1), ("stage_c_isolated_pd", 1)
     ]:
         assert cli_mod.cmd_evaluate(parser.parse_args(sub_argv)) == EXIT_SUBAGENT_PENDING
         b = json.loads((sub_dir / "tasks.json").read_text(encoding="utf-8"))
@@ -1647,8 +1670,8 @@ def test_v41_save_and_min_modes_e2e_and_cross_validation(tmp_path: Path, monkeyp
     assert s2_payload["oral_comparison"]["k_refs"] == 6
     assert s2_payload["oral_comparison"]["ranking"]["n_permutations"] == 1
     assert list(s2_payload["oral_comparison"]["ranking"]["dim_percentiles"]) == list(ranking_mod.DIMENSIONS_V2)
-    # Stage 1 (7+6+1+1+6=21) + Stage 2 (7+6+1+1+6=21) = 42 calls total
-    assert (ev_s2.stage_a, ev_s2.stage_b, ev_s2.c1, ev_s2.c2, ev_s2.c3) == (14, 12, 2, 2, 12)
+    # With caching off, both cohorts run 7 assessments, 6 rankings and 2 candidate checks.
+    assert (ev_s2.stage_a, ev_s2.stage_b, ev_s2.c1, ev_s2.c2, ev_s2.c3) == (14, 12, 2, 2, 0)
 
 
 def test_v41_active_dims_validation() -> None:
@@ -1799,6 +1822,14 @@ def test_v41_c2_short_circuit_when_c1_has_no_charges(tmp_path: Path, monkeypatch
         prompt_version=ranking_mod.V41_PROMPT_VERSION,
         isolated_v41_arbitration=True,
     )
+
+    from p_accept.rubric import v41_to_dossier, validate_v41_stage_a_payload
+
+    ev = _EmptyProsecutorEval()
+    dossier = TechnicalDossier("cand_k", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload())))
+    review = ranking_mod.run_candidate_verification(dossier, common_kw["candidate_blind_text"], ev, None)
+    assert review == {"charges": [], "resolutions": []}
+    assert (ev.c1_calls, ev.c2_calls, ev.c3_prompts) == (1, 0, [])
 
     events = []
     monkeypatch.setattr(ranking_mod.progress, "emit_stage", lambda stage, state, *_: events.append((stage, state)))
@@ -1964,8 +1995,8 @@ def test_v41_explicit_unique_charge_ids() -> None:
         })
 
 
-def test_step1_page_limit_pinning_and_direct_reject(tmp_path: Path, monkeypatch) -> None:
-    """Step 1 pins main_body_page_limit into venue_meta.json and rejects < limit - 2 at 0 LLM tokens."""
+def test_step1_page_limit_pinning_and_no_invented_minimum(tmp_path: Path, monkeypatch) -> None:
+    """Pin the maximum without imposing an invented minimum."""
     from p_accept.blind import count_main_body_pages_from_pages
 
     # Build a 7-page PDF with 4 pages of main body, Impact Statement + References at p.4 bottom, and p.6-7 Appendix
@@ -1995,7 +2026,7 @@ def test_step1_page_limit_pinning_and_direct_reject(tmp_path: Path, monkeypatch)
     src_refs = tmp_path / "src_refs"
     src_refs.mkdir()
     for i in range(10):
-        _make_v41_pdf(src_refs / f"peer_{i:02d}.pdf", f"Peer {i}\nPEER_TOK_{i:02d} sampled ranks.", n_pages=8)
+        _make_v41_pdf(src_refs / f"peer_{i:02d}.pdf", f"Peer {i}\nPEER_TOK_{i:02d} Main body argument and theorem setup. Substantive content.", n_pages=8)
     refs_dir = tmp_path / "refs_icml"
     parser = cli_mod.build_parser()
     assert cli_mod.cmd_fetch_refs(
@@ -2004,36 +2035,16 @@ def test_step1_page_limit_pinning_and_direct_reject(tmp_path: Path, monkeypatch)
     assert (refs_dir / "venue_meta.json").is_file()
     assert json.loads((refs_dir / "venue_meta.json").read_text(encoding="utf-8"))["main_body_page_limit"] == 8
 
-    # Direct reject BEFORE Stage A/B/C: create_evaluator must NEVER be called
-    def _fail_if_called(*_a, **_kw):
-        raise AssertionError("Evaluator must not be called when main_body_pages < limit - 2")
-
-    monkeypatch.setattr(cli_mod, "create_evaluator", _fail_if_called)
-    out_rej = tmp_path / "short_reject.md"
-    assert cli_mod.cmd_evaluate(
-        parser.parse_args([
-            "evaluate", "--candidate", str(short_main_pdf), "--refs-dir", str(refs_dir),
-            "--venue", "ICML", "--year", "2026", "--no-pdf", "--out", str(out_rej),
-        ])
-    ) == 0
-    rej_payload = json.loads(out_rej.with_suffix(".json").read_text(encoding="utf-8"))
-    rej_md = out_rej.read_text(encoding="utf-8")
-    assert rej_payload["calibration"]["positioning"]["tier_key"] == "reject"
-    assert rej_payload["calibration"]["page_limit_rejected"] is True
-    assert rej_payload["calibration"]["main_body_pages"] == 4
-    assert rej_payload["calibration"]["main_body_page_limit"] == 8
-    assert "vision `OFF`" in rej_md and "pairwise `OFF`" in rej_md
-    assert "#0.5" not in build_report_html(rej_payload, lang="en")
     assert cli_mod._read_pinned_venue_page_limit(refs_dir, venue="ISCA", year=2026) is None
     assert cli_mod._read_pinned_venue_page_limit(refs_dir, venue="ICML", year=2026) == 8
-    # Prior-year fetch-refs (2025) still enforces the gate when evaluating for target year 2026
+    # The prior-year pool still records a budget.
     refs_2025 = tmp_path / "refs_icml_2025"
     assert cli_mod.cmd_fetch_refs(
         parser.parse_args(["fetch-refs", "--venue", "ICML", "--year", "2025", "--source", "local", "--local-dir", str(src_refs), "--out-dir", str(refs_2025)])
     ) == 0
     assert cli_mod._read_pinned_venue_page_limit(refs_2025, venue="ICML", year=2026) == 8
 
-    # 6-page main body (>= 8 - 2) passes the gate and reaches evaluator creation
+    # Both four- and six-page submissions reach evaluator creation.
     ok_6p = _make_v41_pdf(tmp_path / "ok_6p.pdf", "1. Introduction\nSubstantive content.", n_pages=6)
     reached = {"called": False}
 
@@ -2042,13 +2053,14 @@ def test_step1_page_limit_pinning_and_direct_reject(tmp_path: Path, monkeypatch)
         raise RuntimeError("stop after gate")
 
     monkeypatch.setattr(cli_mod, "create_evaluator", _mark_called)
-    with pytest.raises(RuntimeError, match="stop after gate"):
-        cli_mod.cmd_evaluate(
-            parser.parse_args([
-                "evaluate", "--candidate", str(ok_6p), "--refs-dir", str(refs_dir),
-                "--venue", "ICML", "--year", "2026", "--no-pdf", "--out", str(tmp_path / "ok.md"),
-            ])
-        )
+    for draft in (short_main_pdf, ok_6p):
+        with pytest.raises(RuntimeError, match="stop after gate"):
+            cli_mod.cmd_evaluate(
+                parser.parse_args([
+                    "evaluate", "--candidate", str(draft), "--refs-dir", str(refs_dir),
+                    "--venue", "ICML", "--year", "2026", "--no-pdf", "--out", str(tmp_path / "ok.md"),
+                ])
+            )
     assert reached["called"] is True
 
 
@@ -2326,3 +2338,932 @@ def test_v41_stage_c1_c2_propagate_non_value_error_without_retry(tmp_path: Path,
         assert calls == {"pros": 1, "def": 0}
     else:
         assert calls == {"pros": 1, "def": 1}
+
+
+def test_v41_material_gap_prioritization_and_core_gap_semantics() -> None:
+    """Impact-first gap selection caps minor contradicted slips and enables core_gap -> major."""
+    from p_accept.dossier import _select_v41_material_gaps
+    from p_accept.rubric import validate_v41_defender_payload, validate_v41_stage_a_payload, v41_to_dossier
+
+    assert _select_v41_material_gaps([]) == []
+    assert _select_v41_material_gaps([{"claim_id": "C1", "status": "unsupported"}], max_items=0) == []
+
+    claims = [{"id": "C1", "central": True}, {"id": "C2", "central": False}]
+    gaps = [
+        {"claim_id": "C2", "status": "contradicted", "impact": "localized_caveat", "detail": f"Minor rounding slip {i}.", "causal_path": "Typo"}
+        for i in range(6)
+    ] + [
+        {"claim_id": "C2", "status": "unsupported", "impact": "core_gap", "detail": "Missing matched-budget direct rival.", "causal_path": "P1"},
+        {"claim_id": "C2", "status": "unsupported", "impact": "core_gap", "detail": "Missing matched-budget direct rival.", "causal_path": "P1"},
+        {"claim_id": "C1", "status": "scope_limited", "impact": "localized_caveat", "detail": "Central claim single-domain only.", "causal_path": "Scope"},
+        {"claim_id": "C2", "status": "scope_limited", "impact": "localized_caveat", "detail": "Secondary domain omitted.", "causal_path": "Scope"},
+        {"claim_id": "C2", "status": "unobservable", "impact": "none", "detail": "Appendix truncated.", "causal_path": "Trunc"},
+        {"claim_id": "C2", "status": "contradicted", "impact": "thesis_fatal", "detail": "Train/test leakage confirmed.", "causal_path": "Leak"},
+    ]
+    picked = _select_v41_material_gaps(gaps, claims=claims, max_items=8, max_minor_contradicted=2)
+    details = [g["detail"] for g in picked]
+    assert len(picked) <= 8
+    assert details[0] == "Train/test leakage confirmed."
+    assert details[1] == "Missing matched-budget direct rival."
+    assert details[2] == "Central claim single-domain only."
+    assert details.count("Missing matched-budget direct rival.") == 1
+    minor_contra = [g for g in picked if g["status"] == "contradicted" and g["impact"] == "localized_caveat"]
+    assert len(minor_contra) == 2
+    assert "Secondary domain omitted." in details
+
+    # core_gap maps to 'major' across contradicted, unsupported, and scope_limited; unobservable stays 'none'
+    for st in ("contradicted", "unsupported", "scope_limited"):
+        payload = _sample_v41_stage_a_payload(tag="CG")
+        payload["claims"][0]["central"] = True
+        payload["technical_validity_audit"]["evidence_gaps"] = [
+            {"claim_id": "C1", "status": "contradicted", "impact": "localized_caveat", "causal_path": "Typo", "detail": "Tiny rounding typo.", "source_spans": ["Table 1"]},
+            {"claim_id": "C1", "status": st, "impact": "core_gap", "causal_path": "Rival", "detail": f"Core {st} gap.", "source_spans": ["Sec 4"]},
+        ]
+        validated = validate_v41_stage_a_payload(payload)
+        assert validated["claims"][0]["central"] is True
+        dos = v41_to_dossier(validated)
+        assert dos["fatal_flaw_severity"] == "major"
+        assert "core_gap" in dos["key_weaknesses_and_gaps"][0]
+
+    # Legacy payloads omitting 'central' do not inject it; invalid non-bool fails validation
+    legacy = _sample_v41_stage_a_payload(tag="LEG")
+    assert "central" not in validate_v41_stage_a_payload(legacy)["claims"][0]
+    bad_central = _sample_v41_stage_a_payload(tag="BAD")
+    bad_central["claims"][0]["central"] = "yes"
+    with pytest.raises(ValueError, match="central"):
+        validate_v41_stage_a_payload(bad_central)
+
+    # Defender allows core_gap on negative statuses and forces 'none' on unobservable/supported
+    def_ok = validate_v41_defender_payload(
+        {
+            "resolutions": [
+                {"charge_id": "Q1", "verification_status": "unsupported", "impact": "core_gap", "evidence_span": "Sec 4", "affected_claims": ["C1"], "resolution_note": "Direct rival missing."},
+                {"charge_id": "Q2", "verification_status": "unobservable", "impact": "core_gap", "evidence_span": "App B", "affected_claims": ["C1"], "resolution_note": "Omitted."},
+            ]
+        }
+    )
+    assert def_ok["resolutions"][0]["impact"] == "core_gap"
+    assert def_ok["resolutions"][1]["impact"] == "none"
+
+    # [CENTRAL] tag appears in rendered claim views and central claims survive the 8-claim cutoff
+    many_claims = _sample_v41_stage_a_payload(tag="CTAG")
+    many_claims["claims"] = [
+        {
+            "id": f"C{i}", "statement": f"Claim {i} text.", "scope": f"Scope {i}",
+            "assumptions": [], "dependencies": [], "source_spans": ["Sec 4"],
+            "central": (i == 10),
+        }
+        for i in range(1, 11)
+    ]
+    many_claims["internal_counterfactual_comparisons"] = [
+        {
+            "claim_id": f"C{i}", "baseline_type": "strong_prior", "baseline_description": f"Base_{i}",
+            "matched_constraints": "Equal compute", "metric": "Acc", "baseline_value": "50", "proposed_value": "60",
+            "net_delta_summary": f"+10_{i}",
+            "pareto_axes": {"quality_delta": "+10", "latency_log_ratio": "N/A", "compute_delta": "N/A", "memory_delta": "N/A", "robustness_delta": "N/A", "voi_exclusion_note": "N/A"},
+            "source_spans": [f"Table {i}"],
+        }
+        for i in range(1, 11)
+    ]
+    dos_central = TechnicalDossier("CTAG", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(many_claims)))
+    for aspect in ("novelty", "methodology", "experiments", "clarity", None):
+        rendered = dos_central.render_for_comparison("Paper_01", aspect=aspect)
+        assert "`C10` [CENTRAL]" in rendered, f"Missing [CENTRAL] in aspect={aspect}"
+    assert "`C10` [CENTRAL]" in dos_central.render_v41_claims_context()
+    # Central claim C10's P1 comparison survives the 8-item experiments cap
+    exp_central = dos_central.render_for_comparison("Paper_01", aspect="experiments")
+    assert "`C10` vs `strong_prior`" in exp_central
+    assert exp_central.count(" vs `strong_prior`") == 8
+    # Legacy payloads without central never emit [CENTRAL]
+    dos_leg = TechnicalDossier("LEG", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(legacy)))
+    assert "[CENTRAL]" not in dos_leg.render_for_comparison("Paper_01", aspect="novelty")
+
+
+def test_v41_value_isolation_clarity_neutral_fallback_and_symmetric_caps() -> None:
+    """Value block is blind to evidence_gaps/core_gap/audits; clarity has no fake praise; long fields clip cleanly."""
+    from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
+
+    base = _sample_v41_stage_a_payload(tag="ISO_V")
+    base["technical_validity_audit"]["evidence_gaps"] = []
+    dos_clean = TechnicalDossier("C1", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(base)))
+
+    mutated = _sample_v41_stage_a_payload(tag="ISO_V")
+    mutated["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "contradicted", "impact": "thesis_fatal", "causal_path": "Leak", "detail": "Fatal leak.", "source_spans": ["Sec 3"]},
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "Rival", "detail": "Missing rival.", "source_spans": ["Sec 4"]},
+    ]
+    mutated["technical_validity_audit"]["proof_and_logic_status"] = "BROKEN PROOF"
+    mutated["technical_validity_audit"]["baseline_fairness_status"] = "UNFAIR"
+    mutated["technical_validity_audit"]["leakage_or_circularity_check"] = "LEAKED"
+    mutated["technical_validity_audit"]["compute_and_artifact_status"] = "MISSING"
+    mutated["hype_and_scope_alignment"][0]["supported_scope"] = "SENTINEL_SUPPORTED_SCOPE_MUTATION"
+    mutated["causal_replacement_ablations"] = [
+        {"claim_id": "C1", "target": "gate", "replacement_baseline": "none", "equivalent_budget_preserved": "no", "observed_delta": "collapsed", "status": "contradicted", "source_spans": ["Table 4"]}
+    ]
+    dos_bad = TechnicalDossier("C2", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(mutated)))
+
+    # Strict V | H=1 isolation: byte-identical value view despite fatal/core_gap/supported_scope audits
+    assert dos_clean.render_for_comparison("Paper_01", aspect="novelty") == dos_bad.render_for_comparison("Paper_01", aspect="novelty")
+    assert "SENTINEL_SUPPORTED_SCOPE_MUTATION" not in dos_bad.render_for_comparison("Paper_01", aspect="novelty")
+
+    # Clarity empty notes must never fabricate affirmative praise
+    clarity_clean = dos_clean.render_for_comparison("Paper_01", aspect="clarity")
+    assert "Definitions, experimental specs, and reproduction protocol clearly stated." not in clarity_clean
+    assert "No clarity or specification notes recorded." in clarity_clean
+
+    # Clarity filters relevance BEFORE minor-contradicted capping (3rd spec contradiction survives!)
+    three_minor = _sample_v41_stage_a_payload(tag="CLSPEC")
+    three_minor["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "contradicted", "impact": "localized_caveat", "causal_path": "Typo", "detail": "Unrelated slip A.", "source_spans": ["Table 1"]},
+        {"claim_id": "C1", "status": "contradicted", "impact": "localized_caveat", "causal_path": "Typo", "detail": "Unrelated slip B.", "source_spans": ["Table 2"]},
+        {"claim_id": "C1", "status": "contradicted", "impact": "localized_caveat", "causal_path": "Exposition", "detail": "Missing notation specification in Eq. 2.", "source_spans": ["Sec 3"]},
+    ]
+    dos_three = TechnicalDossier("CL3", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(three_minor)))
+    assert "Missing notation specification in Eq. 2." in dos_three.render_for_comparison("Paper_01", aspect="clarity")
+
+    # Clarity still finds an unobservable spec note sitting behind 10 scope_limited gaps
+    many_scope = _sample_v41_stage_a_payload(tag="SPEC")
+    many_scope["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "scope_limited", "impact": "localized_caveat", "causal_path": "Domain", "detail": f"Narrow domain {i}.", "source_spans": ["Sec 5"]}
+        for i in range(10)
+    ] + [
+        {"claim_id": "C1", "status": "unobservable", "impact": "none", "causal_path": "Trunc", "detail": "Hyperparameter pseudocode omitted.", "source_spans": ["App C"]}
+    ]
+    dos_spec = TechnicalDossier("C3", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(many_scope)))
+    assert "Hyperparameter pseudocode omitted." in dos_spec.render_for_comparison("Paper_01", aspect="clarity")
+
+    # Symmetric char caps trim extreme outliers without padding short papers
+    verbose = _sample_v41_stage_a_payload(tag="VERB")
+    verbose["claims"][0]["scope"] = "longscope " * 500
+    verbose["internal_counterfactual_comparisons"][0]["net_delta_summary"] = "delta " * 400
+    verbose["internal_counterfactual_comparisons"][0]["pareto_axes"] = {
+        "quality_delta": "+1.0pp " * 20,
+        "latency_log_ratio": "1.2x " * 20,
+        "compute_delta": "0% " * 20,
+        "memory_delta": "0GB " * 20,
+        "robustness_delta": "+0.5pp " * 20,
+        "voi_exclusion_note": "note " * 20,
+    }
+    verbose["internal_counterfactual_comparisons"][0]["source_spans"] = [f"Table {i}" for i in range(25)]
+    verbose["technical_validity_audit"]["proof_and_logic_status"] = "proof " * 500
+    dos_verb = TechnicalDossier("C4", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(verbose)))
+    v_verb = dos_verb.render_for_comparison("Paper_01", aspect="novelty")
+    m_verb = dos_verb.render_for_comparison("Paper_01", aspect="methodology")
+    e_verb = dos_verb.render_for_comparison("Paper_01", aspect="experiments")
+    assert "longscope " * 100 not in v_verb and "..." in v_verb
+    assert "delta " * 100 not in v_verb
+    assert "proof " * 300 not in m_verb and "..." in m_verb
+    # Compact experiments P1 stays bounded
+    exp_p1_line = next(ln for ln in e_verb.splitlines() if " -> " in ln)
+    assert "41.2 -> 48.6" in exp_p1_line
+    assert "Table 24" not in exp_p1_line
+    assert len(exp_p1_line) < 550
+
+
+def test_v41_stage_a_max_tokens_floor() -> None:
+    """v4_1 Stage A requests use the raised output budget on both API and host-subagent paths."""
+    from p_accept.evaluators.subagent import HostSubagentOfflineEvaluator
+    from p_accept.rubric import V41_STAGE_A_MAX_TOKENS, evaluate_paper_v41
+
+    assert V41_STAGE_A_MAX_TOKENS >= 8192
+    seen: list[int] = []
+
+    class _TokenSpyEval(BaseOfflineEvaluator):
+        provider, model = "mock", "m1"
+
+        def complete_json(self, sys_p, usr_p, **kw):
+            seen.append(int(kw["max_tokens"]))
+            return EvalResponse(model="m1", provider="mock", raw_text="{}", parsed=_sample_v41_stage_a_payload(tag="TOK"))
+
+    evaluate_paper_v41("P1", "Blind text.", _TokenSpyEval())
+    assert seen == [V41_STAGE_A_MAX_TOKENS]
+
+    sub = HostSubagentOfflineEvaluator(model="subagent")
+    evaluate_paper_v41("P2", "Blind text.", sub)
+    assert sub.pending_tasks[0]["max_tokens"] == V41_STAGE_A_MAX_TOKENS
+
+
+def test_v41_scheme4_dawes4_toy_guard_and_primacy_offset() -> None:
+    """Verify Scheme-4 Dawes-4 equal weights, listwise toy_guard monotonicity, perm-cap alignment, and A1 primacy."""
+    import numpy as np
+    from p_accept.calibration import V41_FEATURE_COLUMNS
+    from p_accept.rubric import validate_v41_stage_a_payload, v41_to_dossier
+
+    # 1. Dawes-4 schema & synced zero-fit equal-weight calibrator
+    assert V41_FEATURE_COLUMNS == ("r_overall", "r_novelty", "r_methodology", "r_veto_resistance")
+    cal_lw = PriorAdjustedCalibrator.load(cli_mod.DEFAULT_WEIGHTS_V41_LW_JSON)
+    assert tuple(cal_lw.feature_names) == V41_FEATURE_COLUMNS
+    assert cal_lw.feature_means == [0.5, 0.5, 0.5, 0.5]
+    assert cal_lw.feature_stds == [1.0, 1.0, 1.0, 1.0]
+    assert len(set(cal_lw.weights)) == 1 and cal_lw.weights[0] > 0.0
+    assert cal_lw.prior_centered_temperature is True
+    assert cal_lw.temperature == pytest.approx(1.0)
+    assert len(cal_lw.boot_weights) == 200 and all(len(set(bw)) == 1 for bw in cal_lw.boot_weights)
+
+    # 2. Listwise toy_guard damping (only on positive LLR), strict [0,1]^4 monotonicity, and auto-slop separation
+    slop_feat = {"r_overall": 0.4444, "r_novelty": 0.1481, "r_methodology": 0.9630, "r_veto_resistance": 0.9259}
+    real_feat = {"r_overall": 0.8148, "r_novelty": 0.9259, "r_methodology": 0.7407, "r_veto_resistance": 0.6667}
+    res_slop = cal_lw.predict_with_ci(
+        slop_feat, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5, k_refs=9, n_mc=300, seed=42
+    )
+    res_real = cal_lw.predict_with_ci(
+        real_feat, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5, k_refs=9, n_mc=300, seed=42
+    )
+    x_slop = np.array([[slop_feat[c] for c in V41_FEATURE_COLUMNS]], dtype=float)
+    p_slop_direct = float(
+        cal_lw.predict_proba(x_slop, venue_accept_rate=0.269, venue_noise_ratio=2.85, venue_n_reviewers=3.5)[0]
+    )
+    assert res_slop["p_single_shot"] == pytest.approx(p_slop_direct, abs=1e-12)
+    assert res_slop["toy_guard_factor"] < 0.25
+    assert res_real["toy_guard_factor"] == pytest.approx(1.0)
+    assert res_real["p_accept"] > res_slop["p_accept"] + 0.20
+    assert 0.0 < res_slop["ci_low"] <= res_slop["p_accept"] <= res_slop["ci_high"] < 1.0
+
+    # Negative-LLR safe-toy must NOT be damped upward
+    neg_slop = np.array([[0.0, 0.0, 0.6, 0.6]], dtype=float)
+    raw_llr_neg = float(cal_lw.predict_log_likelihood_ratio(neg_slop)[0])
+    assert raw_llr_neg < 0.0
+    p_neg = float(cal_lw.predict_proba(neg_slop, venue_accept_rate=0.33)[0])
+    from scipy.special import expit, logit
+    assert p_neg == pytest.approx(float(expit(logit(0.33) + raw_llr_neg)), abs=1e-12)
+
+    # Strict monotonicity across [0, 1]^4 grid
+    grid = np.linspace(0.0, 1.0, 11)
+    eps = 1e-3
+    for nov in grid:
+        for meth in grid[::2]:
+            for vet in (0.2, 0.6, 1.0):
+                base = np.array([0.8, nov, meth, vet], dtype=float)
+                p_base = float(cal_lw.predict_proba(base, venue_accept_rate=0.33))
+                for axis in range(4):
+                    if base[axis] + eps <= 1.0:
+                        bumped = base.copy()
+                        bumped[axis] += eps
+                        assert float(cal_lw.predict_proba(bumped, venue_accept_rate=0.33)) > p_base
+
+    # 3. Perm-cap alignment: veto_resistance in V41_CORE_DIMENSIONS and never capped in V41_SAVE_DIM_PERMS
+    assert "veto_resistance" in ranking_mod.V41_CORE_DIMENSIONS
+    assert "veto_resistance" not in ranking_mod.V41_SAVE_DIM_PERMS
+    assert ranking_mod.V41_SAVE_DIM_PERMS == {"clarity": 1}
+
+    # 4. A1 exponential primacy offset: boundary cases, zero-sum, Slot-1 cap, and M=1 vs M=3 attenuation
+    assert ranking_mod._exp_primacy_offset(1, 2) == 0.0
+    assert ranking_mod._exp_primacy_offset(0, 11) == 0.0
+    assert ranking_mod._exp_primacy_offset(12, 11) == 0.0
+    offsets_11 = [ranking_mod._exp_primacy_offset(s, 11) for s in range(1, 12)]
+    assert abs(sum(offsets_11)) < 1e-12
+    assert 0.040 < offsets_11[0] <= 0.043
+    assert offsets_11[0] > offsets_11[1] > offsets_11[2] > offsets_11[-1]
+
+    cand_dos = TechnicalDossier("CAND", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag="CAND"))))
+    ref_doses = [
+        TechnicalDossier(f"PEER_{i:02d}", "mock:m", v41_to_dossier(validate_v41_stage_a_payload(_sample_v41_stage_a_payload(tag=f"PEER_{i:02d}"))))
+        for i in range(10)
+    ]
+    dim_counts: dict[str, int] = {}
+
+    class _MidRankEval(BaseOfflineEvaluator):
+        provider, model = "mock", "gpt-6.2-sol"
+
+        def complete_json(self, sys_p: str, usr_p: str, **_kw):
+            dim = "overall" if "OVERALL MERIT" in usr_p else re.search(r"on `([a-z_]+)` ONLY", usr_p).group(1)
+            dim_counts[dim] = dim_counts.get(dim, 0) + 1
+            ids = re.findall(r"^### \[(Paper_\d+)\]", usr_p, flags=re.M)
+            cand_aid = next(
+                aid for aid in ids
+                if "(CAND)" in usr_p.split(f"### [{aid}]")[1].split("### [")[0].split("INDEPENDENT SINGLE-ASPECT")[0]
+            )
+            others = [aid for aid in ids if aid != cand_aid]
+            # Place candidate strictly at rank #6/11 (raw percentile 0.50) on every dim/perm
+            order = others[:5] + [cand_aid] + others[5:]
+            out = {"ranking": order}
+            if dim == "overall":
+                out["brief_rationales"] = {order[0]: "Top."}
+            return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=out)
+
+    # Verify M=3 with V41_SAVE_DIM_PERMS runs veto_resistance 3x and clarity 1x, and stays in [0, 1]
+    rk_m3 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=3, seed=42,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+        dim_perm_limits=ranking_mod.V41_SAVE_DIM_PERMS,
+    )
+    assert dim_counts["veto_resistance"] == 3 and dim_counts["clarity"] == 1
+    assert all(0.0 <= v <= 1.0 for v in rk_m3.dim_percentiles.values())
+    assert all(0.0 <= v <= 1.0 for k, v in rk_m3.feature_dict_v2().items() if k.startswith("r_"))
+
+    # Find seeds placing candidate in Slot 1 vs Slot 11 for M=1 and verify Slot 1 > 0.54 vs Slot 11 < 0.50
+    slot1_seed = next(
+        s for s in range(200)
+        if ranking_mod._build_perm_specs(
+            [cand_dos] + ref_doses, [r.paper_key for r in ref_doses],
+            cand_key="CAND", n_permutations=1, seed=s, prompt_version=V41_PROMPT_VERSION,
+            evaluator=_MidRankEval(), build_joint_prefix=False,
+        )[0]["idx_to_anon"][0] == "Paper_01"
+    )
+    slot11_seed = next(
+        s for s in range(200)
+        if ranking_mod._build_perm_specs(
+            [cand_dos] + ref_doses, [r.paper_key for r in ref_doses],
+            cand_key="CAND", n_permutations=1, seed=s, prompt_version=V41_PROMPT_VERSION,
+            evaluator=_MidRankEval(), build_joint_prefix=False,
+        )[0]["idx_to_anon"][0] == "Paper_11"
+    )
+    rk_s1 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=1, seed=slot1_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    rk_s11 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=1, seed=slot11_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    assert rk_s1.dim_percentiles["overall"] == pytest.approx(0.5 + offsets_11[0], abs=1e-9)
+    assert rk_s11.dim_percentiles["overall"] == pytest.approx(0.5 + offsets_11[-1], abs=1e-9)
+    # Multi-perm attenuation: starting from Slot-1 seed, M=3 averages down from the M=1 Slot-1 peak
+    rk_s1_m3 = ranking_mod.run_comparative_ranking(
+        cand_dos, ref_doses, _MidRankEval(), n_permutations=3, seed=slot1_seed,
+        prompt_version=V41_PROMPT_VERSION, independent_dims=True,
+    )
+    assert abs(rk_s1_m3.dim_percentiles["overall"] - 0.5) < abs(rk_s1.dim_percentiles["overall"] - 0.5)
+
+
+def test_v41_is_excerpt_truncated_recognizes_70ed054_markers() -> None:
+    assert ranking_mod._is_excerpt_truncated("Proof head\n[... section trimmed for token budget ...]") is True
+    assert ranking_mod._is_excerpt_truncated(
+        "Section A\n\n[... lower-priority appendix sections omitted for uniform token budget ...]"
+    ) is True
+    assert ranking_mod._is_excerpt_truncated("Complete self-contained excerpt with zero markers.") is False
+
+
+def test_v41_flat_gap_rendering_visibility_and_vh_isolation() -> None:
+    import copy
+
+    base = _sample_v41_stage_a_payload()
+    base["claims"][0]["central"] = True
+    base["claims"].append({
+        "id": "C2",
+        "statement": "Secondary transfer claim.",
+        "scope": "Cross-domain transfer.",
+        "assumptions": ["Matched token budget"],
+        "dependencies": ["C1"],
+        "source_spans": ["Sec. 5"],
+        "central": False,
+    })
+    base["visibility"] = {
+        "body_truncated": False,
+        "appendix_available": True,
+        "appendix_included": True,
+        "appendix_truncated": True,
+    }
+    base["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C2", "status": "scope_limited", "impact": "localized_caveat", "causal_path": "Transfer -> C2", "detail": "Aux transfer untested.", "source_spans": ["Sec 5.3"]},
+        {"claim_id": "C1", "status": "scope_limited", "impact": "core_gap", "causal_path": "Surrogate -> C1", "detail": "Surrogate-only slice.", "source_spans": ["Sec 5.1"]},
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "No rival -> C1", "detail": "Missing matched rival.", "source_spans": ["Sec 4.2"]},
+        {"claim_id": "C1", "status": "contradicted", "impact": "core_gap", "causal_path": "Table 2 -> C1", "detail": "Primary table reverses claim.", "source_spans": ["Table 2"]},
+        {"claim_id": "C2", "status": "unobservable", "impact": "none", "causal_path": "Budget cut", "detail": "Appendix proof omitted.", "source_spans": ["App B"]},
+    ]
+    dos = TechnicalDossier(paper_key="G1", model="m", dossier={**base, "prompt_version": V41_PROMPT_VERSION})
+
+    for aspect in ("methodology", "experiments", "clarity", "veto_resistance"):
+        rendered = dos.render_for_comparison("Paper_01", aspect=aspect)
+        assert "appendix_truncated=True" in rendered
+    assert "appendix_truncated=True" in dos.render_v41_stage_c_brief()
+    assert "appendix_truncated=True" in dos.render_v41_claims_context()
+
+    veto_txt = dos.render_for_comparison("Paper_01", aspect="veto_resistance")
+    assert "Headline dependencies — core_gap" not in veto_txt
+    c_pos = veto_txt.index("[CONTRADICTED | core_gap | `C1`]")
+    u_pos = veto_txt.index("[UNSUPPORTED | core_gap | `C1`]")
+    s_pos = veto_txt.index("[SCOPE_LIMITED | core_gap | `C1`]")
+    assert c_pos < u_pos < s_pos
+    for detail in (
+        "Primary table reverses claim.",
+        "Missing matched rival.",
+        "Surrogate-only slice.",
+        "Aux transfer untested.",
+        "Appendix proof omitted.",
+    ):
+        assert detail in veto_txt
+
+    # Legacy dossier without appendix_truncated omits the field cleanly
+    legacy = copy.deepcopy(base)
+    legacy["visibility"].pop("appendix_truncated")
+    dos_legacy = TechnicalDossier(paper_key="G2", model="m", dossier={**legacy, "prompt_version": V41_PROMPT_VERSION})
+    legacy_veto = dos_legacy.render_for_comparison("Paper_02", aspect="veto_resistance")
+    assert "appendix_truncated=" not in legacy_veto
+
+    # H-only gap and visibility mutations leave V-channel (aspect="novelty") byte-identical
+    mutated = copy.deepcopy(base)
+    mutated["visibility"]["appendix_truncated"] = False
+    mutated["technical_validity_audit"]["evidence_gaps"] = []
+    dos_mut = TechnicalDossier(paper_key="G1", model="m", dossier={**mutated, "prompt_version": V41_PROMPT_VERSION})
+    assert dos.render_for_comparison("Paper_01", aspect="novelty") == dos_mut.render_for_comparison("Paper_01", aspect="novelty")
+
+
+def test_v41_prompt_contract_invariants_location_neutral_and_no_volume_warnings() -> None:
+    from p_accept.rubric import V41_PROMPT_FILENAMES, load_v41_prompt_text
+
+    assert len(V41_PROMPT_FILENAMES) == 9
+    a_sys = load_v41_prompt_text("v41_stage_a_system")
+    b_sys = load_v41_prompt_text("v41_stage_b_credibility_system")
+    c_sys = load_v41_prompt_text("v41_stage_c_defender_system")
+    _, meth_rubric = ranking_mod._v41_stage_b_rubric_text("methodology")
+    _, veto_rubric = ranking_mod._v41_stage_b_rubric_text("veto_resistance")
+
+    for txt in (a_sys, b_sys, c_sys, meth_rubric, veto_rubric):
+        low = txt.lower()
+        assert "routine appendix volume" not in low
+        assert "surface documentation completeness" not in low
+    assert "realized rigor" not in veto_rubric.lower()
+    assert "[central]" not in a_sys.lower()
+    assert "directly refute a [central]" not in a_sys.lower()
+    assert "audit the provided main body on its own terms" in a_sys.lower()
+    assert "unless they directly refute" not in c_sys.lower()
+    assert "one resolving control" in a_sys.lower()
+    assert "section trimmed for token budget" in c_sys
+    assert "lower-priority appendix sections omitted" in c_sys
+    for marker in (
+        "middle text omitted",
+        "middle section omitted",
+        "appendix tail trimmed",
+        "technical appendix omitted",
+        "section trimmed for token budget",
+        "lower-priority appendix sections omitted",
+    ):
+        assert marker in a_sys, f"Missing marker {marker!r} in Stage A prompt"
+
+
+def test_v41_central_claim_ids_malformed_input() -> None:
+    from p_accept.dossier import _v41_central_claim_ids
+
+    for bad_claims in (None, "bad", 123, {"id": "C1"}, [None, "str", {"id": "C1", "central": "yes"}]):
+        assert _v41_central_claim_ids(bad_claims) == frozenset()
+    claims = [None, "ignored", {"id": "C1", "central": True}, {"id": "C2", "central": False}]
+    assert _v41_central_claim_ids(claims) == frozenset({"C1"})
+
+
+def test_v41_appendix_closure_trigger_and_skip_logic() -> None:
+    from p_accept.rubric import select_v41_closure_gap_indices
+
+    assert select_v41_closure_gap_indices([]) == []
+    assert select_v41_closure_gap_indices([
+        {"status": "contradicted", "impact": "core_gap", "detail": "Main contradiction", "causal_path": "x"},
+        {"status": "unobservable", "impact": "none", "detail": "Appendix proof omitted", "causal_path": "x"},
+    ]) == []
+    # Trigger gap present -> piggybacks deferred-appendix unobservable, excludes contradicted & glyph damage
+    gaps = [
+        {"status": "contradicted", "impact": "core_gap", "detail": "Main table contradicts.", "causal_path": "x"},
+        {"status": "unsupported", "impact": "core_gap", "detail": "Missing proof.", "causal_path": "x"},
+        {"status": "unobservable", "impact": "none", "detail": "Proof deferred to Appendix B.", "causal_path": "x"},
+        {"status": "unobservable", "impact": "none", "detail": "Table unreadable [UNREADABLE_GLYPH].", "causal_path": "x"},
+    ]
+    assert select_v41_closure_gap_indices(gaps) == [1, 2]
+
+
+def test_v41_appendix_closure_monotonicity_anti_fp_and_grounding() -> None:
+    from p_accept.rubric import (
+        _verify_appendix_quote_grounding,
+        apply_v41_appendix_closure,
+        v41_to_dossier,
+        validate_v41_appendix_closure_payload,
+    )
+
+    excerpt = (
+        "Appendix B. Proof of Theorem 1.\n"
+        "By Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99.\n"
+        "Appendix C. Extended Ablations.\n"
+        "Removing the gating module drops F1 from 84.1% to 79.3% on WMT-14 (Table 9).\n"
+        "Note: we believe the approach generalizes broadly to other domains.\n"
+        "Table 10: Baseline achieves 81.2% whereas proposed method achieves 78.4% under equal compute."
+    )
+    ok, _ = _verify_appendix_quote_grounding("error <= 0.032 with probability 0.99", excerpt)
+    assert ok is True
+    # Synthesized/mutated decimals rejected (84.2% not in excerpt even though 84.1% and 81.2% are!)
+    assert _verify_appendix_quote_grounding("drops F1 from 84.2% to 79.3% on WMT-14", excerpt)[0] is False
+    # Signed numeric fidelity: -2.4% rejects +2.4% and unsigned 2.4%, accepts -2.4% (ASCII & Unicode minus)
+    # Signed numeric fidelity: LaTeX Unicode minus (−3.4%) matches ASCII -3.4% in exact_substring & rejects +3.4%
+    latex_excerpt = "Table 7 reports accuracy delta \u22123.4% on top-1 ImageNet with resnet-50."
+    assert _verify_appendix_quote_grounding("accuracy delta -3.4% on top-1 ImageNet", latex_excerpt) == (True, "exact_substring")
+    assert _verify_appendix_quote_grounding("accuracy delta \u20133.4% on top-1 ImageNet", latex_excerpt) == (True, "exact_substring")
+    assert _verify_appendix_quote_grounding("accuracy delta +3.4% on top-1 ImageNet", latex_excerpt)[0] is False
+    assert _verify_appendix_quote_grounding("accuracy delta 3.4% on top-1 ImageNet", latex_excerpt)[0] is False
+    signed_excerpt = "Under shift, delta accuracy is -2.4% across five seeds (p < 0.05) on WMT-14."
+    assert _verify_appendix_quote_grounding("Under shift delta accuracy is +2.4% across five seeds", signed_excerpt)[0] is False
+    assert _verify_appendix_quote_grounding("Under shift delta accuracy is 2.4% across five seeds", signed_excerpt)[0] is False
+    assert _verify_appendix_quote_grounding("Under shift delta accuracy is -2.4% across five seeds", signed_excerpt)[0] is True
+    assert _verify_appendix_quote_grounding("Under shift delta accuracy is \u22122.4% across five seeds", signed_excerpt)[0] is True
+    unsigned_excerpt = "Removing cache improves accuracy by 2.4% across five seeds on WMT-14."
+    assert _verify_appendix_quote_grounding("Removing cache improves accuracy by 2.4% across five seeds", unsigned_excerpt)[0] is True
+    assert _verify_appendix_quote_grounding("Removing cache improves accuracy by -2.4% across five seeds", unsigned_excerpt)[0] is False
+    # Truncation marker / short quote / hallucination rejected
+    assert _verify_appendix_quote_grounding("section trimmed for token budget", excerpt)[0] is False
+    assert _verify_appendix_quote_grounding("error <= 0.032", excerpt)[0] is False
+    assert _verify_appendix_quote_grounding("completely hallucinated theorem proof with zero overlap", excerpt)[0] is False
+    # Ellipsis ordered segments accepted
+    assert _verify_appendix_quote_grounding("By Hoeffding's inequality ... error <= 0.032 with probability 0.99", excerpt)[0] is True
+
+    # Validator rejects out-of-range, negative, bool, duplicate indices, invalid enums
+    with pytest.raises(ValueError, match="not eligible"):
+        validate_v41_appendix_closure_payload(
+            {"resolutions": [{"gap_index": 5, "action": "unchanged", "evidence_category": "none", "evidence_quote": ""}]},
+            eligible_indices=[0, 1],
+        )
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_v41_appendix_closure_payload(
+            {
+                "resolutions": [
+                    {"gap_index": 0, "action": "unchanged", "evidence_category": "none", "evidence_quote": ""},
+                    {"gap_index": 0, "action": "unchanged", "evidence_category": "none", "evidence_quote": ""},
+                ]
+            },
+            eligible_indices=[0],
+        )
+    with pytest.raises(ValueError, match="invalid action"):
+        validate_v41_appendix_closure_payload(
+            {"resolutions": [{"gap_index": 0, "action": "invent_gap", "evidence_category": "proof", "evidence_quote": ""}]},
+            eligible_indices=[0],
+        )
+
+    base = _sample_v41_stage_a_payload()
+    base["claims"][0]["central"] = True
+    base["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p0", "detail": "Missing proof", "source_spans": ["Sec 3"]},
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p1", "detail": "Missing ablation", "source_spans": ["Sec 4"]},
+        {"claim_id": "C1", "status": "scope_limited", "impact": "core_gap", "causal_path": "p2", "detail": "Prose only claim", "source_spans": ["Sec 5"]},
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p3", "detail": "Equal compute result", "source_spans": ["Sec 5"]},
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p4", "detail": "Mutated number quote", "source_spans": ["Sec 5"]},
+    ]
+    closure_res = {
+        "resolutions": [
+            {
+                "gap_index": 0,
+                "action": "close_supported",
+                "evidence_category": "proof",
+                "evidence_quote": "By Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99.",
+                "evidence_span": "App B",
+                "note": "Closed by proof.",
+            },
+            {
+                "gap_index": 1,
+                "action": "downgrade_localized",
+                "evidence_category": "ablation_control",
+                "evidence_quote": "Removing the gating module drops F1 from 84.1% to 79.3% on WMT-14 (Table 9).",
+                "evidence_span": "Table 9",
+                "note": "Core ablation present.",
+            },
+            {
+                "gap_index": 2,
+                "action": "close_supported",
+                "evidence_category": "prose_assertion",
+                "evidence_quote": "Note: we believe the approach generalizes broadly to other domains.",
+                "evidence_span": "App C",
+                "note": "Verbal claim only.",
+            },
+            {
+                "gap_index": 3,
+                "action": "mark_contradicted",
+                "evidence_category": "table_or_numbers",
+                "evidence_quote": "Table 10: Baseline achieves 81.2% whereas proposed method achieves 78.4% under equal compute.",
+                "evidence_span": "Table 10",
+                "note": "Proposed trails baseline.",
+            },
+            {
+                "gap_index": 4,
+                "action": "close_supported",
+                "evidence_category": "table_or_numbers",
+                "evidence_quote": "Removing the gating module drops F1 from 84.2% to 79.3% on WMT-14 (Table 9).",
+                "evidence_span": "Table 9",
+                "note": "Bad decimal.",
+            },
+        ]
+    }
+    updated, stats = apply_v41_appendix_closure(
+        base, closure_res, eligible_indices=[0, 1, 2, 3, 4], appendix_excerpt=excerpt
+    )
+    assert stats == {"resolved": 1, "downgraded": 1, "contradicted": 1, "rejected": 2}
+    # Non-gap fields (entire V-channel) stay identical
+    for k in base:
+        if k != "technical_validity_audit":
+            assert updated[k] == base[k]
+    rem = updated["technical_validity_audit"]["evidence_gaps"]
+    assert len(rem) == 4
+    assert rem[0]["impact"] == "localized_caveat" and "Table 9" in rem[0]["source_spans"]
+    assert rem[1]["detail"] == "Prose only claim"  # rejected prose_assertion
+    assert rem[2]["status"] == "contradicted" and rem[2]["impact"] == "core_gap"  # never thesis_fatal!
+    assert rem[3]["detail"] == "Mutated number quote"  # rejected altered decimal
+
+    # V-channel rendered text is byte-identical before vs after closure
+    d_before = TechnicalDossier(paper_key="X", model="m", dossier=v41_to_dossier(base))
+    d_after = TechnicalDossier(paper_key="X", model="m", dossier=v41_to_dossier(updated))
+    assert d_before.render_for_comparison("Paper_01", aspect="novelty") == d_after.render_for_comparison("Paper_01", aspect="novelty")
+
+
+def test_v41_appendix_closure_2key_cache_fail_open_and_legacy_isolation(tmp_path: Path) -> None:
+    import hashlib
+    from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse
+    from p_accept.rubric import evaluate_paper_v41, v41_prompt_digest
+
+    ckpt = CheckpointStore(tmp_path / "closure_cache.sqlite")
+    app = "Appendix B. Proof.\nBy Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99."
+    base = _sample_v41_stage_a_payload()
+    base["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p0", "detail": "Missing proof", "source_spans": ["Sec 3"]}
+    ]
+    closure_ok = {
+        "resolutions": [
+            {
+                "gap_index": 0,
+                "action": "close_supported",
+                "evidence_category": "proof",
+                "evidence_quote": "By Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99.",
+                "evidence_span": "App B",
+                "note": "Proof closes gap.",
+            }
+        ]
+    }
+
+    class _SeqEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+        supports_vision = False
+
+        def __init__(self, responses: list[Any]):
+            self._responses = list(responses)
+            self.calls = 0
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            idx = self.calls
+            self.calls += 1
+            item = self._responses[idx]
+            if isinstance(item, Exception):
+                raise item
+            return EvalResponse(raw_text="{}", parsed=item, model=self.model, provider=self.provider, prompt_tokens=100, completion_tokens=50, latency_s=0.1)
+
+    # Seed a legacy v41_stage_a_v1 entry; new v2 MUST ignore it.
+    text_sha = hashlib.sha256(b"Main body only text.").hexdigest()[:16]
+    legacy_ck = CheckpointStore.make_key(
+        "v41_stage_a_v1", V41_PROMPT_VERSION, v41_prompt_digest("v41_stage_a_system", "v41_stage_a_user"), "txt",
+        *CheckpointStore.evaluator_key_parts(_SeqEval([])), text_sha,
+    )
+    ckpt.put(legacy_ck, {"v41": base, "prompt_tokens": 1, "completion_tokens": 1, "latency_s": 0.0})
+
+    # Fail-open: closure raises TimeoutError -> returns Stage A skeleton unchanged, nothing cached for closure.
+    ev_fail = _SeqEval([base, TimeoutError("timeout")])
+    res_fail = evaluate_paper_v41("P1", "Main body only text.", ev_fail, checkpoint=ckpt, appendix_text=app)
+    assert ev_fail.calls == 2  # ignored legacy v1 key!
+    assert len(res_fail["dossier"]["technical_validity_audit"]["evidence_gaps"]) == 1
+    assert res_fail["dossier"]["visibility"]["appendix_closure_checked"] is False
+
+    # Next call hits v41_stage_a_v2 cache and only executes closure once.
+    ev_ok = _SeqEval([closure_ok])
+    res_ok = evaluate_paper_v41("P1", "Main body only text.", ev_ok, checkpoint=ckpt, appendix_text=app)
+    assert ev_ok.calls == 1
+    assert res_ok["dossier"]["technical_validity_audit"]["evidence_gaps"] == []
+    assert res_ok["dossier"]["visibility"]["appendix_closure_checked"] is True
+    assert res_ok["dossier"]["visibility"]["appendix_gaps_resolved"] == 1
+    assert res_ok["usage"]["prompt_tokens"] == 200  # 100 Stage A + 100 closure
+
+    # Third call hits BOTH caches -> 0 LLM calls.
+    ev_cached = _SeqEval([])
+    res_cached = evaluate_paper_v41("P1", "Main body only text.", ev_cached, checkpoint=ckpt, appendix_text=app)
+    assert ev_cached.calls == 0
+    assert res_cached["dossier"]["technical_validity_audit"]["evidence_gaps"] == []
+
+    # Empty appendix skips closure entirely (0 extra calls).
+    ev_no_app = _SeqEval([])
+    res_no_app = evaluate_paper_v41("P1", "Main body only text.", ev_no_app, checkpoint=ckpt, appendix_text="")
+    assert ev_no_app.calls == 0
+    assert len(res_no_app["dossier"]["technical_validity_audit"]["evidence_gaps"]) == 1
+
+    # Whitespace/empty excerpt returned by selector skips closure (never stamps appendix_included=True).
+    import p_accept.rubric as rubric_mod
+
+    ev_noise_app = _SeqEval([])
+    orig_sel = rubric_mod.select_targeted_appendix_sections
+    try:
+        rubric_mod.select_targeted_appendix_sections = lambda *_a, **_kw: ("   \n  ", True)
+        res_noise_app = evaluate_paper_v41(
+            "P1", "Main body only text.", ev_noise_app, checkpoint=ckpt, appendix_text=app
+        )
+    finally:
+        rubric_mod.select_targeted_appendix_sections = orig_sel
+    assert ev_noise_app.calls == 0
+    assert res_noise_app["dossier"]["visibility"].get("appendix_included", False) is False
+
+    # Multi-claim "C1, C2" resolves both linked claims in closure prompt & central_ids check
+    from p_accept.rubric import V41_CLOSURE_MAX_TOKENS, _run_v41_appendix_closure
+
+    assert V41_CLOSURE_MAX_TOKENS == 4096
+    multi_skel = _sample_v41_stage_a_payload()
+    multi_skel["claims"][0]["central"] = True
+    multi_skel["claims"].append({
+        "id": "C2",
+        "statement": "SECOND_LINKED_CLAIM_TOKEN",
+        "scope": "Secondary scope.",
+        "assumptions": ["Matched compute"],
+        "dependencies": ["C1"],
+        "source_spans": ["Sec. 5"],
+        "central": False,
+    })
+    multi_skel["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1, C2", "status": "unsupported", "impact": "core_gap", "causal_path": "p0", "detail": "Missing proof", "source_spans": ["Sec 3"]}
+    ]
+    captured_prompts: list[str] = []
+
+    class _CaptureClosureEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+        supports_vision = False
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            captured_prompts.append(user_prompt)
+            return EvalResponse(raw_text="{}", parsed={"resolutions": []}, model=self.model, provider=self.provider, prompt_tokens=10, completion_tokens=5, latency_s=0.0)
+
+    _run_v41_appendix_closure("P_MULTI", multi_skel, app, _CaptureClosureEval(), None)
+    assert captured_prompts and "SECOND_LINKED_CLAIM_TOKEN" in captured_prompts[0]
+    assert multi_skel["claims"][0]["statement"] in captured_prompts[0]
+
+
+def test_v41_host_subagent_wave_1_5_appendix_closure_and_stage_c_visibility(tmp_path: Path) -> None:
+    from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse
+    from p_accept.evaluators.subagent import (
+        HostSubagentOfflineEvaluator,
+        SubagentTasksPending,
+        export_subagent_tasks,
+        submit_subagent_results,
+    )
+    from p_accept.cli import _run_single_model_stages
+    from p_accept.blind import RawPaper, blind_paper
+    from p_accept.ranking import run_candidate_verification
+    from p_accept.rubric import v41_to_dossier
+
+    ckpt_path = tmp_path / "wave15.jsonl"
+    sub_dir = tmp_path / "sub"
+    cand_raw = RawPaper(
+        paper_id="cand",
+        title="Cand Title",
+        abstract="Abstract.",
+        raw_text="1 Intro\n" + ("Main text sentence. " * 20) + "\n\nReferences\n[1] Prior.\n\nA. Proof\nBy Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99.",
+    )
+    ref_raw = RawPaper(
+        paper_id="ref1",
+        title="Ref Title",
+        abstract="Abstract.",
+        raw_text="1 Intro\n" + ("Peer main text sentence. " * 20),
+    )
+    cand_bp = blind_paper(cand_raw, "Paper_01", max_body_chars=8000, preserve_technical_appendix=True, inline_appendix=False)
+    ref_bp = blind_paper(ref_raw, "Paper_02", max_body_chars=8000, preserve_technical_appendix=True, inline_appendix=False)
+    assert "Hoeffding" not in cand_bp.blind_text
+    assert "Hoeffding" in cand_bp.appendix_text
+
+    base_with_gap = _sample_v41_stage_a_payload()
+    base_with_gap["technical_validity_audit"]["evidence_gaps"] = [
+        {"claim_id": "C1", "status": "unsupported", "impact": "core_gap", "causal_path": "p0", "detail": "Missing proof", "source_spans": ["Sec 3"]}
+    ]
+    base_no_gap = _sample_v41_stage_a_payload()
+    base_no_gap["technical_validity_audit"]["evidence_gaps"] = []
+
+    def _run_once():
+        ev = HostSubagentOfflineEvaluator("subagent")
+        return _run_single_model_stages(
+            "host-subagent:subagent",
+            cand_raw,
+            cand_bp.blind_text,
+            None,
+            [ref_raw],
+            [ref_bp.blind_text],
+            [None],
+            prompt_ver=V41_PROMPT_VERSION,
+            permutations=1,
+            seed=42,
+            workers=1,
+            ckpt=CheckpointStore(ckpt_path),
+            evaluator=ev,
+            visibility_by_pid={"cand": cand_bp.visibility, "ref1": ref_bp.visibility},
+            appendix_by_pid={"cand": cand_bp.appendix_text, "ref1": ref_bp.appendix_text},
+        )
+
+    # Wave 1: stage_a_v41 (2 papers)
+    with pytest.raises(SubagentTasksPending) as e1:
+        _run_once()
+    assert e1.value.stage == "stage_a_v41" and len(e1.value.tasks) == 2
+    t1_path = export_subagent_tasks(e1.value.tasks, subagent_dir=sub_dir, stage=e1.value.stage, checkpoint_path=ckpt_path, model_spec="host-subagent:subagent")
+    b1 = json.loads(t1_path.read_text(encoding="utf-8"))
+    # Confirm Stage A sees ZERO appendix text
+    for t in b1["tasks"]:
+        assert "Hoeffding" not in t["user_prompt"]
+    r1 = {t["cache_key"]: (base_with_gap if "Main text" in t["user_prompt"] else base_no_gap) for t in b1["tasks"]}
+    r1_path = tmp_path / "r1.json"
+    r1_path.write_text(json.dumps(r1), encoding="utf-8")
+    submit_subagent_results(t1_path, r1_path)
+
+    # Wave 1.5: stage_a_appendix_closure emitted ONLY for cand (ref1 has no appendix)
+    with pytest.raises(SubagentTasksPending) as e15:
+        _run_once()
+    assert e15.value.stage == "stage_a_appendix_closure" and len(e15.value.tasks) == 1
+    t15_path = export_subagent_tasks(e15.value.tasks, subagent_dir=sub_dir, stage=e15.value.stage, checkpoint_path=ckpt_path, model_spec="host-subagent:subagent")
+    b15 = json.loads(t15_path.read_text(encoding="utf-8"))
+    assert "Hoeffding" in b15["tasks"][0]["user_prompt"]
+    r15 = {
+        b15["tasks"][0]["cache_key"]: {
+            "resolutions": [
+                {
+                    "gap_index": 0,
+                    "action": "close_supported",
+                    "evidence_category": "proof",
+                    "evidence_quote": "By Hoeffding's inequality over N=512 samples, error <= 0.032 with probability 0.99.",
+                    "evidence_span": "App A",
+                    "note": "Verified.",
+                }
+            ]
+        }
+    }
+    r15_path = tmp_path / "r15.json"
+    r15_path.write_text(json.dumps(r15), encoding="utf-8")
+    submit_subagent_results(t15_path, r15_path)
+
+    # Wave 2: proceeds directly to stage_b
+    with pytest.raises(SubagentTasksPending) as e2:
+        _run_once()
+    assert e2.value.stage == "stage_b"
+
+    # Stage C receives full blind_text + technical appendix via full_blind_text_with_appendix()
+    class _CaptureStageCEval(BaseOfflineEvaluator):
+        provider = "mock"
+        model = "m1"
+        supports_vision = False
+        seen_user_prompts: list[str] = []
+
+        def complete_json(self, system_prompt, user_prompt, **kwargs):
+            self.seen_user_prompts.append(user_prompt)
+            return EvalResponse(raw_text="{}", parsed={"charges": []}, model=self.model, provider=self.provider, prompt_tokens=10, completion_tokens=5, latency_s=0.0)
+
+    c_ev = _CaptureStageCEval()
+    cand_dos = TechnicalDossier(paper_key="cand", model="m", dossier=v41_to_dossier(base_no_gap))
+    run_candidate_verification(cand_dos, cand_bp.full_blind_text_with_appendix(), c_ev, None)
+    assert c_ev.seen_user_prompts and "Hoeffding" in c_ev.seen_user_prompts[0]
+
+
+def test_v41_closure_cap_48k_and_late_table_grounding_speed() -> None:
+    import time
+    from statistics import median
+    from p_accept.rubric import V41_CLOSURE_MAX_APPENDIX_CHARS, _verify_appendix_quote_grounding
+
+    assert V41_CLOSURE_MAX_APPENDIX_CHARS == 48000
+    late_quote = "Table 14 shows ResNet-50 reaches 91.7 ± 0.2 while baseline drops −2.4% across 5 seeds."
+    prefix = "The table shows general model numbers and prior baseline context across standard splits. " * 485
+    assert len(prefix) >= 42000
+    suffix = "Additional trailing appendix notes covering code formatting and compute budget. " * 60
+    app_48k = f"{prefix}\n\n{late_quote}\n\n{suffix}"[:48000]
+    assert late_quote in app_48k and len(app_48k) == 48000
+
+    def check_latency(quote: str, expected: tuple[bool, str], budget_ms: float) -> None:
+        # Measure this thread's work, excluding scheduler stalls and isolated GC spikes.
+        samples = []
+        for _ in range(5):
+            start = time.thread_time_ns()
+            result = _verify_appendix_quote_grounding(quote, app_48k)
+            samples.append((time.thread_time_ns() - start) / 1e6)
+            assert result == expected
+        assert median(samples) < budget_ms, f"grounding exceeded {budget_ms} ms CPU budget: {samples}"
+
+    check_latency(late_quote, (True, "exact_substring"), 50.0)
+
+    # Fuzzy token window (common starting words) + altered sign rejection must stay fast & exact.
+    flipped = "Table 14 shows ResNet-50 reaches 91.7 ± 0.2 while baseline drops +2.4% across 5 seeds."
+    check_latency(flipped, (False, "quote_not_grounded"), 100.0)
+    # A matching sign far outside the quote must not satisfy the local check.
+    decoy = "+2.4% elsewhere. "
+    assert _verify_appendix_quote_grounding(flipped, decoy + app_48k[len(decoy):]) == (False, "quote_not_grounded")
+
+
+def test_v41_grounding_pdf_quirks_thousands_pm_and_compound_hyphen_wraps() -> None:
+    from p_accept.rubric import _verify_appendix_quote_grounding
+
+    # Thousands separator normalization (20,000 <-> 20000) without altering comma lists.
+    app_num = "We trained on 20,000 annotated samples across 1,234.5 GPU hours with batch sizes 1, 2, 4."
+    assert _verify_appendix_quote_grounding("We trained on 20000 annotated samples across 1234.5 GPU hours", app_num)[0] is True
+    assert _verify_appendix_quote_grounding("We trained on 20001 annotated samples across 1234.5 GPU hours", app_num)[0] is False
+
+    # ± / +/- / \pm equivalence while preserving strict sign-flip rejection.
+    app_pm = "Accuracy reaches 84.2 ± 1 and latency improves by −2.4% over the baseline."
+    assert _verify_appendix_quote_grounding("Accuracy reaches 84.2 +/-1 and latency improves by -2.4% over", app_pm)[0] is True
+    assert _verify_appendix_quote_grounding(r"Accuracy reaches 84.2 \pm 1 and latency improves by -2.4% over", app_pm)[0] is True
+    assert _verify_appendix_quote_grounding("Accuracy reaches 84.2 ± 1 and latency improves by +2.4% over", app_pm)[0] is False
+
+    # Compound hyphen wrapped across PDF lines ("cherry-\npick" -> "cherrypick" vs LLM quote "cherry-pick").
+    app_hyph = "Our protocol avoids cherry-\npicked benchmarks and reports fine-\ntuned accuracy 88.6%."
+    assert _verify_appendix_quote_grounding("avoids cherry-picked benchmarks and reports fine-tuned accuracy 88.6%", app_hyph)[0] is True
+    assert _verify_appendix_quote_grounding("avoids cherry-picked benchmarks and reports fine-tuned accuracy 88.9%", app_hyph)[0] is False
+
+    # Comma-decimal/tuple safety, ± left-space symmetry, \pmod/\pmb preservation, a-b math, and "-20%" vs "10–20%".
+    from p_accept.rubric import _collapse_word_hyphens, _normalize_for_grounding
+
+    assert _normalize_for_grounding("interval [0.5,123] and pair (1234,567)") == "interval [0.5,123] and pair (1234,567"
+    assert _verify_appendix_quote_grounding("interval [0.5123] reported in appendix table", "See interval [0.5,123] reported in appendix table.")[0] is False
+    assert _verify_appendix_quote_grounding("pair (1234567) reported in appendix table", "See pair (1234,567) reported in appendix table.")[0] is False
+    assert _normalize_for_grounding("94.2 ± 0.3") == _normalize_for_grounding(r"94.2\pm0.3")
+    assert r"\pmod" in _normalize_for_grounding(r"x \equiv y \pmod n")
+    assert r"\pmb" in _normalize_for_grounding(r"\pmb{w} vector")
+    assert _collapse_word_hyphens("cherry-pick and $a-b$ term") == "cherrypick and $a-b$ term"
+    assert _verify_appendix_quote_grounding("-20% latency drop observed across runs", "We observe 10–20% latency drop observed across runs.")[0] is False
+    assert _verify_appendix_quote_grounding("-20% latency drop observed across runs", "We observe -20% latency drop observed across runs.")[0] is True
