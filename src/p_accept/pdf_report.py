@@ -2130,7 +2130,7 @@ def report_styles(*, is_zh: bool, has_stage2: bool) -> str:
 """
 
 
-def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
+def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str, *, timeout: float = 60) -> None:
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="p_accept_pdf_") as td:
         hp = Path(td) / "report.html"
@@ -2152,7 +2152,7 @@ def _render_via_chrome(html_str: str, out_pdf: Path, chrome_bin: str) -> None:
         subprocess.run(
             cmd,
             check=True,
-            timeout=60,
+            timeout=timeout,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )

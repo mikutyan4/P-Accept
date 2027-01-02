@@ -180,7 +180,9 @@ def warning_pdf(desk: dict[str, Any]) -> bytes:
         try:
             with tempfile.TemporaryDirectory(prefix="p_accept_desk_") as td:
                 out = Path(td) / "check.pdf"
-                pdf_report._render_via_chrome(_html(card), out, chrome)
+                # Preflight waits synchronously for this one page. Leave time for
+                # the local fallback if the browser stalls during startup.
+                pdf_report._render_via_chrome(_html(card), out, chrome, timeout=5)
                 with pymupdf.open(out) as doc:
                     if len(doc) == 1:
                         return out.read_bytes()

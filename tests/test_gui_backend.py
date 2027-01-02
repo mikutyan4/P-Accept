@@ -421,6 +421,32 @@ def test_catalog_config_presets_models_examples_benchmarks(gui_env: dict[str, An
     assert client.request("GET", "/figures/v41_benchmarks.svg")[0] == 404
 
 
+def test_preflight_returns_warning_when_chrome_times_out(gui_env, monkeypatch):
+    from base64 import b64decode
+    from p_accept import pdf_report
+
+    timeouts = []
+    original_run = subprocess.run
+
+    def stall_chrome(cmd, *args, **kwargs):
+        if cmd[0] != "slow-chrome":
+            return original_run(cmd, *args, **kwargs)
+        timeouts.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(pdf_report, "_find_chrome_binary", lambda: "slow-chrome")
+    monkeypatch.setattr(subprocess, "run", stall_chrome)
+    status, result = gui_env["client"].post_json("/api/preflight-check", {
+        "candidate_id": gui_env["ctx"].prefill["candidate_id"],
+        "venue": "ICLR", "year": 2027, "token_mode": "save", "model": "claude-cli:opus",
+    })
+    assert status == 200 and timeouts == [5]
+    assert result["page_check"]["desk_check"]["counts"]["risk"]
+    with pymupdf.open(stream=b64decode(result["desk_warning_pdf"]), filetype="pdf") as doc:
+        assert len(doc) == 1
+        assert "Continue anyway" in " ".join(doc[0].get_text().split())
+
+
 def test_preflight_standard_nonstandard_and_weak_model_gate(gui_env: dict[str, Any]) -> None:
     client: _GuiClient = gui_env["client"]
     _, cfg = client.get_json("/api/config")
