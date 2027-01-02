@@ -2,10 +2,12 @@
 
 import csv
 from collections import Counter
+from itertools import combinations
 from pathlib import Path
 from statistics import mean
 from xml.etree import ElementTree
 
+from scipy.special import expit, logit
 from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,31 @@ def auc(positive, negative):
         0.5 if abs(a - b) < 1e-12 else int(a > b)
         for a in positive for b in negative
     )
+
+
+PRIOR = 0.330256
+TEMPERATURE = 0.6
+
+
+def display_score(p):
+    anchor = logit(PRIOR)
+    return 100 * expit(anchor + (logit(p) - anchor) / TEMPERATURE)
+
+
+def check_display(groups):
+    def order(a, b):
+        return 0 if abs(a - b) < 1e-12 else (1 if a > b else -1)
+
+    for a, b in combinations([p for group in groups for p in group], 2):
+        assert order(a, b) == order(display_score(a) / 100, display_score(b) / 100)
+
+    _, rejected, accepted, proxy = groups
+    for label, transform in (("Original", float), ("Display / 100", lambda p: display_score(p) / 100)):
+        errors = []
+        for group, weight, y in [(rejected, 1 - PRIOR, 0), (accepted + proxy, PRIOR, 1)]:
+            errors.append(weight * mean((transform(p) - y) ** 2 for p in group))
+        print(f"{label} weighted Brier {sum(errors):.4f}")
+    return [mean(map(display_score, group)) for group in groups]
 
 
 def main():
@@ -63,20 +90,21 @@ def main():
         ranges.append(values[0])
         print(model, *values)
 
+    display_means = check_display(groups)
     for suffix in ("", "_zh"):
         svg = ROOT / "figures" / f"v43_benchmarks{suffix}.svg"
         doc = ElementTree.parse(svg)
         labels = doc.findall(".//{*}text")
         values = [e.text for e in labels if e.get("text-anchor") == "end"]
-        assert values[:8:2] == [f"({len(g)})" for g in groups]
-        assert values[1:8:2] == [f"{mean(g):.1%}" for g in groups]
-        assert values[8:11] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
-        assert {"64", "0%", "60%", f"{expanded:.2f}"} <= {e.text for e in labels}
-        bars = [r for r in doc.findall(".//{*}rect") if r.get("x") == "189"]
+        assert values[:4] == [f"{v:.1f}" for v in display_means]
+        assert values[4:7] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
+        assert {"0", "60", f"{expanded:.2f}", f"{reviewed:.2f}"} <= {e.text for e in labels}
+        assert any(f"T = {TEMPERATURE}" in (e.text or "") for e in labels)
+        bars = [r for r in doc.findall(".//{*}rect") if r.get("x") == "160"]
         assert len(bars) == 8
-        for group, track, bar in zip(groups, bars[::2], bars[1::2]):
+        for score, track, bar in zip(display_means, bars[::2], bars[1::2]):
             fraction = float(bar.get("width")) / float(track.get("width"))
-            assert abs(fraction * 0.60 - mean(group)) < 1e-5
+            assert 0 <= fraction <= 1 and abs(fraction * 60 - score) < 0.001
         print(f"{svg.name} OK")
 
 

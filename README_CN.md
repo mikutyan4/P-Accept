@@ -24,7 +24,7 @@
 
 ## 结果有多可靠？
 
-[![P-Accept v4.3 基准测试。ICLR 2027 的 55 篇已评审论文 AUC 为 0.71，将 9 篇撤稿加入对照组后为 0.73。下排为 v4.1 的模型排名一致性与体系结构获奖预测。](figures/v43_benchmarks_zh.svg)](results/v43/iclr2027-comparison/)
+[![P-Accept v4.3 基准测试。ICLR 2027 含撤稿的 AUC 为 0.73，仅比较已评审论文为 0.71。左上图展示温度为 0.6 的平均得分。点击查看样本量、原始概率和计算方法。](figures/v43_benchmarks_zh.svg)](results/v43/iclr2027-comparison/)
 
 ## v4.3 更新
 

@@ -24,7 +24,7 @@
 
 ## How reliable is it?
 
-[![P-Accept v4.3 benchmarks. ICLR 2027 AUC was 0.71 on 55 reviewed papers and 0.73 with nine withdrawals added to the comparison group. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/)
+[![P-Accept v4.3 benchmarks. ICLR 2027 AUC is 0.73 including withdrawals and 0.71 on reviewed papers alone. The left panel shows mean scores at T = 0.6. Open the figure for sample sizes, original probabilities and methods.](figures/v43_benchmarks.svg)](results/v43/iclr2027-comparison/)
 
 ## What's new in v4.3?
 
