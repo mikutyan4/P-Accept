@@ -106,7 +106,11 @@ def min_pages_for_venue(venue: str) -> int:
 
 
 # Same-venue alternatives for targets that default to ICLR 2027.
-ICLR_2027_ALTERNATIVES = {"ICLR": 2026, "ICML": 2026, "ACL": 2025}
+ICLR_2027_ALTERNATIVES = {
+    "ICLR": 2026, "ICML": 2026, "NeurIPS": 2025, "AAAI": 2025,
+    "ACL": 2025, "EMNLP": 2024, "COLM": 2025,
+    "CVPR": 2025, "ICCV": 2025, "ECCV": 2024,
+}
 
 
 def defaults_to_iclr_2027(venue: str, year: int | None) -> bool:

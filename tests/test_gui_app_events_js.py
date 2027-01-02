@@ -38,7 +38,7 @@ def _prepare_testable_app_module(tmp_path: Path) -> Path:
     lines.append(
         "export { state, formatJobError, computeStagesProgressPct, "
         "applyJobSnapshot, handleJobEvent, renderLive, confirmDeskWarning, handleStartClick, "
-        "buildVenueSection, buildEvalRequest, buildCliPreviewString, selectReferencePool, runPeerPreview };"
+        "buildVerdictCard, renderCalibrationRuler, buildVenueSection, buildEvalRequest, buildCliPreviewString, selectReferencePool, runPeerPreview };"
     )
     lines.append("""
 export function mockEvaluationFlow(check, launch) {
@@ -347,7 +347,7 @@ return { afterStage, afterCache, immediate, afterReject, structuredMsg };
     assert res["structuredMsg"] == "Override required"
 
 
-@pytest.mark.parametrize(("venue", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("venue", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025), ("NeurIPS", 2025), ("CVPR", 2025)])
 def test_2027_gui_reference_pool(tmp_path: Path, venue: str, prior: int) -> None:
     result = _run_node_harness(tmp_path, """
 state.form.venue = "TARGET";
@@ -358,6 +358,8 @@ const previews = [];
 api.searchPeers = async req => { previews.push([req.ref_venue, req.ref_year, req.refs_id]); return {matches: []}; };
 state.presetsData.presets = [
   { venue: "ICML", year: 2026, key: "icml_2026" },
+  { venue: "NeurIPS", year: 2025, key: "neurips_2025" },
+  { venue: "CVPR", year: 2025, key: "cvpr_2025" },
   { venue: "ACL", year: 2024, key: "acl_2024" },
   { venue: "ACL", year: 2025, key: "acl_2025" },
   { venue: "ICLR", year: 2026, key: "iclr_2026" },
@@ -474,3 +476,36 @@ return calls;
 """)
     risk = [True, "Missing Limitations"]
     assert result == [["start", False], risk, risk, ["start", True], risk, ["start", False]]
+
+
+def test_default_pool_in_gui_matches_backend_across_fields(tmp_path: Path) -> None:
+    from p_accept.presets import list_presets, reference_pool_choice
+
+    targets = sorted({p["venue"] for p in list_presets()})
+    result = _run_node_harness(tmp_path, """
+state.form.year = "2027";
+return TARGETS.map(venue => {
+  state.form.venue = venue;
+  const req = mod.buildEvalRequest();
+  return [req.ref_venue || venue, req.ref_year];
+});
+""".replace("TARGETS", json.dumps(targets)))
+    assert result == [list(reference_pool_choice(v, 2027, None, None)) for v in targets]
+
+
+def test_verdict_shows_points_and_separate_probability(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+const cal = {p_accept: .45, p_single_shot: .4, ci_low: .35, ci_high: .55, venue_accept_rate: .3};
+const legacy = mod.renderCalibrationRuler(new MockNode("div"), cal).metrics;
+cal.competitiveness = {score: 56, ci_low: 38, ci_high: 70, venue_cutoffs: {accept: 87, strong_accept: 98}};
+const {metrics, svg} = mod.renderCalibrationRuler(new MockNode("div"), cal);
+return {legacy, metrics, text: nodeText(mod.buildVerdictCard({calibration: cal})), ruler: nodeText(svg)};
+""")
+    assert result["legacy"]["pAccept"] == .45
+    assert result["legacy"]["pSingleShot"] == .4
+    assert result["metrics"]["pAccept"] == .56
+    assert result["metrics"]["pSingleShot"] is None
+    assert result["metrics"]["ciLow"] == .38 and result["metrics"]["ciHigh"] == .7
+    assert result["metrics"]["cutoffs"][-2:] == [.87, .98]
+    assert "56.0%" not in result["ruler"] and "56.0" in result["ruler"]
+    assert "Competitiveness / 100" in result["text"] and "45.0%" in result["text"]

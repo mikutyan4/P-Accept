@@ -131,6 +131,43 @@ POSITIONING_TIERS: tuple[dict[str, Any], ...] = (
 DEFAULT_FORWARD_YEAR_RECENCY_OFFSET: float = -0.45
 
 
+COMPETITIVENESS_TEMPERATURE = 0.6
+
+
+def competitiveness_score(probability: float, venue_accept_rate: float) -> float:
+    """Map calibrated merit to points, anchored at the target venue's prior.
+
+    Use unrounded probabilities for all decisions. This strictly increasing
+    transform preserves order within a venue, but is not a probability.
+    """
+    if not 0 < venue_accept_rate < 1 or not 0 <= probability <= 1:
+        raise ValueError("Expected a prior in (0, 1) and a probability in [0, 1]")
+    if probability in (0, 1, venue_accept_rate):
+        return 100.0 * probability
+    anchor = logit(venue_accept_rate)
+    return float(100 * expit(anchor + (logit(probability) - anchor) / COMPETITIVENESS_TEMPERATURE))
+
+
+def with_competitiveness(prediction: dict[str, Any]) -> dict[str, Any]:
+    """Add a score, range and nominal tier cutoffs without altering calibration."""
+    prior = prediction["venue_accept_rate"]
+
+    def points(probability: float) -> float:
+        return competitiveness_score(probability, prior)
+
+    cutoffs = prediction["positioning"]["venue_cutoffs"]
+    return {
+        **prediction,
+        "competitiveness": {
+            "temperature": COMPETITIVENESS_TEMPERATURE,
+            "score": points(prediction["p_accept"]),
+            "ci_low": points(prediction["ci_low"]),
+            "ci_high": points(prediction["ci_high"]),
+            "venue_cutoffs": {key: points(value) for key, value in cutoffs.items()},
+        },
+    }
+
+
 def classify_positioning(
     p_accept: float,
     venue_accept_rate: float,
@@ -591,7 +628,7 @@ class MonotoneBordaCalibrator:
         ci_low = float(expit(eta - z_alpha * logit_se))
         ci_high = float(expit(eta + z_alpha * logit_se))
 
-        return {
+        return with_competitiveness({
             "calibrator_type": "monotone_borda",
             "p_accept": p_accept,
             "ci_low": ci_low,
@@ -606,7 +643,7 @@ class MonotoneBordaCalibrator:
             "prior_shift": prior_shift,
             "positioning": classify_positioning(p_accept, pi_v),
             "bayes_decision": bayes_optimal_decision(p_accept),
-        }
+        })
 
     def unlearn_candidates(
         self,
@@ -1431,7 +1468,7 @@ class PriorAdjustedCalibrator:
         orac_hi = oracle_merit_probability(
             hi, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=self.ai_noise_var
         )
-        return {
+        return with_competitiveness({
             "p_accept": p_orac,
             "ci_low": orac_lo,
             "ci_high": orac_hi,
@@ -1454,7 +1491,7 @@ class PriorAdjustedCalibrator:
                 venue_n_reviewers=eff_m,
                 ai_noise_var=self.ai_noise_var,
             ),
-        }
+        })
 
     def save(self, path: str | Path) -> None:
         p = Path(path)
@@ -1584,7 +1621,7 @@ def predict_fused_with_ci(
     p_pw_orac = oracle_merit_probability(
         p_pw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
     )
-    return {
+    return with_competitiveness({
         "p_accept": p_orac,
         "ci_low": orac_lo,
         "ci_high": orac_hi,
@@ -1611,7 +1648,7 @@ def predict_fused_with_ci(
             venue_n_reviewers=eff_m,
             ai_noise_var=listwise_cal.ai_noise_var,
         ),
-    }
+    })
 
 
 def compute_vh_contribution_features(features: dict[str, float]) -> dict[str, float]:
@@ -1935,7 +1972,7 @@ def predict_v41_fused_with_ci(
     p_pw_orac = oracle_merit_probability(
         p_pw, pi_v, venue_noise_ratio=eff_v, venue_n_reviewers=eff_m, ai_noise_var=listwise_cal.ai_noise_var
     )
-    return {
+    return with_competitiveness({
         "p_accept": p_orac,
         "ci_low": orac_lo,
         "ci_high": orac_hi,
@@ -1980,7 +2017,7 @@ def predict_v41_fused_with_ci(
             venue_n_reviewers=eff_m,
             ai_noise_var=listwise_cal.ai_noise_var,
         ),
-    }
+    })
 
 
 class BetaCalibrator:

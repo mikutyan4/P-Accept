@@ -917,15 +917,17 @@ def _run_stage2_oral_cohort(
     oral_dir = Path(explicit) if explicit else refs_dir / "oral"
     fetch = not (explicit or getattr(args, "refs_dir", None))
 
-    p_pct = float(cal_pred.get("p_accept", 0.0)) * 100.0
+    score = cal_pred.get("competitiveness")
     tier_label = str(pos.get("label") or "Accept")
+    if score:
+        tier_label += f", competitiveness {score['score']:.1f}/100"
     ref_venue = getattr(args, "ref_venue", None) or args.venue
     provisional = provisional_preset(ref_venue, prior_yr)
     basket = ("temporary Best Paper / Oral proxies selected by unanimous 4/4 ratings"
               if provisional else
               f"targeting up to {award_quota} Best/Award + {max(0, oral_k - award_quota)} Oral/Spotlight")
     print(
-        f"\n[Stage 2] Your paper has a strong chance of acceptance ({tier_label}, P(Accept) = {p_pct:.1f}%).\n"
+        f"\n[Stage 2] Stage 1 verdict: {tier_label}.\n"
         f"          Taking a little extra time to assess its standing among accepted papers by benchmarking\n"
         f"          it in parallel against {oral_k} disjoint top-tier {ref_venue} {prior_yr} peers "
         f"({basket})..."
@@ -1848,7 +1850,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     progress.emit_stage(
         "stage_d",
         "completed",
-        f"P(Accept) = {float(cal_pred.get('p_accept', 0.0)) * 100:.1f}%",
+        f"Competitiveness = {cal_pred['competitiveness']['score']:.1f}/100",
     )
 
     actual_vision_used = bool(
@@ -2481,7 +2483,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--no-oral", action="store_true", help="Skip Stage 2 top-tier Oral/Award cohort standing even when Stage 1 reaches Accept or Strong Accept")
     p_eval.add_argument("--ref-venue", default=None,
                         help="Optional alternate preset venue for the reference peer pool (keeps target venue prior, noise, and page limit).")
-    p_eval.add_argument("--ref-year", type=int, default=None, help="Preferred reference year (ICLR 2027 by default for ICLR, ICML and ACL 2027, otherwise prior year)")
+    p_eval.add_argument("--ref-year", type=int, default=None, help="Preferred reference year (ICLR 2027 by default for 2027 AI, ML, NLP and vision venues, otherwise prior year)")
     p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
     p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
     p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, NeurIPS, ICML, CVPR, ISCA, or any custom venue)")

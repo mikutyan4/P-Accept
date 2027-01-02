@@ -702,7 +702,7 @@ def _wait_for_job_state(client: _GuiClient, job_id: str, targets: set[str], time
     raise AssertionError(f"Job {job_id} did not reach {targets}; last={last}")
 
 
-@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025), ("NeurIPS", 2025), ("CVPR", 2025)])
 def test_2027_peer_selector_keeps_target_calibration(gui_env, target, prior):
     client = gui_env["client"]
     _, cfg = client.get_json("/api/config")
@@ -736,18 +736,18 @@ def test_manual_cross_venue_pools(gui_env):
     status, alt_pre = client.post_json("/api/preflight-check", {**req, "ref_year": 2026})
     assert status == 200 and alt_pre["venue_info"] == baseline["venue_info"]
     assert alt_pre["cli_preview"][alt_pre["cli_preview"].index("--ref-year") + 1] == "2026"
-    neurips_base = {
-        "candidate_id": cfg["prefill"]["candidate_id"], "venue": "NeurIPS",
+    isca_base = {
+        "candidate_id": cfg["prefill"]["candidate_id"], "venue": "ISCA",
         "year": 2027, "model": "claude-cli:opus",
     }
-    status, n_base = client.post_json("/api/preflight-check", neurips_base)
-    assert status == 200 and "--ref-venue" not in n_base["cli_preview"]
-    n_cross = {**neurips_base, "ref_venue": "ICLR", "ref_year": 2027}
-    status, n_pre = client.post_json("/api/preflight-check", n_cross)
-    assert status == 200 and n_pre["venue_info"] == n_base["venue_info"]
-    status, n_peers = client.post_json("/api/peers/search", n_cross)
-    assert status == 200 and n_peers["preset"]["key"] == "iclr_2027"
-    assert n_peers["main_body_page_limit"] == n_base["venue_info"]["main_body_page_limit"]
+    status, base = client.post_json("/api/preflight-check", isca_base)
+    assert status == 200 and "--ref-venue" not in base["cli_preview"]
+    cross = {**isca_base, "ref_venue": "ICLR", "ref_year": 2027}
+    status, pre = client.post_json("/api/preflight-check", cross)
+    assert status == 200 and pre["venue_info"] == base["venue_info"]
+    status, peers = client.post_json("/api/peers/search", cross)
+    assert status == 200 and peers["preset"]["key"] == "iclr_2027"
+    assert peers["main_body_page_limit"] == base["venue_info"]["main_body_page_limit"]
     # Invalid / non-existent preset catalogs still return 400.
     assert client.post_json("/api/preflight-check", {**req, "ref_year": 2020})[0] == 400
     assert client.post_json("/api/peers/search", {**req, "ref_venue": "NONEXISTENT_CONF"})[0] == 400

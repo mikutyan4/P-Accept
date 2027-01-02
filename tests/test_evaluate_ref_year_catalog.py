@@ -33,6 +33,10 @@ def test_evaluate_auto_fetch_uses_catalog_year(monkeypatch, tmp_path: Path, caps
         fetched.update(kwargs)
         return []
 
+    def unexpected_download(*args, **kwargs):
+        raise AssertionError("Explicit same-venue year must bypass the pinned ICLR pool")
+
+    monkeypatch.setattr(cli, "download_preset_peers", unexpected_download)
     monkeypatch.setattr(cli, "fetch_venue_references", _fake_fetch)
     monkeypatch.setattr(cli, "suggest_same_field_papers", lambda *a, **k: [])
 
@@ -41,7 +45,8 @@ def test_evaluate_auto_fetch_uses_catalog_year(monkeypatch, tmp_path: Path, caps
         refs_dir=None,
         venue="CVPR",
         year=2027,
-        ref_year=None,
+        # Opt into same-venue peers. CVPR 2027 now defaults to the ICLR 2027 catalog.
+        ref_year=2026,
         ref_topic="",
         ref_selection="topic_matched",
         k=10,

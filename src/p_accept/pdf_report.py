@@ -188,6 +188,7 @@ def _extract_normalized_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         "peer_label": peer_label,
         "model": model_name,
         "pi_v": pi_v,
+        "competitiveness": cal.get("competitiveness"),
         "p_main": p_main,
         "lo_main": lo_main,
         "hi_main": hi_main,
@@ -288,9 +289,10 @@ def _render_positioning_scurve_svg(
     accent: str,
     *,
     s2_score_pct: float | None = None,
+    score_scale: bool = False,
     lang: str = "en",
 ) -> str:
-    """Characteristic 2-stage S-curve: Paper Quality (x) -> P(Accept) (y).
+    """Two-stage curve of quality vs. competitiveness (legacy reports use probability).
 
     Clearly separates:
       - Stage 1 (left brace): red flat Reject floor + steep Borderline cliff -> P(Accept)
@@ -344,52 +346,72 @@ def _render_positioning_scurve_svg(
     u_rej = 0.22
     u_acc = 0.44
 
-    k_sat = 1.55
-    if s2_score_pct is not None:
-        s2_01 = max(0.0, min(1.0, s2_score_pct / 100.0))
-        u_star = u_acc + 0.04 + (0.96 - u_acc - 0.04) * s2_01
-        t_star = (u_star - u_acc) / (1.0 - u_acc)
-        # Higher saturated slope so Best Paper ceiling cleanly reaches ~86-96%
-        # and the curve passes strictly through (u_star, p_01) with zero gap.
-        y_ceil = max(0.86, min(0.985, p_01 + max(0.035, 0.16 * (1.0 - s2_01))))
-        sat_frac_default = 1.0 - math.exp(-k_sat * t_star)
-        denom = max(0.18, 1.0 - sat_frac_default)
-        y_knee = max(pi_01 + 0.22, min(p_01 - 0.03, (p_01 - y_ceil * sat_frac_default) / denom))
-        y_knee = max(0.48, min(0.76, y_knee))
-        if p_01 <= y_knee:
-            y_knee = max(0.42, p_01 - 0.025)
-        target_frac = max(0.04, min(0.96, (p_01 - y_knee) / max(1e-4, y_ceil - y_knee)))
-        k_sat = max(0.65, min(6.0, -math.log(1.0 - target_frac) / max(0.05, t_star)))
+    if score_scale:
+        # The original illustrative curve clamps its knee to 74%. On the
+        # points scale that would place some borderline papers in Accept.
+        from scipy.interpolate import PchipInterpolator
+        from scipy.optimize import brentq
+
+        pi_01 = pi_pct / 100.0
+        p_01 = p_main_pct / 100.0
+        xs = [0.0, u_rej, u_acc, 1.0]
+        ys = [0.0, cutoffs["borderline_reject"], cutoffs["accept"], 1.0]
+        if s2_score_pct is not None:
+            # Stage 2 supplies the horizontal coordinate independently.
+            s2_01 = max(0.0, min(1.0, s2_score_pct / 100.0))
+            u_star = u_acc + 0.04 + (0.92 - u_acc) * s2_01
+            xs.insert(-1, u_star)
+            ys.insert(-1, p_01)
+        _curve_p = PchipInterpolator(xs, ys)
+        if s2_score_pct is None:
+            u_star = p_01 if p_01 in (0.0, 1.0) else brentq(lambda u: float(_curve_p(u)) - p_01, 0, 1)
     else:
-        acc_cut = float((cutoffs or {}).get("accept") or max(0.56, min(0.72, pi_01 + 0.32)))
-        y_knee = max(pi_01 + 0.18, min(0.74, acc_cut))
-        y_ceil = max(0.86, min(0.97, max(y_knee + 0.22, p_01 + 0.04)))
-        u_star = 0.33
-
-    y_floor = 0.025
-    u_mid = 0.325
-    k_steep = 21.0
-    s_0 = _expit(k_steep * (0.0 - u_mid))
-    s_acc = _expit(k_steep * (u_acc - u_mid))
-
-    def _curve_p(u: float) -> float:
-        if u <= u_acc:
-            frac = (_expit(k_steep * (u - u_mid)) - s_0) / max(1e-6, s_acc - s_0)
-            return y_floor + (y_knee - y_floor) * frac
-        t = (u - u_acc) / (1.0 - u_acc)
-        return y_knee + (y_ceil - y_knee) * (1.0 - math.exp(-k_sat * t))
-
-    if s2_score_pct is None:
-        if p_01 <= y_floor + 0.005:
-            u_star = 0.08
-        elif p_01 <= y_knee:
-            frac = max(0.01, min(0.99, (p_01 - y_floor) / max(1e-6, y_knee - y_floor)))
-            s_val = max(1e-5, min(1.0 - 1e-5, s_0 + frac * (s_acc - s_0)))
-            u_star = max(0.04, min(u_acc, u_mid + math.log(s_val / (1.0 - s_val)) / k_steep))
+        k_sat = 1.55
+        if s2_score_pct is not None:
+            s2_01 = max(0.0, min(1.0, s2_score_pct / 100.0))
+            u_star = u_acc + 0.04 + (0.96 - u_acc - 0.04) * s2_01
+            t_star = (u_star - u_acc) / (1.0 - u_acc)
+            # Higher saturated slope so Best Paper ceiling cleanly reaches ~86-96%
+            # and the curve passes strictly through (u_star, p_01) with zero gap.
+            y_ceil = max(0.86, min(0.985, p_01 + max(0.035, 0.16 * (1.0 - s2_01))))
+            sat_frac_default = 1.0 - math.exp(-k_sat * t_star)
+            denom = max(0.18, 1.0 - sat_frac_default)
+            y_knee = max(pi_01 + 0.22, min(p_01 - 0.03, (p_01 - y_ceil * sat_frac_default) / denom))
+            y_knee = max(0.48, min(0.76, y_knee))
+            if p_01 <= y_knee:
+                y_knee = max(0.42, p_01 - 0.025)
+            target_frac = max(0.04, min(0.96, (p_01 - y_knee) / max(1e-4, y_ceil - y_knee)))
+            k_sat = max(0.65, min(6.0, -math.log(1.0 - target_frac) / max(0.05, t_star)))
         else:
-            frac = max(0.0, min(0.96, (p_01 - y_knee) / max(1e-6, y_ceil - y_knee)))
-            t_inv = -math.log(max(0.04, 1.0 - frac)) / 1.55
-            u_star = min(0.96, u_acc + (1.0 - u_acc) * t_inv)
+            acc_cut = float((cutoffs or {}).get("accept") or max(0.56, min(0.72, pi_01 + 0.32)))
+            y_knee = max(pi_01 + 0.18, min(0.74, acc_cut))
+            y_ceil = max(0.86, min(0.97, max(y_knee + 0.22, p_01 + 0.04)))
+            u_star = 0.33
+
+        y_floor = 0.025
+        u_mid = 0.325
+        k_steep = 21.0
+        s_0 = _expit(k_steep * (0.0 - u_mid))
+        s_acc = _expit(k_steep * (u_acc - u_mid))
+
+        def _curve_p(u: float) -> float:
+            if u <= u_acc:
+                frac = (_expit(k_steep * (u - u_mid)) - s_0) / max(1e-6, s_acc - s_0)
+                return y_floor + (y_knee - y_floor) * frac
+            t = (u - u_acc) / (1.0 - u_acc)
+            return y_knee + (y_ceil - y_knee) * (1.0 - math.exp(-k_sat * t))
+
+        if s2_score_pct is None:
+            if p_01 <= y_floor + 0.005:
+                u_star = 0.08
+            elif p_01 <= y_knee:
+                frac = max(0.01, min(0.99, (p_01 - y_floor) / max(1e-6, y_knee - y_floor)))
+                s_val = max(1e-5, min(1.0 - 1e-5, s_0 + frac * (s_acc - s_0)))
+                u_star = max(0.04, min(u_acc, u_mid + math.log(s_val / (1.0 - s_val)) / k_steep))
+            else:
+                frac = max(0.0, min(0.96, (p_01 - y_knee) / max(1e-6, y_ceil - y_knee)))
+                t_inv = -math.log(max(0.04, 1.0 - frac)) / 1.55
+                u_star = min(0.96, u_acc + (1.0 - u_acc) * t_inv)
 
     # Split curve into 3 clean visual segments: Reject (red) -> Borderline (charcoal) -> Plateau (navy)
     rej_pts = [(_px(u_rej * i / 18), _py(_curve_p(u_rej * i / 18))) for i in range(19)]
@@ -426,6 +448,13 @@ def _render_positioning_scurve_svg(
         f"Stage 2: {s2_score_pct:.0f}%" if s2_score_pct is not None else ""
     )
 
+    unit = "" if score_scale else "%"
+    if score_scale:
+        lbl_s1_top = "第一阶段 · 竞争力" if zh else "Stage 1 · Score"
+        lbl_y = "竞争力" if zh else "Score"
+        lbl_avg = f"基准 {pi_pct:.1f}" if zh else f"Base {pi_pct:.1f}"
+        s1_tag = f"阶段1 {p_main_pct:.1f}" if zh else f"Stage 1: {p_main_pct:.1f}"
+
     parts = [
         f'<svg width="100%" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
         f'style="display:block;font-family:{font_fam};">',
@@ -459,9 +488,9 @@ def _render_positioning_scurve_svg(
         f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x0:.1f}" y2="{y1:.1f}" stroke="#8C877D" stroke-width="1.2"/>',
         f'<line x1="{x0:.1f}" y1="{y1:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="#8C877D" stroke-width="1.2"/>',
         # Y-axis ticks & title (bold, high-legibility typography)
-        f'<text x="{x0 - 6:.1f}" y="{y1 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">0%</text>',
-        f'<text x="{x0 - 6:.1f}" y="{_py(0.5) + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">50%</text>',
-        f'<text x="{x0 - 6:.1f}" y="{y0 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">100%</text>',
+        f'<text x="{x0 - 6:.1f}" y="{y1 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">0{unit}</text>',
+        f'<text x="{x0 - 6:.1f}" y="{_py(0.5) + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">50{unit}</text>',
+        f'<text x="{x0 - 6:.1f}" y="{y0 + 4.0:.1f}" text-anchor="end" font-size="11.0" font-weight="600" fill="{INK["muted"]}" font-family="{mono_fam}">100{unit}</text>',
         f'<text x="11" y="{(y0 + y1) / 2:.1f}" text-anchor="middle" font-size="11.8" font-weight="700" '
         f'fill="{INK["body"]}" transform="rotate(-90 11 {(y0 + y1) / 2:.1f})">{html.escape(lbl_y)}</text>',
         # X-axis regime labels (larger + bold key zones)
@@ -1058,6 +1087,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     tier_label = _ZH_TIER_LABELS.get(tier_label_en, tier_label_en) if is_zh else tier_label_en
     accent = _verdict_color(tier_idx)
 
+    score = vm["competitiveness"]
     p_main = vm["p_main"] * 100.0
     lo_main = vm["lo_main"] * 100.0
     hi_main = vm["hi_main"] * 100.0
@@ -1151,7 +1181,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         card_summary = (
             f"{base_sum}与 {vm['k_refs']} 篇 {vm['peer_label']} 录用论文匿名对比后，"
             f"本稿综合排名第 {vm['overall_rank']:.1f}/{n_total} 位"
-            f"（约为{vm['venue']} {pi_pct:.1f}% 历史录用率的 {lift:.2f} 倍）。{pw_clause}{s2_gate}{veto_cap_note(pos, lang='zh')}"
+            f"（录用概率约为 {vm['venue']} {pi_pct:.1f}% 历史录用率的 {lift:.2f} 倍）。{pw_clause}{s2_gate}{veto_cap_note(pos, lang='zh')}"
         )
     else:
         s2_gate = f" {pos['stage2_gate_note']}" if (pos.get("stage2_capped") and pos.get("stage2_gate_note")) else ""
@@ -1159,7 +1189,7 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         card_summary = (
             f"{pos.get('summary', '')} "
             f"Evaluated blindly against {vm['k_refs']} accepted {vm['peer_label']} papers, this manuscript ranks "
-            f"#{vm['overall_rank']:.1f} of {n_total} ({lift:.2f}× the {vm['venue']} {pi_pct:.1f}% acceptance rate).{pw_clause}{s2_gate}{veto_note}"
+            f"#{vm['overall_rank']:.1f} of {n_total} (P(Accept) is {lift:.2f}× the {vm['venue']} {pi_pct:.1f}% acceptance rate).{pw_clause}{s2_gate}{veto_note}"
         )
     s2_status = "" if is_page_limit_reject else (oral_summary(vm["oral"], lang=lang_code) if vm["oral"].get("status") != "scored" else "")
     if s2_status:
@@ -1332,14 +1362,18 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
     today_str = date.today().strftime("%Y-%m-%d") if is_zh else date.today().strftime("%d %b %Y")
     has_stage2 = bool(stage2_card_html)
     rec_off = float(vm.get("recency_offset") or 0.0)
+    curve_cutoffs = pos.get("venue_cutoffs") or {}
+    if score:
+        curve_cutoffs = {key: value / 100 for key, value in score["venue_cutoffs"].items()}
     scurve_svg = _render_positioning_scurve_svg(
-        p_main,
-        lo_main,
-        hi_main,
+        score["score"] if score else p_main,
+        score["ci_low"] if score else lo_main,
+        score["ci_high"] if score else hi_main,
         pi_pct,
-        pos.get("venue_cutoffs") or {},
+        curve_cutoffs,
         accent,
         s2_score_pct=s2_score_pct,
+        score_scale=bool(score),
         lang=lang_code,
     )
     hex_profile_svg = _render_hex_profile_svg(vm, accent, lang=lang_code)
@@ -1353,6 +1387,14 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         if is_zh
         else f"Vertical axis shows Stage-1 calibrated P(Accept) (venue avg {pi_pct:.0f}%); papers above Accept enter the saturated Stage-2 plateau."
     )
+
+    if score:
+        scurve_cap = (
+            f"第一阶段为百分制竞争力得分（T = {score['temperature']:g}）。录用概率单独列出，评审门槛保持不变。"
+            if is_zh else
+            f"Stage 1 shows competitiveness out of 100 (T = {score['temperature']:g}). "
+            "The calibrated probability and verdict rules are unchanged."
+        )
 
     align_foot_zh = ""
     align_foot_en = ""
@@ -1426,6 +1468,24 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
         }
     )
 
+    if score:
+        txt["prob_eye"] = "竞争力得分 / 100" if is_zh else "Competitiveness / 100"
+        txt["range_lbl"] = "90% 得分区间 " if is_zh else "90% score range "
+        txt["ss_lbl"] = "录用概率 " if is_zh else "P(Accept) "
+        primary = f"{score['score']:.1f}"
+        interval = f"{score['ci_low']:.1f}–{score['ci_high']:.1f}"
+        secondary = f"{p_main:.1f}%"
+        txt["fb_note"] = (
+            "竞争力得分以会议录用率为基准，放大稿件间的差异。预测录用概率请使用单独列出的校准估计。"
+            if is_zh else
+            "Competitiveness spreads out differences relative to the venue baseline. "
+            "Use the separate calibrated P(Accept) estimate for forecasting."
+        )
+    else:
+        primary = f"{p_main:.1f}%"
+        interval = f"{lo_main:.1f}%–{hi_main:.1f}%"
+        secondary = f"{borda_m:.3f}" if is_borda else f"{p_ss:.1f}%"
+
     return f"""<!DOCTYPE html>
 <html lang="{txt['html_lang']}">
 <head>
@@ -1453,10 +1513,10 @@ def build_report_html(payload: dict[str, Any], *, lang: str = "en") -> str:
       <div class="card-divider"></div>
       <div class="card-right">
         <div class="eyebrow">{txt['prob_eye']}</div>
-        <div class="prob-display">{p_main:.1f}%</div>
+        <div class="prob-display">{primary}</div>
         <div class="prob-meta">
-          {txt['range_lbl']}<strong>{lo_main:.1f}%–{hi_main:.1f}%</strong><br/>
-          {txt['ss_lbl']}<strong>{f"{borda_m:.3f}" if is_borda else f"{p_ss:.1f}%"}</strong> &nbsp;·&nbsp; {txt['venue_avg_lbl']}{pi_pct:.1f}%
+          {txt['range_lbl']}<strong>{interval}</strong><br/>
+          {txt['ss_lbl']}<strong>{secondary}</strong> &nbsp;·&nbsp; {txt['venue_avg_lbl']}{pi_pct:.1f}%
         </div>
       </div>
       {stage2_card_html}
@@ -2209,13 +2269,21 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
         ax.text(0.95, 8.74, "STANDING VERDICT", fontsize=8, fontweight="bold", color=INK["light"])
         ax.text(0.95, 8.12, str(pos["label"]), fontsize=26, fontweight="bold", family="serif", color=accent)
         ax.plot([4.55, 4.55], [7.88, 8.82], color=INK["rule"], linewidth=0.9)
-        ax.text(4.82, 8.74, "ACCEPTANCE PROBABILITY", fontsize=8, fontweight="bold", color=INK["light"])
-        ax.text(4.82, 8.15, f"{vm['p_main']*100:.1f}%", fontsize=30, fontweight="bold", color=INK["black"])
+        score = vm["competitiveness"]
+        metric = "COMPETITIVENESS / 100" if score else "ACCEPTANCE PROBABILITY"
+        primary = f"{score['score']:.1f}" if score else f"{vm['p_main']*100:.1f}%"
+        ax.text(4.82, 8.74, metric, fontsize=8, fontweight="bold", color=INK["light"])
+        ax.text(4.82, 8.15, primary, fontsize=30, fontweight="bold", color=INK["black"])
         sub_prob_line = (
             f"90% CI: {vm['lo_main']*100:.1f}%–{vm['hi_main']*100:.1f}%  |  Borda: {vm['borda_mean']:.3f}"
             if vm.get("is_borda")
             else f"90% range: {vm['lo_main']*100:.1f}%–{vm['hi_main']*100:.1f}%  |  Single-shot: {vm['p_ss']*100:.1f}%"
         )
+        if score:
+            sub_prob_line = (
+                f"90% range {score['ci_low']:.1f}–{score['ci_high']:.1f}  |  "
+                f"P(Accept) {vm['p_main']*100:.1f}%"
+            )
         ax.text(4.82, 7.82, sub_prob_line, fontsize=8.4, color=INK["muted"])
         ax.plot([0.95, 7.55], [7.55, 7.55], color=INK["rule_soft"], linewidth=0.8)
 
@@ -2227,7 +2295,7 @@ def _render_via_matplotlib(payload: dict[str, Any], out_pdf: Path, *, lang: str 
             s2_status = oral_summary(vm["oral"])
             if s2_status:
                 s2_status = f" Stage 2 {s2_status}." if vm["oral"].get("status") == "scored" else f" {s2_status}"
-            summary_txt = f"{pos['summary']} Ranked #{vm['overall_rank']:.1f} of {vm['k_refs']+1} against accepted {vm['peer_label']} papers ({pos['lift_vs_prior']:.2f}x the {vm['pi_v']*100:.1f}% venue rate).{s2_gate}{veto_note}{s2_status}"
+            summary_txt = f"{pos['summary']} Ranked #{vm['overall_rank']:.1f} of {vm['k_refs']+1} against accepted {vm['peer_label']} papers (P(Accept) is {pos['lift_vs_prior']:.2f}x the {vm['pi_v']*100:.1f}% venue rate).{s2_gate}{veto_note}{s2_status}"
         summary = textwrap.fill(summary_txt, width=84)
         summary_fs, summary_ls = 10, 1.45
         if summary.count("\n") > 4:  # cap and Stage 2 notes: smaller type keeps the summary inside the card frame

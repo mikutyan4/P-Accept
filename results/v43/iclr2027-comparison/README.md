@@ -19,7 +19,7 @@ The nine withdrawals contribute 232.5 points across 297 additional pairs. No pre
 | Other accept | 22 | 39.4% | 41.6 |
 | Proxy oral | 11 | 49.6% | 57.0 |
 
-We chose **T = 0.6** after inspecting the results to spread out the bars. The display score is a visual aid only. Use the original [paper probabilities](scores.csv) for forecasts.
+We chose **T = 0.6** after inspecting the results to spread out the bars. P-Accept now displays this as a competitiveness score out of 100. The score does not affect the verdict. Use the original [paper probabilities](scores.csv) for forecasts.
 
 For each paper, take its original probability `p` and the prior `b = 0.330256`. Compute `100 × sigmoid(logit(b) + (logit(p) − logit(b)) / 0.6)` before averaging within each group. This preserves all 2,016 pairwise orderings, including ties under the benchmark tolerance. The figure rounds only the final group means. Its bar axis runs from 0 to 60 points.
 

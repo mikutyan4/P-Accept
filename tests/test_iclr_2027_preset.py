@@ -1,4 +1,4 @@
-"""ICLR 2027 metadata and default ICLR/ICML/ACL comparisons. No downloads or inference."""
+"""ICLR 2027 metadata and default AI comparisons. No downloads or inference."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -11,7 +11,8 @@ from p_accept import cli, oral
 from p_accept.blind import RawPaper
 from p_accept.pdf_report import build_report_html
 from p_accept.presets import (
-    PROVISIONAL_TOP, load_preset_papers, provisional_preset, resolve_preset,
+    ICLR_2027_ALTERNATIVES, PROVISIONAL_TOP, list_presets, load_preset_papers,
+    provisional_preset, reference_pool_choice, resolve_preset,
 )
 from p_accept.sanity import tier_ordinal
 
@@ -23,6 +24,21 @@ def offline(monkeypatch):
         pytest.fail("Unexpected network access")
     monkeypatch.setattr(socket.socket, "connect", deny)
     monkeypatch.setattr(socket, "getaddrinfo", deny)
+
+
+def test_reference_defaults_by_field_and_explicit_overrides():
+    ai = {"ICLR", "ICML", "NeurIPS", "AAAI", "ACL", "EMNLP", "COLM", "CVPR", "ICCV", "ECCV"}
+    assert set(ICLR_2027_ALTERNATIVES) == ai
+    for target in {p["venue"] for p in list_presets()} | {"Custom"}:
+        assert reference_pool_choice(target, 2026, None, None) == (target, None)
+        if target not in ai:
+            assert reference_pool_choice(target, 2027, None, None) == (target, None)
+            continue
+        assert reference_pool_choice(target.lower(), 2027, None, None) == ("ICLR", 2027)
+        year = max(p["year"] for p in list_presets() if p["venue"] == target and p["year"] < 2027)
+        assert ICLR_2027_ALTERNATIVES[target] == year
+        assert reference_pool_choice(target, 2027, None, year) == (target, year)
+        assert reference_pool_choice(target, 2027, "ACL", 2024) == ("ACL", 2024)
 
 
 def test_accepted_snapshot_and_provisional_tier():
@@ -132,6 +148,14 @@ def test_2027_report_with_selected_peers(tmp_path, monkeypatch, target, mode):
     recommended = mode != "local"
     md = out.with_suffix(".md").read_text()
     en, zh = build_report_html(r), build_report_html(r, lang="zh")
+    score = r["calibration"]["competitiveness"]
+    assert score["temperature"] == .6
+    assert f"Competitiveness **{score['score']:.1f}/100**" in md
+    assert f"{score['venue_cutoffs']['accept']:.1f} pts" in md
+    assert "Competitiveness / 100" in en and "竞争力得分 / 100" in zh
+    for html in (en, zh):
+        assert f">{score['score']:.1f}<" in html
+        assert f">{r['calibration']['p_accept']:.1%}<" in html
     assert ("ICLR 2027 reference pool (recommended)" in md) == recommended
     assert ("ICLR 2027 (recommended)" in en) == recommended
     assert ("ICLR 2027（推荐）" in zh) == recommended
@@ -142,7 +166,7 @@ def test_2027_report_with_selected_peers(tmp_path, monkeypatch, target, mode):
 
 
 @pytest.mark.parametrize(("venue", "year", "ref_year"), [
-    ("NeurIPS", 2027, 2027), ("ICML", 2028, 2027), ("ACL", 2027, 2026),
+    ("ISCA", 2027, 2027), ("ICML", 2028, 2027), ("ACL", 2027, 2026),
 ])
 def test_other_comparisons_do_not_receive_recommendation(tmp_path, venue, year, ref_year):
     out = tmp_path / "report.json"

@@ -4,13 +4,13 @@
 
 ### Know where your paper stands — *before* you wait months for reviews.
 
-**Compare your draft with ten related accepted papers in a blind review. Get an acceptance estimate and see what to revise first.**
+**Compare your draft with ten related accepted papers in a blind review. See your competitiveness score and what to revise first.**
 
 **How P-Accept works** · [English video (YouTube)](https://youtu.be/ANQ8s4Qlc74) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1gtU5zcEC9)
 
 **How P-Accept assesses novelty** · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/)
 
-[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Reliability](#how-reliable-is-it) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
+[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Reliability](#how-reliable-is-it)
 
 [![Version](https://img.shields.io/badge/version-v4.3-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
@@ -28,6 +28,7 @@
 
 ## What's new in v4.3?
 
+- **Read your competitiveness score out of 100.** The score spreads out differences around the venue baseline (T = 0.6). The verdict and Stage 2 eligibility still use the original thresholds. Use the separate calibrated probability for forecasting.
 - **Spend fewer tokens.** On a long paper, Stage 1 could use about **70% of the previous token budget**. This estimate assumes removing six head-to-head verdicts (C3) saves 20% of the original budget and targeted appendix checks save another 10%. Actual costs vary with appendix length.
 - **Find closer peers.** Search uses titles and abstracts to match the problem, method and evaluation setting. Downloads try official PDFs first and check alternate copies against the selected papers.
 - **Review the contribution on its own terms.** Theory papers are judged on proofs, benchmarks on what they reveal, and diagnostic studies on what their findings explain. Reviewers can check claims against the appendix. All six ranking dimensions remain.
@@ -140,7 +141,9 @@ Ask your agent to use **Min** for a first look or add `--token-mode standard` fo
 
 For **clarity**, P-Accept compares its summaries of the anonymous papers. It looks at how precisely each paper states its claims, assumptions and methods. We don’t yet know how closely this rank matches readers’ judgments of the writing.
 
-**ICLR, ICML and ACL 2027 default to ICLR 2027 peers.** We recommend the current pool because an [earlier test with ICLR 2026 peers](docs/iclr-2027-evaluation.md) ranked 52 fresh submissions near chance (AUC 0.508). The samples and scoring also changed, so the effect of the peer year alone is uncertain. You can still select ICLR 2026, ICML 2026 or ACL 2025. Your target venue keeps its own submission rules and acceptance rate.
+**2027 AI submissions default to ICLR 2027 peers.** This covers ICLR, ICML, NeurIPS, AAAI, ACL, EMNLP, COLM, CVPR, ICCV and ECCV. Other fields and years keep their usual reference pools. You can always choose another pool. Submission rules and the acceptance rate follow the target venue.
+
+We recommend the current pool because an [earlier test with ICLR 2026 peers](docs/iclr-2027-evaluation.md) ranked 52 fresh submissions near chance (AUC 0.508). The samples and scoring also changed, so the effect of the peer year alone is uncertain.
 
 <details>
 <summary>Preview matches, change the reference pool or use your own papers</summary>

@@ -296,6 +296,22 @@ def format_report_markdown(
             f"| **Single-Shot Committee Lottery ($P_{{\\text{{1-shot}}}}$)** | **{p_ss:.1f}%** *(90% CI: {ss_lo:.1f}%–{ss_hi:.1f}%)* | Expected single-submission outcome under noisy $m$-reviewer committee variance ($v_v/m_v$; Arbuzov et al., 2026) |",
         ]
     )
+    score = cal_pred.get("competitiveness")
+    cutoff_unit = "%"
+    if score:
+        verdict_hdr = (
+            f"### Positioning: **{tier_label}**  |  Competitiveness **{score['score']:.1f}/100** "
+            f"*(90% range {score['ci_low']:.1f}–{score['ci_high']:.1f})*"
+        )
+        prob_rows.insert(0, (
+            f"| **Competitiveness** | **{score['score']:.1f}/100** | "
+            f"Score relative to the venue baseline (T = {score['temperature']:g}). "
+            "Use the separate probability below for forecasting. |"
+        ))
+        cutoffs = score["venue_cutoffs"]
+        cutoff_unit = " pts"
+    else:
+        cutoffs = {key: value * 100 for key, value in cutoffs.items()}
     strong_req_note = "" if is_borda else " & Stage 2 `>50%`"
     lines.extend(
         [
@@ -312,7 +328,7 @@ def format_report_markdown(
             "| Metric | Value | Interpretation |",
             "| :--- | :--- | :--- |",
             *prob_rows,
-            f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']*100:.1f}%` · B-Rej `<{cutoffs['borderline_accept']*100:.1f}%` · B-Acc `<{cutoffs['accept']*100:.1f}%` · Acc `<{cutoffs['strong_accept']*100:.1f}%` · Strong `≥{cutoffs['strong_accept']*100:.1f}%`{strong_req_note} |",
+            f"| **Positioning Tier** | **{tier_label}** (`{pos['llr_vs_prior']:+.2f}` log-odds lift) | Cutoffs at {venue}: Rej `<{cutoffs['borderline_reject']:.1f}{cutoff_unit}` · B-Rej `<{cutoffs['borderline_accept']:.1f}{cutoff_unit}` · B-Acc `<{cutoffs['accept']:.1f}{cutoff_unit}` · Acc `<{cutoffs['strong_accept']:.1f}{cutoff_unit}` · Strong `≥{cutoffs['strong_accept']:.1f}{cutoff_unit}`{strong_req_note} |",
             f"| **Target Venue** | **{venue}** ($\\pi_v = {pi_v*100:.1f}\\%${noise_note}) | Benchmarked against $K = {rank_res.k_refs}$ accepted {peer_label} peers ($M = {rank_res.n_permutations}$ permutations) |",
             f"| **Offline Evaluator** | {model_label} | {iso_note} |",
         ]

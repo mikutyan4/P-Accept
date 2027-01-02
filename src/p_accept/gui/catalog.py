@@ -272,6 +272,7 @@ class CatalogService:
                 "venue": data.get("venue"),
                 "year": data.get("year"),
                 "p_accept": cal.get("p_accept"),
+                **({"competitiveness": cal["competitiveness"]} if "competitiveness" in cal else {}),
                 "tier_key": pos.get("tier_key"),
                 "tier_label": pos.get("label_en") or pos.get("tier_label") or pos.get("tier_key"),
                 "json_id": json_rec["id"],

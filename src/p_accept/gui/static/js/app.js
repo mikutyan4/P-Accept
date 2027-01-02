@@ -433,7 +433,11 @@ function activeVenueName() {
     : state.form.venue;
 }
 
-const ICLR_2027_ALTERNATIVES = { ICLR: "iclr_2026", ICML: "icml_2026", ACL: "acl_2025" };
+const ICLR_2027_ALTERNATIVES = {
+  ICLR: "iclr_2026", ICML: "icml_2026", NeurIPS: "neurips_2025", AAAI: "aaai_2025",
+  ACL: "acl_2025", EMNLP: "emnlp_2024", COLM: "colm_2025",
+  CVPR: "cvpr_2025", ICCV: "iccv_2025", ECCV: "eccv_2024",
+};
 
 function defaultsToIclr2027() {
   return Number(state.form.year) === 2027 && Object.hasOwn(ICLR_2027_ALTERNATIVES, state.form.venue);
@@ -1341,6 +1345,7 @@ function buildDiagnosticSummary() {
     const pos = cal.positioning || {};
     lines.push(
       `Report Venue: ${p.venue || ""} ${p.year || ""} (ref ${p.ref_venue || p.venue || ""} ${p.ref_year || ""})`.trim(),
+      ...(cal.competitiveness ? [`Competitiveness: ${fmtNum(cal.competitiveness.score, 1)}/100`] : []),
       `Verdict: ${pos.label || pos.tier_key || "N/A"} | P(Accept): ${fmtPct(cal.p_accept, 1)} | Single-Shot: ${fmtPct(cal.p_single_shot, 1)}`,
       `Pipeline: ${p.pipeline || "N/A"} | Evaluator: ${p.ranking?.model || "N/A"}`,
     );
@@ -2220,7 +2225,9 @@ function buildVerdictCard(p) {
   const rulerSlot = el("div", { style: "margin-top:8px;" });
   renderCalibrationRuler(rulerSlot, cal, vizOpts());
 
-  const ciStr = cal.ci_low != null && cal.ci_high != null ? `${fmtPct(cal.ci_low, 0)}–${fmtPct(cal.ci_high, 0)}` : null;
+  const score = cal.competitiveness;
+  const ciStr = score ? `${fmtNum(score.ci_low, 1)}–${fmtNum(score.ci_high, 1)}`
+    : cal.ci_low != null && cal.ci_high != null ? `${fmtPct(cal.ci_low, 0)}–${fmtPct(cal.ci_high, 0)}` : null;
   const liftStr = pos.lift_vs_prior != null ? `${fmtNum(pos.lift_vs_prior, 2)}×` : null;
   const tierKey = (pos.tier_key || "").toLowerCase();
   const tierToneClass = tierKey.includes("reject") ? "tone-crimson"
@@ -2237,10 +2244,11 @@ function buildVerdictCard(p) {
   ].filter(Boolean);
 
   const metaCells = [
-    ciStr ? statCell(t("labelCi90"), ciStr) : null,
+    ciStr ? statCell(t(score ? "labelScoreRange" : "labelCi90"), ciStr) : null,
+    score ? statCell("P(Accept)", fmtPct(cal.p_accept, 1)) : null,
     cal.p_single_shot != null ? statCell(t("labelSingleShot"), fmtPct(cal.p_single_shot, 1)) : null,
     liftStr ? statCellNode(subLabel(`${t("labelLift")} `, "π", "v"), liftStr) : null,
-    gammaStr ? statCellNode(subLabel(`${t("labelGamma")} `, "γ", "v"), gammaStr) : null,
+    !score && gammaStr ? statCellNode(subLabel(`${t("labelGamma")} `, "γ", "v"), gammaStr) : null,
   ].filter(Boolean);
 
   let summaryNode = null;
@@ -2275,7 +2283,10 @@ function buildVerdictCard(p) {
     ]),
     el("div", { class: "verdict-body-pad" }, [
       el("div", { class: "oracle-metric-row" }, [
-        el("div", { class: "oracle-pct num", text: fmtPct(cal.p_accept, 1) }),
+        score ? el("div", null, [
+          el("div", { class: "stat-cell-label", text: t("labelCompetitiveness") }),
+          el("div", { class: "oracle-pct num", text: fmtNum(score.score, 1) }),
+        ]) : el("div", { class: "oracle-pct num", text: fmtPct(cal.p_accept, 1) }),
         metaCells.length ? el("div", { class: "oracle-meta-grid" }, metaCells) : null,
       ]),
       rulerSlot,

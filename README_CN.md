@@ -4,13 +4,13 @@
 
 ### 不用等几个月才拿到审稿意见。投稿前，先看看你的论文处在什么水平。
 
-**P-Accept 默认将你的稿件与十篇相关的已录用论文一起盲评，估算录用概率，指出最值得优先修改的地方。**
+**P-Accept 默认将你的稿件与十篇相关的已录用论文一起盲评，给出百分制竞争力得分，指出最值得优先修改的地方。**
 
 **P-Accept 的整体原理** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1gtU5zcEC9) · [English video (YouTube)](https://youtu.be/ANQ8s4Qlc74)
 
 **如何判断创新性** · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/) · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA)
 
-[English](README.md) · [简体中文](README_CN.md) · [快速上手](#快速上手) · [本地 GUI](#本地工作台) · [中文报告示例](examples/example_report_ICLR2025_Oral_zh.pdf) · [可靠性](#结果有多可靠) · [v3.0 技术报告](docs/P_Accept_Technical_Report.pdf)
+[English](README.md) · [简体中文](README_CN.md) · [快速上手](#快速上手) · [本地 GUI](#本地工作台) · [中文报告示例](examples/example_report_ICLR2025_Oral_zh.pdf) · [可靠性](#结果有多可靠)
 
 [![版本](https://img.shields.io/badge/version-v4.3-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
@@ -28,6 +28,7 @@
 
 ## v4.3 更新
 
+- **用百分制查看论文竞争力。** 新得分以目标会议录用率为基准，拉开分数差距（T = 0.6）。评审结论和第二阶段准入仍沿用原有门槛。预测录用概率时，请参考单独列出的校准概率。
 - **节省 Token。** 第一阶段原来每用 100 个 Token，现在可按约 70 个估算。省去六次两两裁决（C3）约节省 20 个，长论文按需查阅附录有望再节省 10 个。这是预算估算。附录很短时，单独核查可能更费 Token。
 - **更精准地寻找参照论文。** 根据标题和摘要匹配研究问题、方法及实验条件。优先下载官方 PDF，使用其他来源时核对论文身份。
 - **按贡献类型评审。** 理论论文看证明是否完整，基准论文看能否揭示能力差异，诊断研究看能否解释现象。正文证据不足时按需查阅附录，保留全部六个排名维度。
@@ -140,7 +141,9 @@ Kinetix 在创新性上排第 2，实验排名则接近第 5。[评审速览](fi
 
 评估**清晰度**时，P-Accept 根据模型为每篇匿名论文生成的技术摘要，比较论文对论点、假设和方法的表述是否准确。这个排名与读者对原文的评价有多一致，目前还缺乏充分证据。
 
-**ICLR、ICML 和 ACL 2027 投稿默认与 ICLR 2027 录用论文比较。** 此前[使用 ICLR 2026 参照论文的测试](docs/iclr-2027-evaluation.md)在 52 篇新稿件上的排序接近随机（AUC 0.508），因此建议优先使用当年的参照论文。两次测试的样本和评分方式也有变化，无法单独确定年份的影响。仍可改选 ICLR 2026、ICML 2026 或 ACL 2025。投稿要求和录用率始终按目标会议计算。
+**2027 年 AI 会议投稿默认与 ICLR 2027 录用论文比较。** 适用于 ICLR、ICML、NeurIPS、AAAI、ACL、EMNLP、COLM、CVPR、ICCV 和 ECCV。其他领域和年份沿用原有参照组。你仍可手动更换参照组，投稿要求和录用率始终按目标会议计算。
+
+此前[使用 ICLR 2026 参照论文的测试](docs/iclr-2027-evaluation.md)在 52 篇新稿件上的排序接近随机（AUC 0.508），因此建议优先使用当年的参照论文。两次测试的样本和评分方式也有变化，无法单独确定年份的影响。
 
 <details>
 <summary>预览匹配结果、更换参照论文集或使用本地论文</summary>
