@@ -28,7 +28,6 @@
 
 ## What's new in v4.3?
 
-- **Read your competitiveness score out of 100.** The score spreads out differences around the venue baseline (T = 0.6). The verdict and Stage 2 eligibility still use the original thresholds. Use the separate calibrated probability for forecasting.
 - **Spend fewer tokens.** On a long paper, Stage 1 could use about **70% of the previous token budget**. This estimate assumes removing six head-to-head verdicts (C3) saves 20% of the original budget and targeted appendix checks save another 10%. Actual costs vary with appendix length.
 - **Find closer peers.** Search uses titles and abstracts to match the problem, method and evaluation setting. Downloads try official PDFs first and check alternate copies against the selected papers.
 - **Review the contribution on its own terms.** Theory papers are judged on proofs, benchmarks on what they reveal, and diagnostic studies on what their findings explain. Reviewers can check claims against the appendix. All six ranking dimensions remain.
