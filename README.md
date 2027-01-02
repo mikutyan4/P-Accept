@@ -162,9 +162,9 @@ p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
 
 ## How reliable is it?
 
-![ICLR 2027 benchmark on 55 papers with 170 reviews. P-Accept scored 0.71 AUC. Modeled benchmarks were 0.64–0.67 for one reviewer and 0.71–0.73 for a committee.](figures/v43_iclr2027_benchmark.png)
+![ICLR 2027 AUC was 0.71. Mean P(Accept) rose from 27.3% for rejects to 39.4% for other accepts and 49.6% for proxy orals. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)
 
-On this selected sample, P-Accept ranked an accepted paper above a rejected one in **71% of comparisons**, counting ties as half. We tested 33 accepts (including 11 with unanimous full scores) and 22 rejects against ICLR 2027 peers. The human benchmarks are simulations based on reviewer ratings.
+On 55 selected ICLR 2027 papers, P-Accept ranked the accepted paper higher in **71% of accepted–rejected comparisons**, counting ties as half. The three groups contain 22 rejects, 22 other accepts and 11 full-score accepts used as oral proxies. The human AUC ranges show two scoring assumptions based on 170 reviews.
 
 Use the report to prioritize revisions. Results depend on the model and comparison papers. In a [separate test with ICLR 2026 peers](docs/iclr-2027-evaluation.md), ranking on fresh submissions was close to chance.
 

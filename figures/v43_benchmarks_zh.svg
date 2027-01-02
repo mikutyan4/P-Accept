@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh-CN" width="864" height="820" viewBox="0 0 864 820" role="img">
+<title>P-Accept 基准测试 · ICLR 2027 与早期研究</title>
+<g font-family="Lato, Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="864.000" height="820" rx="17" fill="#e9eff6"/>
+<rect x="15" y="16" width="409.000" height="386" rx="15" fill="white"/>
+<text x="38" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 录用预测</text>
+<text x="36" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#2859b0">0.71</text>
+<text x="152" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#2859b0">AUC</text>
+<text x="38" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">55 篇论文 · 平均预测录用概率</text>
+<rect x="38" y="172" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<rect x="440" y="16" width="409.000" height="386" rx="15" fill="white"/>
+<text x="463" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 评审对比</text>
+<text x="461" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#007782">170</text>
+<text x="561" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#007782">份评审</text>
+<text x="463" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">AUC · 人类评审为模拟结果</text>
+<rect x="463" y="172" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<text x="38" y="232" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">拒稿</text>
+<rect x="180" y="216" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
+<rect x="180" y="216" width="40.880" height="20" rx="5" fill="#718ba7"/>
+<text x="402" y="233" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">27.3%</text>
+<text x="38" y="292" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">录用</text>
+<rect x="180" y="276" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
+<rect x="180" y="276" width="59.056" height="20" rx="5" fill="#2859b0"/>
+<text x="402" y="293" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">39.4%</text>
+<text x="38" y="352" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">口头报告代理组</text>
+<rect x="180" y="336" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
+<rect x="180" y="336" width="74.427" height="20" rx="5" fill="#2859b0"/>
+<text x="402" y="353" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">49.6%</text>
+<text x="38" y="382" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">口头报告代理组指全体评审均给满分的论文</text>
+<text x="463" y="232" text-anchor="start" font-size="17.8" font-weight="700" fill="#112d47">单名评审</text>
+<rect x="592" y="216" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
+<rect x="592" y="216" width="90.180" height="20" rx="4" fill="#b6c7d9"/>
+<rect x="592" y="216" width="77.004" height="20" rx="4" fill="#718ba7"/>
+<text x="828" y="232" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.64–0.67</text>
+<text x="463" y="292" text-anchor="start" font-size="17.8" font-weight="800" fill="#007782">P-Accept</text>
+<rect x="592" y="276" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
+<rect x="592" y="276" width="111.198" height="20" rx="4" fill="#007782"/>
+<text x="828" y="292" text-anchor="end" font-size="18" font-weight="800" fill="#007782">0.71</text>
+<text x="463" y="352" text-anchor="start" font-size="17.8" font-weight="700" fill="#112d47">评审委员会</text>
+<rect x="592" y="336" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
+<rect x="592" y="336" width="123.984" height="20" rx="4" fill="#b6c7d9"/>
+<rect x="592" y="336" width="115.776" height="20" rx="4" fill="#718ba7"/>
+<text x="828" y="352" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.71–0.73</text>
+<text x="592" y="382" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.50</text>
+<text x="727" y="382" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.75</text>
+<rect x="15" y="418" width="409.000" height="386" rx="15" fill="white"/>
+<text x="38" y="458" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">模型排名一致性</text>
+<text x="36" y="521" text-anchor="start" font-size="50" font-weight="800" fill="#007966">0.937</text>
+<text x="191" y="521" text-anchor="start" font-size="21" font-weight="700" fill="#007966">Spearman ρ</text>
+<text x="38" y="559" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">ICLR 2025 · 60 篇论文 · v4.1</text>
+<rect x="38" y="574" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<rect x="440" y="418" width="409.000" height="386" rx="15" fill="white"/>
+<text x="463" y="458" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">体系结构获奖预测</text>
+<text x="461" y="521" text-anchor="start" font-size="50" font-weight="800" fill="#6545b8">0.778</text>
+<text x="616" y="521" text-anchor="start" font-size="21" font-weight="700" fill="#6545b8">AUC</text>
+<text x="463" y="559" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">15 篇获奖 · 30 篇普通录用 · v4.1</text>
+<rect x="463" y="574" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
+<g transform="translate(-343 332)">
+<g transform="translate(-10 0)">
+<rect x="503" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
+<rect x="503" y="257" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
+<rect x="545" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
+<rect x="503" y="299" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
+<rect x="587" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
+<rect x="503" y="341" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
+<rect x="629" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
+<rect x="503" y="383" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
+<rect x="671" y="257" width="1.00" height="168.00" rx="0" fill="#d5e1ea"/>
+<rect x="503" y="425" width="168.00" height="1.00" rx="0" fill="#d5e1ea"/>
+<path d="M503 425L671 257" stroke="#629c97" stroke-dasharray="6 5" stroke-width="2"/>
+<g transform="translate(460 341) rotate(-90)">
+<text x="0" y="0" text-anchor="middle" font-size="19" font-weight="600" fill="#425f75">Astra 排名</text>
+</g>
+<text x="492" y="265" text-anchor="end" font-size="16" font-weight="500" fill="#425f75">60</text>
+<text x="492" y="429" text-anchor="end" font-size="16" font-weight="500" fill="#425f75">1</text>
+<text x="504" y="450" text-anchor="middle" font-size="16" font-weight="500" fill="#425f75">1</text>
+<text x="671" y="450" text-anchor="middle" font-size="16" font-weight="500" fill="#425f75">60</text>
+<text x="587" y="455" text-anchor="middle" font-size="19" font-weight="600" fill="#425f75">Sol 排名</text>
+<circle cx="531.47" cy="399.37" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="514.39" cy="407.92" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="659.61" cy="265.54" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="557.10" cy="373.75" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="591.27" cy="319.64" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="525.78" cy="416.46" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="559.95" cy="387.98" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="522.93" cy="410.76" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="574.19" cy="345.27" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="608.36" cy="339.58" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="636.83" cy="285.47" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="611.20" cy="308.25" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="545.71" cy="385.14" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="656.76" cy="271.24" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="534.32" cy="382.29" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="622.59" cy="316.80" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="537.17" cy="402.22" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="653.92" cy="279.78" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="540.02" cy="405.07" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="614.05" cy="331.03" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="619.75" cy="311.10" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="625.44" cy="288.32" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="639.68" cy="302.56" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="605.51" cy="325.34" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="548.56" cy="336.73" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="671.00" cy="257.00" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="542.86" cy="376.59" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="511.54" cy="370.90" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="528.63" cy="368.05" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="551.41" cy="390.83" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="520.08" cy="396.53" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="503.00" cy="422.15" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="582.73" cy="291.17" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="633.98" cy="322.49" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="594.12" cy="313.95" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="554.25" cy="379.44" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="596.97" cy="365.20" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="588.42" cy="362.36" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="665.31" cy="262.69" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="517.24" cy="413.61" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="642.53" cy="274.08" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="648.22" cy="276.93" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="599.81" cy="342.42" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="579.88" cy="350.97" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="568.49" cy="359.51" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="577.03" cy="353.81" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="602.66" cy="296.86" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="565.64" cy="348.12" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="616.90" cy="305.41" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="631.14" cy="294.02" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="585.58" cy="356.66" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="645.37" cy="299.71" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="508.69" cy="425.00" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="562.80" cy="393.68" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="505.85" cy="419.31" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="628.29" cy="328.19" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="668.15" cy="259.85" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="662.46" cy="268.39" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="571.34" cy="333.88" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+<circle cx="651.07" cy="282.63" r="4.6" fill="#007966" fill-opacity=".76" stroke="white" stroke-width=".75"/>
+</g>
+</g>
+<g transform="translate(-256 332)">
+<rect x="762" y="422" width="276.00" height="2.00" rx="0" fill="#d5e1ea"/>
+<rect x="794" y="329.9733333333333" width="78.00" height="92.03" rx="5" fill="#617991"/>
+<text x="833" y="318.9733333333333" text-anchor="middle" font-size="24" font-weight="800" fill="#617991">0.529</text>
+<text x="833" y="453" text-anchor="middle" font-size="19" font-weight="700" fill="#112d47">GPT 直接打分</text>
+<rect x="929" y="286.66666666666663" width="78.00" height="135.33" rx="5" fill="#6545b8"/>
+<text x="968" y="275.66666666666663" text-anchor="middle" font-size="24" font-weight="800" fill="#6545b8">0.778</text>
+<text x="968" y="453" text-anchor="middle" font-size="19" font-weight="700" fill="#112d47">P-Accept</text>
+</g>
+</g></svg>
