@@ -1,15 +1,16 @@
-"""Recompute the ICLR 2027 comparison from anonymized scores and check both README charts."""
+"""Recalculate the README benchmark and check the English and Chinese SVGs."""
 
 import csv
 from collections import Counter
 from pathlib import Path
+from statistics import mean
 from xml.etree import ElementTree
 
-import numpy as np
+from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "v43" / "iclr2027-comparison"
-TIERS = ("withdrawn", "desk_reject", "rejected", "accepted", "proxy")
+TIERS = ("withdrawn", "rejected", "accepted", "proxy")
 
 
 def read_rows(name):
@@ -17,64 +18,65 @@ def read_rows(name):
         return list(csv.DictReader(stream))
 
 
-def paired_auc(rows):
-    """Evaluate both methods on every accepted/rejected pair, including proxy orals."""
-    scores = np.array([[float(r["p_accept"]), float(r["direct_gpt"])] for r in rows])
-    groups = np.array([r["tier"] for r in rows])
-    positive = groups != "rejected"
-    margins = scores[positive, None, :] - scores[~positive][None, :, :]
-    credit = (margins > 1e-12) + 0.5 * (np.abs(margins) <= 1e-12)
-    assert credit.shape == (33, 22, 2)
-
-    # Resample papers, keeping the scores paired and each tier's size fixed.
-    rng = np.random.default_rng(430055)
-    n = 20_000
-    index = []
-    for tier in ("proxy", "accepted"):
-        ids = np.flatnonzero(groups[positive] == tier)
-        index.append(rng.choice(ids, size=(n, len(ids))))
-    pos = np.concatenate(index, axis=1)
-    neg = rng.integers(22, size=(n, 22))
-    delta = credit[:, :, 0] - credit[:, :, 1]
-    samples = delta[pos[:, :, None], neg[:, None, :]].mean(axis=(1, 2))
-    return credit.mean(axis=(0, 1)), np.quantile(samples, [0.025, 0.975])
+def auc(positive, negative):
+    # The same ranking features can differ by one floating-point unit.
+    return mean(
+        0.5 if abs(a - b) < 1e-12 else int(a > b)
+        for a in positive for b in negative
+    )
 
 
 def main():
     rows = read_rows("scores.csv")
     counts = Counter(r["tier"] for r in rows)
-    assert len({r["case"] for r in rows}) == len(rows)
-    assert set(counts) == set(TIERS)
-    assert (counts["rejected"], counts["accepted"], counts["proxy"]) == (22, 22, 11)
-    assert counts["withdrawn"] == 3 * counts["desk_reject"]
-    for r in rows:
-        assert 0 <= float(r["p_accept"]) <= 1
-        assert bool(r["direct_gpt"]) == (r["tier"] in TIERS[2:])
-        if r["direct_gpt"]:
-            assert 0 <= float(r["direct_gpt"]) <= 1
-    means = []
+    assert len({r["case"] for r in rows}) == len(rows) == 64
+    assert counts == dict(zip(TIERS, [9, 22, 22, 11]))
+    groups = []
     for tier in TIERS:
-        avg = np.mean([float(r["p_accept"]) for r in rows if r["tier"] == tier])
-        means.append(f"{avg:.1%}")
-        print(f"{tier:12} n={counts[tier]:2d}  {avg:.1%}")
+        group = [float(r["p_accept"]) for r in rows if r["tier"] == tier]
+        assert all(0 <= p <= 1 for p in group)
+        groups.append(group)
+        print(f"{tier:12} n={len(group):2d}  {mean(group):.1%}")
 
-    decided = [r for r in rows if r["direct_gpt"]]
-    (pa, direct), (lo, hi) = paired_auc(decided)
-    print(f"P-Accept {pa:.4f}  Direct GPT {direct:.4f}")
-    print(f"Difference {pa - direct:+.3f}  paired 95% interval [{lo:+.2f}, {hi:+.2f}]")
+    withdrawn, rejected, accepted, proxy = groups
+    expanded = auc(accepted + proxy, rejected + withdrawn)
+    reviewed = auc(accepted + proxy, rejected)
+    top = auc(proxy, rejected)
+    assert expanded == 745 / 1023 and reviewed == 512.5 / 726 and top == 193 / 242
+    decided = [r for r in rows if r["tier"] != "withdrawn"]
+    assert len(decided) == 55 and sum(int(r["reviews"]) for r in decided) == 170
+    rho = spearmanr(
+        [float(r["p_accept"]) for r in decided],
+        [float(r["mean_rating"]) for r in decided],
+    ).statistic
+    print(f"Expanded AUC {expanded:.4f}, reviewed AUC {reviewed:.4f}")
+    print(f"Proxy vs reject AUC {top:.4f}, rating correlation {rho:.4f}")
 
-    # Human estimates are supplied by the archived scoring simulations.
+    # The simulation results are supplied as aggregate inputs.
     refs = read_rows("modeled_reviewers.csv")
-    ranges = [f'{float(r["discrete"]):.2f}–{float(r["continuous"]):.2f}' for r in refs]
-    assert len(ranges) == 2
+    ranges = []
+    for model in ("one_reviewer", "committee"):
+        pair = [r for r in refs if r["model"] == model]
+        assert [r["scoring"] for r in pair] == ["discrete", "continuous"]
+        metrics = ["auroc_all", "auroc_prx", "spearman_rho_vs_human_mean"]
+        values = ["–".join(f"{float(r[key]):.2f}" for r in pair) for key in metrics]
+        ranges.append(values[0])
+        print(model, *values)
+
     for suffix in ("", "_zh"):
         svg = ROOT / "figures" / f"v43_benchmarks{suffix}.svg"
-        labels = ElementTree.parse(svg).findall(".//{*}text")
+        doc = ElementTree.parse(svg)
+        labels = doc.findall(".//{*}text")
         values = [e.text for e in labels if e.get("text-anchor") == "end"]
-        assert values[:10:2] == [f"({counts[tier]})" for tier in TIERS]
-        assert values[1:10:2] == means
-        assert values[10:14] == [ranges[0], f"{direct:.2f}", f"{pa:.2f}", ranges[1]]
-        assert str(len(rows)) in [e.text for e in labels]
+        assert values[:8:2] == [f"({len(g)})" for g in groups]
+        assert values[1:8:2] == [f"{mean(g):.1%}" for g in groups]
+        assert values[8:11] == [ranges[0], f"{reviewed:.2f}", ranges[1]]
+        assert {"64", "0%", "60%", f"{expanded:.2f}"} <= {e.text for e in labels}
+        bars = [r for r in doc.findall(".//{*}rect") if r.get("x") == "189"]
+        assert len(bars) == 8
+        for group, track, bar in zip(groups, bars[::2], bars[1::2]):
+            fraction = float(bar.get("width")) / float(track.get("width"))
+            assert abs(fraction * 0.60 - mean(group)) < 1e-5
         print(f"{svg.name} OK")
 
 

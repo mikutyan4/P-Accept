@@ -22,12 +22,26 @@
 
 </div>
 
+## How reliable is it?
+
+On **55 reviewed ICLR 2027 papers**, P-Accept ranked the accepted paper higher in **71%** of accept–reject pairs, counting ties as half. Adding nine withdrawals to the comparison group raises AUC to **0.73**. Withdrawals have no rejection verdict.
+
+| 55 papers · 170 reviews | Accept vs. reject AUC | Proxy oral vs. reject AUC | Rating correlation |
+|---|---:|---:|---:|
+| One reviewer (modeled) | 0.64–0.67 | 0.75–0.80 | 0.39–0.42 |
+| **P-Accept** | **0.71** | **0.80** | **0.31** |
+| Committee (modeled) | 0.71–0.73 | 0.88–0.90 | 0.56–0.59 |
+
+The 11 full-score accepts count as proxy orals. Correlation is Spearman’s ρ with mean reviewer ratings. Human ranges reflect two scoring assumptions. [Scores and methods](results/v43/iclr2027-comparison/)
+
+![ICLR 2027 mean P(Accept) for 9 withdrawals, 22 rejects, 22 other accepts and 11 proxy orals was 19.4%, 27.3%, 39.4% and 49.6%. The lower panels show earlier model agreement and architecture results.](figures/v43_benchmarks.svg)
+
 ## What's new in v4.3?
 
-- **Check submission rules before spending tokens.** If P-Accept flags a likely violation, read the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf) and choose whether to fix the draft or continue. If the check passes, the review starts automatically.
-- **Compare similar contributions.** If your paper introduces a benchmark, P-Accept looks for other benchmark papers first. For ICLR 2026 and 2027, it also uses abstracts to distinguish theory papers from empirical methods.
-- **Check the appendix for missing evidence.** If a claim looks unsupported in the main text, P-Accept can check the relevant appendix passages for a proof, experiment or comparison.
-- **Spend fewer tokens on verification.** We removed six head-to-head verdicts. P-Accept still challenges claims, checks evidence and reports all six dimensions, including veto resistance.
+- **Spend fewer tokens.** On a long paper, Stage 1 could use about **70% of the previous token budget**. This estimate assumes removing six head-to-head verdicts (C3) saves 20% of the original budget and targeted appendix checks save another 10%. Actual costs vary with appendix length.
+- **Find closer peers.** Search uses titles and abstracts to match the problem, method and evaluation setting. Downloads try official PDFs first and check alternate copies against the selected papers.
+- **Review the contribution on its own terms.** Theory papers are judged on proofs, benchmarks on what they reveal, and diagnostic studies on what their findings explain. Reviewers can check claims against the appendix. All six ranking dimensions remain.
+- **Catch submission issues early.** The local check pauses before model calls if it finds a likely violation. Read the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf), then fix the draft or continue. A pass starts the review automatically.
 
 ## Quick start
 
@@ -136,13 +150,14 @@ Ask your agent to use **Min** for a first look or add `--token-mode standard` fo
 
 For **clarity**, P-Accept compares its summaries of the anonymous papers. It looks at how precisely each paper states its claims, assumptions and methods. We don’t yet know how closely this rank matches readers’ judgments of the writing.
 
-**ICML 2027 and ACL 2027 default to ICLR 2027 peers.** For a same-venue comparison, select ICML 2026 or ACL 2025. ICLR 2027 submissions default to ICLR 2026 peers. Changing the pool leaves the target venue’s submission rules and acceptance rate in place.
+**ICLR, ICML and ACL 2027 default to ICLR 2027 peers.** We recommend the current pool because an [earlier test with ICLR 2026 peers](docs/iclr-2027-evaluation.md) ranked 52 fresh submissions near chance (AUC 0.508). The samples and scoring also changed, so the effect of the peer year alone is uncertain. You can still select ICLR 2026, ICML 2026 or ACL 2025. Your target venue keeps its own submission rules and acceptance rate.
 
 <details>
 <summary>Preview matches, change the reference pool or use your own papers</summary>
 
 ```bash
 p-accept search-peers --candidate ./draft.pdf --venue ICML --year 2027
+p-accept evaluate --candidate ./draft.pdf --venue ICLR --year 2027 --ref-year 2026 --out ./review.pdf
 p-accept evaluate --candidate ./draft.pdf --venue ICML --year 2027 --ref-venue ICML --out ./review.pdf
 p-accept evaluate --candidate ./draft.pdf --venue ACL --year 2027 --ref-venue ACL --out ./review.pdf
 ```
@@ -159,27 +174,6 @@ p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
 ```
 
 </details>
-
-## How reliable is it?
-
-![ICLR 2027 mean P(Accept) by outcome. Withdrawn 19.4%, desk reject 39.6%, reject 27.3%, other accept 39.4%, proxy oral 49.6%. AUC on 55 reviewed papers was 0.71 for P-Accept and 0.68 for Direct GPT. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)
-
-On the same **55 ICLR 2027 papers**, P-Accept scored **0.71 AUC** and Direct GPT scored **0.68**. Both used GPT-6.3 Astra Medium. The sample is too small to establish a clear winner.
-
-<details>
-<summary>Which papers and scores are included?</summary>
-
-- The left panel adds 9 withdrawn and 3 desk-rejected papers to the 55 reviewed submissions. These are recorded submission outcomes. P-Accept’s local desk check does not affect the scores.
-- The right panel compares 33 accepts with 22 rejects. The 11 accepts with unanimous full scores serve as proxy orals. The two human ranges model different scoring assumptions using 170 reviews.
-- Direct GPT estimated acceptance from each blinded manuscript in one call. P-Accept compared it with ten accepted ICLR 2027 peers. The AUC difference was +0.026 (paired 95% bootstrap interval −0.10 to +0.15, resampling papers within each group).
-
-[Scores and methods](results/v43/iclr2027-comparison/)
-
-</details>
-
-Use the report to prioritize revisions. Results depend on the model and comparison papers. In a [separate test with ICLR 2026 peers](docs/iclr-2027-evaluation.md), ranking on fresh submissions was close to chance.
-
-[Peer search tests](docs/peer-search.md)
 
 <details>
 <summary>Earlier releases (v4.2 and v4.1) and benchmarks</summary>

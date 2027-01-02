@@ -322,11 +322,18 @@ def _resolve_reference_args(args: argparse.Namespace) -> argparse.Namespace:
             getattr(args, "ref_venue", None), getattr(args, "ref_year", None),
         )
     args.comparison_preset = None
-    if normalize_venue_name(args.ref_venue) != normalize_venue_name(getattr(args, "venue", "")):
+    # Pin the same-year default too. Never backfill a 2027 comparison with
+    # unverified preprints when only part of the accepted catalog downloads.
+    target = normalize_venue_name(getattr(args, "venue", ""))
+    same_year_iclr = (
+        target == "ICLR" and getattr(args, "year", None) == args.ref_year == 2027
+        and not getattr(args, "refs_dir", None)
+    )
+    if normalize_venue_name(args.ref_venue) != target or same_year_iclr:
         preset = resolve_preset(args.ref_venue, ref_year=args.ref_year)
         if not preset or (args.ref_year is not None and int(preset["year"]) != int(args.ref_year)):
             label = f"{args.ref_venue} {args.ref_year}" if args.ref_year is not None else args.ref_venue
-            raise ValueError(f"Cross-venue reference pool requires the exact bundled preset for {label}.")
+            raise ValueError(f"Reference pool requires the exact bundled preset for {label}.")
         args.comparison_preset = preset
     return args
 
@@ -2290,6 +2297,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     year_s = input("3. Target year (default: 2026): ").strip() or "2026"
     year = int(year_s) if year_s.isdigit() else None
     ref_venue = None
+    ref_year = None
     if defaults_to_iclr_2027(venue, year):
         target = normalize_venue_name(venue)
         alternative = f"{target} {ICLR_2027_ALTERNATIVES[target]}"
@@ -2298,6 +2306,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
             ref_venue = "ICLR" if choice else None
         elif choice in {"1", target.lower(), alternative.lower()}:
             ref_venue = target
+            ref_year = ICLR_2027_ALTERNATIVES[target]
         else:
             print(f"Choose 1 for {alternative} or 2 for ICLR 2027.", file=sys.stderr)
             return 2
@@ -2322,7 +2331,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         oral_k=ORAL_K,
         oral_awards=AWARD_QUOTA,
         no_oral=False,
-        ref_year=None,
+        ref_year=ref_year,
         ref_topic="",
         ref_selection="topic_matched",
         venue=venue,
@@ -2472,7 +2481,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--no-oral", action="store_true", help="Skip Stage 2 top-tier Oral/Award cohort standing even when Stage 1 reaches Accept or Strong Accept")
     p_eval.add_argument("--ref-venue", default=None,
                         help="Optional alternate preset venue for the reference peer pool (keeps target venue prior, noise, and page limit).")
-    p_eval.add_argument("--ref-year", type=int, default=None, help="Preferred reference year (ICLR 2027 by default for ICML and ACL 2027, otherwise prior year)")
+    p_eval.add_argument("--ref-year", type=int, default=None, help="Preferred reference year (ICLR 2027 by default for ICLR, ICML and ACL 2027, otherwise prior year)")
     p_eval.add_argument("--ref-topic", default="", help="Optional topic keyword override (auto-extracted from draft by default)")
     p_eval.add_argument("--ref-selection", choices=["topic_matched", "random"], default="topic_matched", help="Peer selection strategy: topic_matched (same subfield, default) or random (venue-wide)")
     p_eval.add_argument("--venue", required=True, help="Target venue name (e.g., ICLR, NeurIPS, ICML, CVPR, ISCA, or any custom venue)")

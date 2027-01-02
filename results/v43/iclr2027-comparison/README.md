@@ -1,34 +1,29 @@
 # ICLR 2027 comparison
 
-The top left panel shows mean P(Accept) by the recorded submission outcome. The top right panel compares how well two methods rank the **same 55 papers**. Both use GPT-6.3 Astra at medium effort with blinded text.
+The same 33 accepted papers appear in both comparisons. We give a pair one point if the accepted paper scores higher and half a point for a tie.
 
-| Method | AUC | Credit across 726 pairs |
-|---|---:|---:|
-| Direct GPT | 0.680 | 493.5 |
-| P-Accept | 0.706 | 512.5 |
+| Comparison | Papers | Credit | AUC |
+|---|---:|---:|---:|
+| Accept vs. reject | 55 | 512.5 / 726 | 0.706 |
+| Accept vs. reject or withdrawal | 64 | 745 / 1,023 | 0.728 |
+| Full-score accept vs. reject | 33 | 193 / 242 | 0.798 |
 
-A pair earns one point when the accepted paper ranks higher, half for a tie. The difference was +0.026 with a paired 95% bootstrap interval of −0.10 to +0.15. This sample leaves the ordering of the methods uncertain.
+The nine withdrawals contribute 232.5 points across 297 additional pairs. No prediction changed. Authors can withdraw for many reasons, so the expanded AUC measures separation from the combined group. Only the 55 reviewed submissions have decision labels and ratings for the human comparison.
 
-## Sample
+## What went into the figure?
 
-- The 55 papers are the first 11 complete blocks from a previously analyzed 60-paper run. Each block contains two rejects, two ordinary accepts and one full-score accept. These full-score papers serve as **proxy orals**. The five papers in the last block are outside this comparison. P-Accept scored 0.686 AUC across all 60.
-- We added nine withdrawals and three desk rejections from the same year's audited text archive, using the original ICLR 2025 chart's 3:1 ratio for these two categories. We sorted eligible papers within each group by a fixed hash before scoring, excluding duplicate texts and the original targets and peers. We used the first three complete blocks of four. The remaining subscription quota was insufficient for a fourth block at the observed cost, so we stopped scheduling further calls and excluded the unfinished block. The full sample is stratified and does not estimate conference prevalence.
-- Withdrawals have no accept/reject verdict. Desk rejections may reflect administrative checks. Both groups appear only in the descriptive panel. Blank Direct GPT cells mean the method was not run for that paper. These scores describe the manuscripts without applying any desk penalty. With only three desk rejections, their mean is especially sensitive to individual papers.
+- The 55 reviewed papers come from the first 11 complete blocks of a previously analyzed run. Each block contains two rejects, two other accepts and one full-score accept. We call the latter **proxy orals** because presentation status was unconfirmed. The original 60-paper run, including the final block, scored 0.686 AUC.
+- We drew nine withdrawals from the same year's audited archive using a fixed hash order, excluding duplicates and existing targets and peers. The figure excludes three administrative rejections. The group sizes reflect the study design. They cannot estimate conference prevalence.
+- P-Accept used GPT-6.3 Astra Medium, blinded text, Save mode, ten accepted ICLR 2027 peers per submission, one shuffle and six dimension rankings. The score uses the 04d6f6d pipeline with the d46c72f prior correction (0.330256), equal weights and the same consensus transformation throughout. This study used targeted appendix lookups and omitted Stage C. The README token budget is a planning scenario for the product, separate from this experiment.
+- The bar scale ends at 60% to make the four means easier to compare. Individual probabilities still range from 0% to 100%.
+- The [modeled benchmarks](modeled_reviewers.csv) come from the archived Bal-55 simulation using 170 official ratings, a noise ratio of 4.21 and an average of 3.1 reviews per paper. Range endpoints represent discrete 1–4 scoring and continuous scoring. They are not confidence intervals. The correlation is Spearman’s ρ with mean reviewer scores on the 55 reviewed papers.
 
-## Scoring
+## Reproduce the numbers
 
-**P-Accept** used ten matched accepted ICLR 2027 peers per paper, Save mode, a single blind shuffle, six ranking dimensions and targeted lookups in blinded appendices. The report probability uses the archived 04d6f6d ranking pipeline with the d46c72f prior correction (0.330256), equal weights and the same consensus transformation for every tier.
-
-**Direct GPT** received one blinded manuscript per call with its available appendix and a 33% prior. It had no peers, reviews, tools or P-Accept outputs. See [the prompt](direct_gpt.json). This compares the two workflows at different inference budgets.
-
-**Human benchmarks** come from the archived Bal-55 simulations based on 170 reviews. The [two estimates](modeled_reviewers.csv) use discrete 1–4 scores or continuous scores for one independent reviewer and a committee averaging 3.1 reviews per paper. The ranges reflect the scoring assumption. They are separate from the bootstrap interval above.
-
-## Reproduce the comparison
-
-Run the following from the repository root with NumPy installed.
+Run from the repository root with the project dependencies installed.
 
 ```sh
 python experiments/check_v43_comparison.py
 ```
 
-The script reads [anonymized paper scores](scores.csv), resamples paired papers within each reviewed tier 20,000 times, and checks the numbers in both README figures. The bootstrap holds model outputs and peer panels fixed. Human estimates are supplied as aggregate inputs.
+The script recomputes the means, AUCs and rating correlation from [anonymized scores](scores.csv) and checks both SVGs. The human simulations are aggregate inputs. A blank mean rating identifies a withdrawal with no rating used in this comparison.

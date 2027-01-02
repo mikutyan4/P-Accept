@@ -1,4 +1,4 @@
-"""ICLR 2027 metadata and default ICML/ACL comparisons. No downloads or inference."""
+"""ICLR 2027 metadata and default ICLR/ICML/ACL comparisons. No downloads or inference."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -36,7 +36,7 @@ def test_accepted_snapshot_and_provisional_tier():
     assert all(p["proxy_basis"] == "unanimous_4_of_4" for p in proxies)
     assert all("award_name" not in p and "abstract" not in p and "authors" not in p for p in papers)
     assert tier_ordinal(PROVISIONAL_TOP) is None
-    assert resolve_preset("ICLR", target_year=2027)["year"] == 2026
+    assert resolve_preset("ICLR", target_year=2027)["year"] == 2027
     assert resolve_preset("ICLR", target_year=2028)["year"] == 2027
     assert provisional_preset("ICLR", 2028) is None
     assert provisional_preset("ICML", 2027) is None
@@ -89,7 +89,7 @@ def test_provisional_stage2_never_borrows_other_tiers(monkeypatch, tmp_path):
     assert "provisional" in oral.format_basket_mix({cohort: 2})
 
 
-@pytest.mark.parametrize("target", ["ICML", "ACL"])
+@pytest.mark.parametrize("target", ["ICLR", "ICML", "ACL"])
 @pytest.mark.parametrize("mode", ["auto", "local", "local_iclr"])
 def test_2027_report_with_selected_peers(tmp_path, monkeypatch, target, mode):
     from test_missing_pairwise_weights import _evaluate, _make_pool, _Scripted
@@ -211,13 +211,13 @@ def test_provisional_notice_only_emitted_when_stage2_uses_provisional_cohort(tmp
     assert "暂定参照" in build_report_html(saved_scored, lang="zh")
 
 
-@pytest.mark.parametrize(("target", "prior"), [("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
 def test_2027_search_uses_matching_preset(tmp_path, capsys, target, prior):
     draft = tmp_path / "draft.md"
     draft.write_text("# A language model for visual learning")
     base = ["search-peers", "--candidate", str(draft), "--venue", target, "--year", "2027", "--json"]
     for args, source, year in [
-        ([], "ICLR", 2027), (["--ref-venue", target], target, prior),
+        ([], "ICLR", 2027), (["--ref-venue", target], target, 2027 if target == "ICLR" else prior),
         (["--ref-venue", "ICLR"], "ICLR", 2027), (["--ref-year", str(prior)], target, prior),
         (["--ref-venue", "ICLR", "--ref-year", "2026"], "ICLR", 2026),
     ]:
@@ -289,7 +289,7 @@ def test_unavailable_snapshot_stops_before_evaluation(monkeypatch):
                      "--ref-venue", "ICLR"]) == 2
 
 
-@pytest.mark.parametrize(("target", "prior"), [("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
 @pytest.mark.parametrize(("reply", "local"), [("", False), ("1", False), ("2", False), ("", True), ("2", True)])
 def test_wizard_selects_one_pool(monkeypatch, target, prior, reply, local):
     source = ["l", "my-refs"] if local else ["a"]

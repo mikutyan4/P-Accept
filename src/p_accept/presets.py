@@ -105,8 +105,8 @@ def min_pages_for_venue(venue: str) -> int:
     return 7 if normalize_venue_name(venue) in _FULL_LENGTH_VENUES else 5
 
 
-# Same-venue alternatives for the two targets that default to ICLR 2027.
-ICLR_2027_ALTERNATIVES = {"ICML": 2026, "ACL": 2025}
+# Same-venue alternatives for targets that default to ICLR 2027.
+ICLR_2027_ALTERNATIVES = {"ICLR": 2026, "ICML": 2026, "ACL": 2025}
 
 
 def defaults_to_iclr_2027(venue: str, year: int | None) -> bool:
@@ -153,6 +153,8 @@ def resolve_preset(
         return None
     if ref_year is not None:
         return next((entry for entry in reversed(entries) if int(entry["year"]) <= ref_year), entries[0])
+    if name == "iclr" and target_year == 2027:
+        return next((entry for entry in entries if int(entry["year"]) == 2027), None)
     if target_year is not None:
         return next((entry for entry in reversed(entries) if int(entry["year"]) < target_year), entries[0])
     return entries[-1]

@@ -91,14 +91,13 @@ Before collecting peers, run `p-accept desk-check --candidate draft.pdf --venue 
 
 On a pass, proceed directly with the requested evaluation without presenting a separate pass page or asking for desk-check confirmation. A standalone check request ends after the check. If a risk appears, run `evaluate` with `--strict-desk` to generate the local warning page without a terminal prompt. It pauses before fetching peers or using a model. Show the author the warning page first. Explain the red findings and offer to stop for corrections or continue evaluating this version with the warning recorded. Only use `--ignore-desk-warning` when the author explicitly chooses to continue that review. Remove `--strict-desk` first. Keep the same options on resume. Unreadable submissions require repair. Review and manual items alone do not block evaluation.
 
-**For ICML 2027 and ACL 2027 drafts**, use the default **ICLR 2027** reference
+**For ICLR, ICML and ACL 2027 drafts**, use the default **ICLR 2027** reference
 pool unless the author chooses another pool. Keep the requested target for
 calibration, reviewer noise and submission checks. Run one evaluation. For
-same-venue alternatives, specify `--ref-venue ICML` (ICML 2026) or
+same-venue alternatives, specify `--ref-year 2026` (ICLR 2026), `--ref-venue ICML` (ICML 2026) or
 `--ref-venue ACL` (ACL 2025) in both `search-peers` and `evaluate`. When
-using a local ICLR folder with either target, pass `--refs-dir PATH --ref-venue ICLR --ref-year 2027`.
+using a local ICLR folder with any of these targets, pass `--refs-dir PATH --ref-venue ICLR --ref-year 2027`.
 Both stages use the chosen pool. ICLR 2027 peers use the same-year adjustment.
-ICLR 2027 as a target still defaults to ICLR 2026 peers.
 
 Peer search gives lower priority to a clear mismatch between a proof and an empirical method. Hybrid and uncertain cases keep their topic score. This is a retrieval preference only. Keep these inferred types outside the blind review and never promise an exclusively same-type pool.
 
@@ -124,7 +123,7 @@ If the user has **not** specified a candidate manuscript yet, first launch `p-ac
      p-accept presets
      p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --top 15
      # Optionally download the top 10 verified PDFs directly:
-     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --download-dir ./refs_ICLR_2026 --k 10
+     p-accept search-peers --candidate /path/to/my_paper.pdf --venue ICLR --year 2027 --download-dir ./refs_ICLR_2027 --k 10
      ```
    - Or simply omit `--refs-dir` when calling `p-accept evaluate` (or run `p-accept fetch-refs --source auto --venue <V> --year <PRIOR_YEAR> --count 10 --out-dir ./refs_<V>_<PRIOR_YEAR>`): P-Accept **searches our local preset catalog first** using BM25 with abstract-based semantic matching for ICLR 2026 and 2027 (excluding candidate self-matches and balancing Poster/Spotlight/Oral tiers), fetches **official camera-ready proceedings PDFs first** (`CVF`, `ACL Anthology`, `AAAI`, `USENIX`, `OpenReview` / `api2.openreview.net`), and applies **4 strict arXiv version guards** when falling back to arXiv (title Jaccard $\ge 0.90$ + colon-prefix lock, date-window check, workshop/stub comment rejection with venue-confirmation priority, and venue-aware minimum page count $\ge 7$ pages for full papers / $\ge 5$ for 6-page EDA), stamping each peer's source provenance (`Official PDF` / `arXiv Verified` / `arXiv Preprint` / `Local PDF`) onto the report and Protocol Compliance Receipt before locking into strict offline mode.
    - If the search comes up short, use the suggested titles and DOI links to identify missing peers.
@@ -138,7 +137,7 @@ If the user has **not** specified a candidate manuscript yet, first launch `p-ac
    *(For any custom venue not in `references/venues.yaml`, pass `--accept-rate <0.XX>` to `p-accept evaluate`!)*
 
 3. **Option C — Guided Agent Gathering (proceedings sites / DBLP / OpenReview):**
-   Gather the required number of accepted papers from the target venue's previous year into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
+   Gather the required number of accepted papers from the selected reference pool into `./refs_<VENUE>_<PRIOR_YEAR>/*.pdf` **before** entering the offline evaluation step.
 
 ---
 
@@ -149,8 +148,8 @@ Run the end-to-end P-Accept pipeline (this automatically generates the Markdown 
 ```bash
 p-accept evaluate \
   --candidate /path/to/my_paper.pdf \
-  --refs-dir ./refs_ICLR_2026 \
-  --venue ICLR \
+  --refs-dir ./refs_ICLR_2027 \
+  --venue ICLR --ref-year 2027 \
   --year 2027 \
   --model auto \
   --out ./p_accept_report.pdf

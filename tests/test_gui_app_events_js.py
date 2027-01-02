@@ -347,7 +347,7 @@ return { afterStage, afterCache, immediate, afterReject, structuredMsg };
     assert res["structuredMsg"] == "Override required"
 
 
-@pytest.mark.parametrize(("venue", "prior"), [("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("venue", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
 def test_2027_gui_reference_pool(tmp_path: Path, venue: str, prior: int) -> None:
     result = _run_node_harness(tmp_path, """
 state.form.venue = "TARGET";
@@ -360,6 +360,7 @@ state.presetsData.presets = [
   { venue: "ICML", year: 2026, key: "icml_2026" },
   { venue: "ACL", year: 2024, key: "acl_2024" },
   { venue: "ACL", year: 2025, key: "acl_2025" },
+  { venue: "ICLR", year: 2026, key: "iclr_2026" },
   { venue: "ICLR", year: 2027, key: "iclr_2027" },
 ];
 const read = () => {
@@ -401,7 +402,7 @@ return {initial, cli, selected, changed, restored, custom, local, localCli, olde
     assert result["local"] == [venue, 2027, None, None, "local-pool"]
     assert "--refs-dir" in result["localCli"] and "--ref-venue" not in result["localCli"]
     assert result["older"] == [venue, 2026, None, None, None]
-    assert result["iclr"] == ["ICLR", 2027, None, None, None]
+    assert result["iclr"] == ["ICLR", 2027, "ICLR", 2027, None]
 
 
 def test_desk_warning_only_continues_on_explicit_choice(tmp_path: Path) -> None:

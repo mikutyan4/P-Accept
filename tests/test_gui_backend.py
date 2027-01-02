@@ -702,7 +702,7 @@ def _wait_for_job_state(client: _GuiClient, job_id: str, targets: set[str], time
     raise AssertionError(f"Job {job_id} did not reach {targets}; last={last}")
 
 
-@pytest.mark.parametrize(("target", "prior"), [("ICML", 2026), ("ACL", 2025)])
+@pytest.mark.parametrize(("target", "prior"), [("ICLR", 2026), ("ICML", 2026), ("ACL", 2025)])
 def test_2027_peer_selector_keeps_target_calibration(gui_env, target, prior):
     client = gui_env["client"]
     _, cfg = client.get_json("/api/config")
@@ -710,7 +710,7 @@ def test_2027_peer_selector_keeps_target_calibration(gui_env, target, prior):
            "year": 2027, "model": "claude-cli:opus"}
     status, baseline = client.post_json("/api/preflight-check", req)
     assert status == 200 and baseline["venue_info"]["venue"] == target
-    for options, source, year in [({}, "ICLR", 2027), ({"ref_venue": target}, target, prior)]:
+    for options, source, year in [({}, "ICLR", 2027), ({"ref_venue": target, "ref_year": prior}, target, prior)]:
         status, preview = client.post_json("/api/preflight-check", {**req, **options})
         assert status == 200 and preview["venue_info"] == baseline["venue_info"]
         argv = preview["cli_preview"]

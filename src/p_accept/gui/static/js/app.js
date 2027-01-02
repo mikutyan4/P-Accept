@@ -433,7 +433,7 @@ function activeVenueName() {
     : state.form.venue;
 }
 
-const ICLR_2027_ALTERNATIVES = { ICML: "icml_2026", ACL: "acl_2025" };
+const ICLR_2027_ALTERNATIVES = { ICLR: "iclr_2026", ICML: "icml_2026", ACL: "acl_2025" };
 
 function defaultsToIclr2027() {
   return Number(state.form.year) === 2027 && Object.hasOwn(ICLR_2027_ALTERNATIVES, state.form.venue);
