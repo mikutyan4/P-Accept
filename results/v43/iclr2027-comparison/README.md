@@ -5,7 +5,7 @@
 - **ICLR 2027 outcomes (0.73 AUC).** The 64 papers include nine withdrawals. Each bar shows the group’s mean competitiveness score on a 0–100 scale with T = 0.6. Proxy orals were accepted papers with unanimous full scores. Official presentation status was unconfirmed.
 - **ICLR 2027 comparison (0.71 AUC).** This comparison uses only the 55 reviewed papers. The reviewer and committee ranges come from [simulations](modeled_reviewers.csv) based on 170 ratings. Each endpoint represents a different scoring method.
 - **Model agreement (0.937).** In v4.1, Sol and Astra ranked the same 60 ICLR 2025 papers. Spearman’s ρ measures how closely their rankings agree. Each dot represents one paper.
-- **Proxy oral vs. reject (0.80 AUC).** Of the 55 reviewed papers, this panel compares the 11 unanimous full-score accepts with the 22 rejects. P-Accept ranked the proxy oral higher in 193 of 242 pairs. Direct GPT won 203 pairs and tied two, giving it 204 points and 0.84 AUC.
+- **Architecture awards (0.778 AUC).** In v4.1, P-Accept ranked 15 award winners against 30 other accepted papers. A random ranking has an expected AUC of 0.500.
 
 [Earlier v4.1 results](../../v41/v41_cv_summary.json) · [Study summaries](../../../RESULTS.md)
 
@@ -25,7 +25,7 @@ The nine withdrawals contribute 232.5 points across 297 additional pairs. No pre
 
 Both workflows used GPT-6.3 Astra at medium effort. [Direct GPT](direct_gpt.csv) estimated acceptance in one call per blinded manuscript, including the available appendix, with a 33% prior. It saw no peers or reviewer data. [P-Accept](scores.csv) used ten peers and more inference per paper.
 
-On the **55 reviewed papers**, P-Accept scored 0.706 AUC and Direct GPT scored 0.680. The order reversed on **proxy orals vs. rejects**, which excludes 22 other accepted papers. Comparing the 11 proxy orals with **all 44 remaining papers** gives 0.713 and 0.811 respectively.
+On the **55 reviewed papers**, P-Accept scored 0.706 AUC and Direct GPT scored 0.680. On the **11 proxy orals vs. 22 rejects**, the AUCs were 0.798 for P-Accept and 0.843 for Direct GPT. Comparing the 11 proxy orals with **all 44 remaining papers** gives 0.713 and 0.811 respectively.
 
 The estimated differences are uncertain. For P-Accept minus Direct GPT, paired 95% bootstrap intervals were −0.105 to +0.153 on the 55-paper acceptance comparison and −0.200 to +0.091 on proxy orals vs. rejects. Both include zero. We resampled papers within each class 20,000 times with seed 27, using the same draws for both workflows.
 
