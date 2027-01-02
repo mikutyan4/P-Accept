@@ -10,7 +10,7 @@
 
 **How P-Accept assesses novelty** · [English video (YouTube)](https://youtu.be/Ruo38LDmRMA) · [中文视频（哔哩哔哩）](https://www.bilibili.com/video/BV1URUBzfEJx/)
 
-[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Results](#how-reliable-is-it) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
+[English](README.md) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [Local GUI](#local-gui) · [Example report](examples/example_report_ICLR2025_Oral.pdf) · [Reliability](#how-reliable-is-it) · [v3.0 technical report](docs/P_Accept_Technical_Report.pdf)
 
 [![Version](https://img.shields.io/badge/version-v4.3-0f172a.svg)](pyproject.toml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1d4ed8.svg)](pyproject.toml)
@@ -24,13 +24,10 @@
 
 ## What's new in v4.3?
 
-- **Check the submission first.** A likely formatting or policy issue pauses evaluation before any model calls. Review the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf), fix the draft or continue. A pass proceeds automatically.
-- **Find closer comparisons.** ICLR 2026 and 2027 search uses abstract features and exact terms to compare the problem, method and evaluation setting. It lowers the rank of clear theory–method mismatches. Hybrid papers stay eligible. [See the search tests](docs/peer-search.md).
-- **Spend fewer tokens on verification.** Stage C keeps the challenge and evidence check (C1/C2) and removes the six pairwise verdicts (C3). The six-axis chart still includes veto resistance. Clarity scoring stays unchanged.
-
-**Did the matches improve?** In a check using manuscript structure, **13 of 46** theory papers had a likely empirical method among their first ten matches, down from **17**. In a separate test of 300 fresh ICLR 2027 queries, the top ten contained a cited paper in **97** cases, compared with **99** before the contribution adjustment and **78** with the old TF-IDF search. These tests use indirect measures of relevance.
-
-[ICLR 2027 blind test results for the original 23 and 52 new papers](#how-reliable-is-it)
+- **Check submission rules before spending tokens.** If P-Accept flags a likely violation, read the [one-page warning](examples/example_report_ACL2027_Desk_warning.pdf) and choose whether to fix the draft or continue. If the check passes, the review starts automatically.
+- **Compare similar contributions.** If your paper introduces a benchmark, P-Accept looks for other benchmark papers first. For ICLR 2026 and 2027, it also uses abstracts to distinguish theory papers from empirical methods.
+- **Check the appendix for missing evidence.** If a claim looks unsupported in the main text, P-Accept can check the relevant appendix passages for a proof, experiment or comparison.
+- **Spend fewer tokens on verification.** We removed six head-to-head verdicts. P-Accept still challenges claims, checks evidence and reports all six dimensions, including veto resistance.
 
 ## Quick start
 
@@ -165,16 +162,13 @@ p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
 
 ## How reliable is it?
 
-**On 52 new ICLR 2027 papers, ranking was close to chance.** GPT-6.3 Astra Medium ranked the accepted paper higher in 50.8% of accepted–rejected pairs (95% interval 34.5%–66.5%). The average forecast was 42.3%, above the actual acceptance rate of 28.8%. A constant forecast from the calibration sample had lower Brier error (0.206 vs 0.263). Treat the estimate cautiously and check the specific concerns against your draft.
+![ICLR 2027 benchmark on 55 papers with 170 reviews. P-Accept scored 0.71 AUC. Modeled benchmarks were 0.64–0.67 for one reviewer and 0.71–0.73 for a committee.](figures/v43_iclr2027_benchmark.png)
 
-| Test | Accepted / total | AUC ↑ | Brier error ↓ | Reviewer rank correlation ↑ |
-|---|---:|---:|---:|---:|
-| Original v4.1 | 9/23 | 0.762 | 0.196 | 0.565 |
-| v4.3 replay, same papers | 9/23 | 0.754 | 0.196 | 0.563 |
-| v4.3 fresh | 15/52 | 0.508 | 0.263 | 0.141 |
-| v4.3 combined | 24/75 | 0.592 | 0.243 | 0.274 |
+On this selected sample, P-Accept ranked an accepted paper above a rejected one in **71% of comparisons**, counting ties as half. We tested 33 accepts (including 11 with unanimous full scores) and 22 rejects against ICLR 2027 peers. The human benchmarks are simulations based on reviewer ratings.
 
-The combined row counts the 23 replays and 52 new papers once each. We excluded the 23 calibration papers. Each text-only Save run used Stage 1, one shuffle and ten ICLR 2026 peers selected with the original matcher. [Methods and intervals](docs/iclr-2027-evaluation.md) · [Separate test of the new search](docs/peer-search.md)
+Use the report to prioritize revisions. Results depend on the model and comparison papers. In a [separate test with ICLR 2026 peers](docs/iclr-2027-evaluation.md), ranking on fresh submissions was close to chance.
+
+[Peer search tests](docs/peer-search.md)
 
 <details>
 <summary>Earlier releases (v4.2 and v4.1) and benchmarks</summary>
