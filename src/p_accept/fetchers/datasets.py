@@ -425,8 +425,9 @@ def suggest_same_field_papers(
     limit: int = 10,
     candidate_title: str = "",
     venues_yaml: Path | None = None,
+    allow_openalex: bool = True,
 ) -> list[dict[str, Any]]:
-    """Suggest same-field papers from a preset, or from OpenAlex when unavailable."""
+    """Suggest same-field papers from a preset, optionally falling back to OpenAlex."""
     preset, matches = search_preset_peers(
         candidate_text or topic, venue, ref_year=year, top_k=limit, candidate_title=candidate_title
     )
@@ -443,6 +444,9 @@ def suggest_same_field_papers(
             }
             for paper in matches
         ]
+    # A local pool shortfall must not send draft-derived keywords to OpenAlex.
+    if not allow_openalex:
+        return []
     headers = {"User-Agent": "P-Accept/0.2.5 (mailto:p-accept-research@users.noreply.github.com)"}
     full_name, src_id = _resolve_primary_openalex_source(venue, headers=headers, venues_yaml=venues_yaml)
     q = topic.strip()
@@ -641,6 +645,7 @@ def fetch_openalex_references(
     min_similarity: float = 0.06,
     seed: int = 42,
     venues_yaml: Path | None = None,
+    max_attempts: int | None = None,
     _seen: set[tuple[str, str]] | None = None,
     _candidate_title: str = "",
 ) -> list[Path]:
@@ -689,7 +694,8 @@ def fetch_openalex_references(
     provenance = read_peer_provenance(out)
     saved: list[Path] = []
     safe_venue = re.sub(r"[^A-Za-z0-9_-]+", "_", venue.strip()) or "venue"
-    for w in works:
+    attempt_cap = max(40, count * 2) if max_attempts is None else max(0, max_attempts)
+    for w in works[:attempt_cap]:
         if len(saved) >= count:
             break
         wid = str(w.get("id", "")).rsplit("/", 1)[-1] or f"work_{len(saved)}"
@@ -859,7 +865,7 @@ def fetch_open_access_peers(
                 venue, year, out_dir, count=k - len(saved), topic=topic,
                 _seen=seen, _candidate_title=candidate_title,
             ))
-        except (OSError, ValueError, ET.ParseError):
+        except (OSError, ValueError, ET.ParseError, http.client.HTTPException):
             pass
     return saved
 

@@ -331,7 +331,7 @@ _AFFILIATION_FOOTNOTE_RE = re.compile(
 )
 
 
-def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 30) -> tuple[list[str], list[str], str]:
+def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 50) -> tuple[list[str], list[str], str]:
     """Extract per-page geometry-cleaned PDF text alongside metadata title and authors."""
     doc = pymupdf.open(str(pdf_path))
     meta_title, meta_authors = _detect_pdf_title_and_authors(doc)
@@ -473,20 +473,19 @@ def _extract_cleaned_pages(pdf_path: str | Path, max_pages: int = 30) -> tuple[l
                 lines.append(ln)
             if lines:
                 cleaned_blocks.append("\n".join(lines))
-        if cleaned_blocks:
-            out_pages.append("\n\n".join(cleaned_blocks))
+        out_pages.append("\n\n".join(cleaned_blocks))
 
     return out_pages, meta_authors, meta_title
 
 
-def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 30) -> tuple[str, list[str], str]:
+def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 50) -> tuple[str, list[str], str]:
     """Extract PDF text using PyMuPDF block geometry, stripping running headers/footers.
 
     Returns:
         (cleaned_text, detected_metadata_authors, detected_metadata_title)
     """
     out_pages, meta_authors, meta_title = _extract_cleaned_pages(pdf_path, max_pages=max_pages)
-    full_text = "\n\n".join(out_pages)
+    full_text = "\n\n".join(page for page in out_pages if page)
     # Rejoin hyphenated line breaks from two-column PDFs (e.g., "architec-\nture" -> "architecture")
     full_text = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", full_text)
     return full_text, meta_authors, meta_title
@@ -494,7 +493,7 @@ def extract_pdf_text_geometry_clean(pdf_path: str | Path, max_pages: int = 30) -
 
 def count_main_body_pages_from_pages(out_pages: list[str]) -> int:
     """Count PDF pages containing substantive main body before References/Appendix."""
-    if not out_pages:
+    if not any(page.strip() for page in out_pages):
         return 0
     joined = "\n\n".join(out_pages)
     main_body, _, _ = split_body_and_technical_appendix(joined)
@@ -657,7 +656,7 @@ _POST_BODY_WRAPPED_SECTION_RE = re.compile(
     r"(?m)^[^\S\r\n]*(?:(?:#{1,4}|\*{2})[^\S\r\n]*)?"
     r"(?P<label>[A-Z](?:\.\d+)*|(?:II|III|IV|VI|VII|VIII|IX|I|V|X))\.?[^\S\r\n]*(?:\*{2})?\r?\n"
     r"(?:[^\S\r\n]*\r?\n)?"
-    r"[^\S\r\n]*(?P<title>[A-Z][^\r\n]{1,105})\r?$"
+    r"[^\S\r\n]*(?P<title>[A-Z0-9][^\r\n]{1,105})\r?$"
 )
 _POST_BODY_INLINE_SECTION_RE = re.compile(
     r"(?m)^[^\S\r\n]*(?:(?:#{1,4}|\*{2})[^\S\r\n]*)?"
@@ -688,6 +687,30 @@ _LOW_PRIORITY_APPENDIX_RE = re.compile(
     r"(?i)\b(?:table\s+of\s+contents|contents|overview|index|related\s+works?|literature|limitations?|"
     r"future\s+works?|discussions?|qualitative|visualizations?|case\s+stud(?:y|ies)|examples?|"
     r"prompts?|templates?|questionnaires?|surveys?|datasheets?|licenses?)\b"
+)
+
+# A reference entry that a block boundary splits after an author initial ("M.\nZhang (2024). ...") or a leading
+# article ("A\nUnified Framework for ...") reads as an entry on its first line, or carries the rest of the entry
+# (year, venue, pages) on nearby lines of the same block.
+_REFERENCE_ENTRY_MARKER_RE = re.compile(
+    r"\b(?:19|20)\d{2}[a-z]?\.(?=\s|$)|\((?:19|20)\d{2}[a-z]?\)|\barXiv\b|\bProceedings\b|\bpp\.\s*\d|\bpages\s+\d"
+)
+_REFERENCE_ENTRY_TAIL_RE = re.compile(
+    r"\.\s+In\s+(?:Proceedings|Advances|Findings|[A-Z][a-z]*[A-Z][A-Za-z]*)\b|\bpages\s+\d+\s*[-–]\s*\d+"
+    r"|\bpp\.\s*\d|\barXiv\s+preprint\b|\bCoRR\b|\babs/\d|\b\d+\(\d+\):\d+"
+)
+# A wrapped list of authors may end just before a publication year, as in "Smith. 2024.".
+_REFERENCE_CONTINUATION_RE = re.compile(
+    r"(?:^|\.\s+)(?:19|20)\d{2}[a-z]?\.(?=\s|$)"
+    r"|^\((?:19|20)\d{2}[a-z]?\)\.?(?=\s|$)"
+    r"|^In\s+(?:Proceedings of|Advances in Neural|Findings of)\b"
+)
+_NEXT_LINE_RE = re.compile(r"\r?\n([^\r\n]*)")
+_SECTION_NUMBER_RE = re.compile(
+    r"^[^\S\r\n]*(?:(?:#{1,4}|\*{2})[^\S\r\n]*)?(?:(?i:appendix)[^\S\r\n]+)?(?P<num>[A-Z](?:\.\d+)*)\.?(?=\s|:|$)"
+)
+_CONTAINER_SECTION_PREFIXES = (
+    "artifact appendix", "neurips paper checklist", "iclr paper checklist", "icml paper checklist", "paper checklist",
 )
 
 _NON_TECHNICAL_TERMINAL_PREFIXES = (
@@ -812,7 +835,39 @@ def _is_wrapped_appendix_prose_match(text: str, match: re.Match[str]) -> bool:
     return False
 
 
-def _is_non_technical_header(header_text: str) -> bool:
+def _is_letter_line_heading(text: str, match: re.Match[str]) -> bool:
+    """Tell a two-line lettered heading from a lone capital that starts a wrapped line.
+
+    Require a blank line above mixed-case titles and at least one word. The title line must not read as a reference
+    entry, and nearby lines in the same block must not continue an entry. Allow inline citations in the
+    opening paragraph of a technical appendix.
+    """
+    prev_end = match.start() - 1
+    prev_start = text.rfind("\n", 0, prev_end) + 1
+    if prev_end > 0 and text[prev_start:prev_end].strip() and not _is_mostly_upper_header(match["title"]):
+        return False
+    title = match.group("title")
+    if not re.search(r"[A-Za-z]{2}", title):
+        return False
+    if _REFERENCE_ENTRY_MARKER_RE.search(title) or _REFERENCE_ENTRY_TAIL_RE.search(title):
+        return False
+    # Look for a wrapped author list, title or venue within the same block. Avoid scanning
+    # deep into an appendix where ordinary prose may contain bibliographic citations.
+    pos = match.end()
+    for offset in range(3):
+        following = _NEXT_LINE_RE.match(text, pos)
+        if not following:
+            break
+        line = following.group(1).strip()
+        if not line:
+            break
+        if _REFERENCE_CONTINUATION_RE.search(line) or (offset == 0 and _REFERENCE_ENTRY_TAIL_RE.search(line)):
+            return False
+        pos = following.end()
+    return True
+
+
+def _section_title(header_text: str) -> str:
     norm = re.sub(r"\s+", " ", header_text.strip().lower()).lstrip("#* ").rstrip(".:*")
     norm = re.sub(
         r"^(?:appendix(?:\s+[a-z0-9]+(?:\.\d+)*)?|supplementary\s+materials?|"
@@ -820,6 +875,11 @@ def _is_non_technical_header(header_text: str) -> bool:
         "",
         norm,
     ).strip().rstrip(".:")
+    return norm
+
+
+def _is_non_technical_header(header_text: str) -> bool:
+    norm = _section_title(header_text)
     return norm in _NON_TECHNICAL_EXACT_HEADERS or any(norm.startswith(p) for p in _NON_TECHNICAL_TERMINAL_PREFIXES)
 
 
@@ -905,6 +965,8 @@ def _collect_post_body_candidates(post_text: str) -> tuple[list[_PostBodyCandida
     for wrapped, pattern in ((True, _POST_BODY_WRAPPED_SECTION_RE), (False, _POST_BODY_INLINE_SECTION_RE)):
         for m in pattern.finditer(post_text):
             label, title = m.group("label").strip(), m.group("title").strip()
+            if wrapped and not _is_letter_line_heading(post_text, m):
+                continue
             has_sep = wrapped or bool(m.group("sep"))
             if _is_valid_section_title(title, bare_single_letter=(not wrapped and not has_sep and len(label) == 1)):
                 cands.append(_PostBodyCandidate(m.start(), m.end(), "lettered", label, f"{label} {title}", wrapped, has_sep))
@@ -924,7 +986,8 @@ def _scan_post_body_events(
     cands, guard_triggered = _collect_post_body_candidates(post_text)
     accepted: list[tuple[int, str]] = []
     in_appendix = initial_in_appendix
-    dropped_top_letter: str | None = None
+    dropped_num: str | None = None
+    in_container = False
 
     for c in cands:
         abs_start = base_offset + c.start
@@ -935,7 +998,7 @@ def _scan_post_body_events(
 
         if c.source == "inline_drop":
             accepted.append((abs_start, "drop"))
-            in_appendix, dropped_top_letter = False, None
+            in_appendix, dropped_num, in_container = False, None, False
             continue
 
         if c.source in ("terminal", "explicit_app"):
@@ -945,30 +1008,33 @@ def _scan_post_body_events(
                 in_appendix = False
             elif not is_drop or c.source == "explicit_app":
                 in_appendix = True
-            dropped_top_letter = None
+            number = _SECTION_NUMBER_RE.match(c.header)
+            dropped_num = number["num"] if number and is_drop else None
+            in_container = is_drop and not number and _section_title(c.header).startswith(_CONTAINER_SECTION_PREFIXES)
             continue
 
-        if not in_appendix:
-            if not _is_entry_section_label(c.label, wrapped=c.wrapped, has_sep=c.has_sep):
+        if in_container:
+            if c.label != "A" or _section_title(c.header).startswith("abstract"):
                 continue
-            # Wrapped ALL-CAPS headings (e.g. "A\nRELATED WORK") never come from wrapped bibliography entries.
-            if not (c.wrapped and _is_mostly_upper_header(c.header)) and _looks_like_citation_context(
-                post_text, c.start, c.end
-            ):
+            in_container = False
+
+        if not in_appendix:
+            if not c.wrapped and not _is_entry_section_label(c.label, wrapped=False, has_sep=c.has_sep):
+                continue
+            # Wrapped headings already passed the reference-entry check. Their opening
+            # paragraph may legitimately cite prior work.
+            if not c.wrapped and _looks_like_citation_context(post_text, c.start, c.end):
                 continue
             in_appendix = True
         elif not c.wrapped and len(c.label) == 1 and not c.has_sep and _looks_like_citation_context(post_text, c.start, c.end):
             continue
 
-        top_letter, is_sub = c.label.split(".", 1)[0], "." in c.label
-        if _is_non_technical_header(c.header) or (is_sub and dropped_top_letter == top_letter):
-            accepted.append((abs_start, "drop"))
-            if not is_sub:
-                dropped_top_letter = top_letter
-        else:
-            accepted.append((abs_start, "appendix"))
-            if not is_sub:
-                dropped_top_letter = None
+        # Descendants inherit the dropped heading until a sibling opens.
+        if dropped_num and c.label.startswith(dropped_num + "."):
+            continue
+        is_drop = _is_non_technical_header(c.header)
+        dropped_num = c.label if is_drop else None
+        accepted.append((abs_start, "drop" if is_drop else "appendix"))
 
     return accepted, guard_triggered
 
@@ -1253,6 +1319,8 @@ def _split_appendix_sections(clean_app: str) -> list[tuple[int, str, str]]:
     for wrapped, pat in ((True, _POST_BODY_WRAPPED_SECTION_RE), (False, _POST_BODY_INLINE_SECTION_RE)):
         for m in pat.finditer(clean_app):
             label, title = m.group("label").strip(), m.group("title").strip()
+            if wrapped and not _is_letter_line_heading(clean_app, m):
+                continue
             has_sep = wrapped or bool(m.group("sep"))
             if _is_valid_section_title(title, bare_single_letter=(not wrapped and not has_sep and len(label) == 1)):
                 starts.append((m.start(), f"{label} {title}"))
@@ -2157,7 +2225,16 @@ def blind_pdf_file(
     """Load a PDF file via geometry-aware extraction into a RawPaper ready for blinding."""
     p = Path(pdf_path)
     out_pages, meta_authors, meta_title = _extract_cleaned_pages(p)
-    raw_text = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", "\n\n".join(out_pages))
+    raw_text = re.sub(
+        r"([A-Za-z])-\n([a-z])", r"\1\2", "\n\n".join(page for page in out_pages if page)
+    )
+    stripped_len = len(raw_text.strip())
+    # Scope the <200-char floor to multi-page PDFs so 1-page title-only drafts still load.
+    if stripped_len == 0 or (len(out_pages) >= 2 and stripped_len < 200):
+        raise ValueError(
+            f"PDF contains insufficient extractable text ({stripped_len} chars across "
+            f"{len(out_pages)} page(s)); it appears scanned or image-only: {p}"
+        )
     main_body_pages = count_main_body_pages_from_pages(out_pages)
     all_authors = list(authors or []) + meta_authors
     return RawPaper(
@@ -2801,7 +2878,10 @@ def render_blind_page_montages(
             if len(b) < 7 or b[6] != 0:
                 continue
             btxt = str(b[4]).strip()
-            if any(_is_terminal_heading(btxt, m) for m in _TERMINAL_SECTION_RE.finditer(btxt)):
+            if any(
+                _is_terminal_heading(btxt, m) and not _is_wrapped_appendix_prose_match(btxt, m)
+                for m in _TERMINAL_SECTION_RE.finditer(btxt)
+            ):
                 y0_f = float(b[1]) / h_pt
                 if term_y0_frac is None or y0_f < term_y0_frac:
                     term_y0_frac = y0_f

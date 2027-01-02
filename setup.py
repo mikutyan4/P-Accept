@@ -30,6 +30,10 @@ class BuildPyWithBundledData(build_py):
         super().run()
         root = Path(__file__).resolve().parent
         bundled_root = Path(self.build_lib) / "p_accept" / "_bundled"
+        # The workbench displays the same two SVGs as the bilingual README.
+        (bundled_root / "figures").mkdir(parents=True, exist_ok=True)
+        for name in ("v43_benchmarks.svg", "v43_benchmarks_zh.svg"):
+            shutil.copy2(root / "figures" / name, bundled_root / "figures" / name)
         for tree in BUNDLED_TREES:
             source = root / tree
             if not source.is_dir():

@@ -37,7 +37,7 @@ def _prepare_testable_app_module(tmp_path: Path) -> Path:
     lines = [ln for ln in lines if ln.strip() not in _BOOT_LINES]
     lines.append(
         "export { state, formatJobError, computeStagesProgressPct, "
-        "applyJobSnapshot, handleJobEvent, renderLive, confirmDeskWarning, handleStartClick, "
+        "applyJobSnapshot, handleJobEvent, renderLive, renderBenchmarksContent, setLang, runPageCheck, runPreflight, confirmDeskWarning, handleStartClick, "
         "buildVerdictCard, renderCalibrationRuler, buildVenueSection, buildEvalRequest, buildCliPreviewString, selectReferencePool, runPeerPreview };"
     )
     lines.append("""
@@ -153,6 +153,55 @@ process.exit(0);
         check=True,
     )
     return json.loads(proc.stdout)
+
+
+def test_gui_benchmarks_use_bilingual_readme_figures(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+return ["en", "zh"].map(lang => {
+  mod.setLang(lang);
+  const host = document.createElement("div");
+  mod.renderBenchmarksContent(host, {headline: [
+    {id: "iclr2027_reviewed", n: 55}, {id: "iclr2027_expanded", n: 64},
+  ]});
+  const [chart, note, guide, history] = host.children;
+  return [chart.getAttribute("src"), note.textContent.includes("55") && note.textContent.includes("64"),
+          guide.getAttribute("href").split("/").pop(), history.tagName];
+});
+""")
+    assert result == [
+        ["/figures/v43_benchmarks.svg", True, "README.md", "details"],
+        ["/figures/v43_benchmarks_zh.svg", True, "README_CN.md", "details"],
+    ]
+
+
+def test_page_check_tracks_pool_changes_and_ignores_stale_results(tmp_path: Path) -> None:
+    result = _run_node_harness(tmp_path, """
+state.candidate = { id: "f_draft", name: "draft.pdf", pages: 5 };
+state.uploadedRefPool = { refs_id: "f_pool", pdf_count: 10 };
+let finishOld;
+const requests = [];
+api.pageCheck = async (id, req) => {
+  requests.push(req.refs_id);
+  if (requests.length === 1) return new Promise(resolve => { finishOld = resolve; });
+  return { status: req.refs_id ? "no_limit" : "reject" };
+};
+const old = mod.runPageCheck();
+mod.selectReferencePool("local");
+await flush();
+finishOld({ status: "reject" });
+await old;
+const local = state.pageCheckResult.status;
+api.preflightCheck = async () => ({ compliant: true, page_check: { status: "reject", limit: 8, will_reject: true } });
+await mod.runPreflight();
+const limit = state.pageCheckResult.limit;
+const tone = getEl("toast").className;
+mod.selectReferencePool("preset");
+await flush();
+return { requests, local, limit, tone, preset: state.pageCheckResult.status };
+""")
+    assert result == {
+        "requests": [None, "f_pool", None], "local": "no_limit", "limit": 8, "tone": "toast error", "preset": "reject",
+    }
 
 
 def test_format_job_error_and_progress_pct_helpers(tmp_path: Path) -> None:

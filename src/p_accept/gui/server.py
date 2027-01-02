@@ -18,6 +18,7 @@ from p_accept.gui.api import dispatch_api
 from p_accept.gui.contracts import GuiError, LaunchConfig
 from p_accept.gui.events import EventBroker
 from p_accept.gui.security import CSP_HEADER, SecurityPolicy, validate_loopback_host
+from p_accept.resources import bundled_path
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 _CHUNK_BYTES = 64 * 1024
@@ -271,6 +272,9 @@ class PAcceptRequestHandler(BaseHTTPRequestHandler):
         rel = "index.html" if req_path in ("", "/") else req_path.lstrip("/")
         if "\x00" in rel or any(part.startswith(".") for part in Path(rel).parts):
             raise GuiError(403, "PATH_FORBIDDEN", "Forbidden static path")
+        if rel in ("figures/v43_benchmarks.svg", "figures/v43_benchmarks_zh.svg"):
+            static_root = bundled_path("figures").resolve()
+            rel = Path(rel).name
         target = (static_root / rel).resolve(strict=False)
         if not target.is_relative_to(static_root):
             raise GuiError(403, "PATH_FORBIDDEN", "Static path escapes bundle root")

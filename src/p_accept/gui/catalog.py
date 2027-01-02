@@ -1,4 +1,4 @@
-"""Venue/preset catalog, model discovery, bundled examples, peer search, and v4.1 benchmarks."""
+"""Venue/preset catalog, model discovery, bundled examples, peer search, and benchmarks."""
 
 from __future__ import annotations
 
@@ -329,11 +329,11 @@ class CatalogService:
         }
 
     def get_benchmarks(self) -> dict[str, Any]:
-        """Return verified P-Accept v4.1 benchmark statistics from results/README/RESULTS."""
+        """Return the current benchmark summary and historical studies."""
         with self._lock:
             if self._benchmarks_cache is not None:
                 return self._benchmarks_cache
-        data = _build_v41_benchmarks(self._repo_root)
+        data = _build_benchmarks(self._repo_root)
         with self._lock:
             self._benchmarks_cache = data
         return data
@@ -431,24 +431,28 @@ def _detect_backends() -> list[dict[str, Any]]:
     return backends
 
 
-def _build_v41_benchmarks(repo_root: Path) -> dict[str, Any]:
+def _build_benchmarks(repo_root: Path) -> dict[str, Any]:
     summary_path = repo_root / "results" / "v41" / "v41_cv_summary.json"
-    source_label = "results/v41/v41_cv_summary.json"
-    raw: dict[str, Any] = {}
-    if summary_path.is_file():
-        try:
-            loaded = json.loads(summary_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                raw = loaded
-        except (OSError, ValueError):
-            raw = {}
-    else:
-        source_label = "RESULTS.md / README.md"
-
     return {
-        "version": "v4.2",
-        "source": source_label,
+        "version": "v4.3",
+        "source": "results/v43/iclr2027-comparison/README.md",
         "headline": [
+            {
+                "id": "iclr2027_reviewed",
+                "split": "ICLR 2027 reviewed papers",
+                "n": 55,
+                "metric": "ROC-AUC",
+                "value": 512.5 / 726,
+                "notes": "33 accepted and 22 rejected papers. Human comparisons are simulated.",
+            },
+            {
+                "id": "iclr2027_expanded",
+                "split": "ICLR 2027 including withdrawals",
+                "n": 64,
+                "metric": "ROC-AUC",
+                "value": 745 / 1023,
+                "notes": "Nine withdrawals added to the negative group.",
+            },
             {
                 "id": "iclr2023_oof_fused",
                 "split": "ICLR 2023 OOF (Fused)",
@@ -522,5 +526,5 @@ def _build_v41_benchmarks(repo_root: Path) -> dict[str, Any]:
             {"tier": "Oral", "p_oracle": 0.7165},
         ],
         "iclr2025_tiers_model": "GPT-6.2-Sol",
-        "has_raw_summary": bool(raw),
+        "has_raw_summary": summary_path.is_file(),
     }

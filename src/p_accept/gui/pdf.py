@@ -3,20 +3,34 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from functools import lru_cache
 from pathlib import Path
 import threading
 from typing import Any
 
 import pymupdf
 
-from p_accept.blind import count_main_body_pages_from_pages
-from p_accept.gui.contracts import GuiError
+from p_accept.blind import blind_pdf_file
+from p_accept.cli import resolve_evaluation_page_limit
 from p_accept.desk import inspect_submission
 from p_accept.desk_warning import warning_pdf
+from p_accept.gui.contracts import GuiError
 
 MIN_WIDTH = 240
 MAX_WIDTH = 1600
 MAX_PIXELS = 4_200_000
+
+
+def main_body_page_count(path: Path) -> int:
+    """Reuse the CLI's geometry-aware count across registration, previews and launch."""
+    stat = path.stat()
+    return _cached_body_count(path, (stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+
+
+@lru_cache(maxsize=32)
+def _cached_body_count(path: Path, version: tuple[int, ...]) -> int:
+    # Cache only the count, never the manuscript text or the pool's mutable page limit.
+    return int(blind_pdf_file(path).metadata["main_body_pages"])
 
 
 class PdfService:
@@ -42,12 +56,9 @@ class PdfService:
                     if page_count > 0:
                         rect = doc[0].rect
                         width_pt, height_pt = round(float(rect.width), 2), round(float(rect.height), 2)
-                    page_texts = [doc[i].get_text("text") or "" for i in range(page_count)]
+                main_body = main_body_page_count(pdf_path)
             except (RuntimeError, ValueError, OSError) as exc:
-                raise GuiError(422, "PDF_INVALID", f"Unable to open PDF: {exc}") from exc
-        main_body = count_main_body_pages_from_pages(page_texts) if page_texts else 0
-        if main_body <= 0 and page_count > 0:
-            main_body = page_count
+                raise GuiError(422, "PDF_INVALID", f"Unable to extract manuscript text from {pdf_path.name}.") from exc
         return {
             "pages": page_count,
             "main_body_pages": int(main_body),
@@ -83,14 +94,18 @@ class PdfService:
         venue: str,
         year: int | None = None,
         main_page_limit: int | None = None,
+        refs_dir: Path | None = None,
+        ref_venue: str | None = None,
         paper_type: str = "main",
     ) -> dict[str, Any]:
         """Use the same review profile as the CLI. Page limits are upper bounds."""
+        budget = resolve_evaluation_page_limit(
+            venue, year, main_page_limit=main_page_limit, refs_dir=refs_dir, ref_venue=ref_venue,
+        ) if paper_type == "main" else None
         with self._lock:
-            desk = inspect_submission(path, venue, year, paper_type=paper_type,
-                                      page_limit=main_page_limit if paper_type == "main" else None)
+            desk = inspect_submission(path, venue, year, paper_type=paper_type, page_limit=budget)
         if path.suffix.lower() != ".pdf":
-            return dict(total_pages=None, main_body_pages=None, limit=main_page_limit, desk_check=desk,
+            return dict(total_pages=None, main_body_pages=None, limit=desk["page_limit"], desk_check=desk,
                         will_reject=False, status="warn" if desk["counts"].get("risk") else "not_applicable",
                         message="Verify the rendered PDF separately.")
         total, main_body, limit = desk.get("total_pages"), desk["main_pages"], desk["page_limit"]
@@ -102,12 +117,15 @@ class PdfService:
             msg = "Cannot read this PDF. Repair or unlock the file before evaluating."
         elif risks:
             msg = "Desk rejection warning. " + risks[0]
+        elif desk["profile"] == "general":
+            msg = next(c["detail"] for c in desk["checks"] if c["rule"] == "length")
         if excess:
             msg = f"Estimated main text ({main_body} pages) exceeds the {limit}-page budget. {msg}"
         return {
             "total_pages": total, "main_body_pages": main_body or total, "limit": limit,
             "will_reject": bool(desk["counts"].get("blocked")),
-            "status": "warn" if warnings else "ok", "message": msg, "desk_check": desk,
+            "status": "warn" if warnings else ("ok" if limit else "no_limit"),
+            "message": msg, "desk_check": desk,
         }
 
     def desk_warning_pdf(self, desk: dict[str, Any]) -> bytes:

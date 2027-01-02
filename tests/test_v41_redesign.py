@@ -321,12 +321,15 @@ def _make_v41_cohort(tmp_path: Path) -> tuple[Path, Path]:
     return cand_pdf, refs_dir
 
 
-def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("vision_fallback", [False, True])
+def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch, capsys, vision_fallback) -> None:
     cand_pdf, refs_dir = _make_v41_cohort(tmp_path)
 
     parser = cli_mod.build_parser()
 
     class _V41EscalatingMock(BaseOfflineEvaluator):
+        supports_vision = True
+        cache_options = ("mock-endpoint",)
         provider, model = "mock", "gpt-6.2-sol"
 
         def complete_json(self, system_prompt, user_prompt, **kwargs):
@@ -361,7 +364,13 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> N
             if "routing_hypotheses" in user_prompt or "MANUSCRIPT TEXT:" in user_prompt:
                 m_peer = re.search(r"PEER_TOK_(\d+)", user_prompt)
                 tag = "CAND" if "CAND_HBM_TOK" in user_prompt else f"PEER_{int(m_peer.group(1)) if m_peer else 9:02d}"
-                return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=_sample_v41_stage_a_payload(tag=tag))
+                if vision_fallback and kwargs.get("image_paths"):
+                    self.supports_vision = False
+                return EvalResponse(
+                    model=self.model, provider=self.provider, raw_text="{}",
+                    parsed=_sample_v41_stage_a_payload(tag=tag),
+                    metadata={"vision_used": self.supports_vision},
+                )
 
             is_val_channel = "Internal Counterfactual Deltas vs B*" in user_prompt and "Tracked Evidence Gaps" not in user_prompt
             blocks = []
@@ -382,10 +391,12 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> N
 
     monkeypatch.setattr(cli_mod, "create_evaluator", lambda spec, **kw: _V41EscalatingMock())
     out_mock = tmp_path / "mock_v41.md"
+    checkpoint = tmp_path / "resume.jsonl"
     mock_argv = [
         "evaluate", "--candidate", str(cand_pdf), "--refs-dir", str(refs_dir), "--no-oral",
         "--venue", "ICLR", "--year", "2026", "--ref-year", "2025", "--k", "10", "--permutations", "3",
-        "--token-mode", "standard", "--prompt-version", "v4_1", "--model", "mock:gpt-6.2-sol", "--no-cache", "--no-pdf", "--out", str(out_mock),
+        "--token-mode", "standard", "--prompt-version", "v4_1", "--model", "mock:gpt-6.2-sol",
+        "--checkpoint", str(checkpoint), "--no-pdf", "--out", str(out_mock),
     ]
     assert cli_mod.cmd_evaluate(parser.parse_args(mock_argv)) == 0
     mock_payload = json.loads(out_mock.with_suffix(".json").read_text(encoding="utf-8"))
@@ -398,6 +409,34 @@ def test_v41_cli_e2e_triggered_isolated_c_mock(tmp_path: Path, monkeypatch) -> N
     assert "Stage A Factual Skeleton Audit (`v4_1`)" in md_txt
     assert "+18.0% (+7.4 tok/s) at equal VRAM" in md_txt
     assert "Technical checks" in md_txt and "Proven on real hardware." in md_txt
+
+    # Replay up to C1, then verify a missing earlier entry stops before any inference.
+    records = checkpoint.read_text(encoding="utf-8").splitlines(keepends=True)
+    assert any(json.loads(line).get("vision_unsupported") for line in records) == vision_fallback
+    first_c = next(i for i, line in enumerate(records) if "charges" in json.loads(line).get("parsed", {}))
+    calls = []
+    original = _V41EscalatingMock.complete_json
+
+    def only_c(self, system, user, **kwargs):
+        calls.append(system)
+        assert "Blind Evidence Prosecutor" in system or "Evidence-Bound Manuscript Defender" in system or "[Paper_A]" in user
+        return original(self, system, user, **kwargs)
+
+    monkeypatch.setattr(_V41EscalatingMock, "complete_json", only_c)
+    resume_argv = mock_argv + ["--resume-stage-c"]
+    checkpoint.write_text("".join(records[:first_c]), encoding="utf-8")
+    assert cli_mod.cmd_evaluate(parser.parse_args(resume_argv)) == 0
+    assert calls and "Blind Evidence Prosecutor" in calls[0]
+    calls.clear()
+    # A different endpoint must not inherit the original cache or its vision marker.
+    if vision_fallback:
+        monkeypatch.setattr(_V41EscalatingMock, "cache_options", ("other-endpoint",))
+    else:
+        checkpoint.write_text("".join(records[:first_c - 1]), encoding="utf-8")
+    assert cli_mod.main(resume_argv) == 2
+    stderr = capsys.readouterr().err
+    assert "Stage A/B cache does not match" in stderr and "Traceback" not in stderr
+    assert not calls
 
 
 def test_v41_cli_e2e_host_candidate_verification(tmp_path: Path) -> None:
@@ -1665,7 +1704,14 @@ def test_v41_active_dims_validation() -> None:
     assert partial_rk.feature_dict_v2()["r_novelty"] == 0.65
 
 
-def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
+@pytest.mark.parametrize("first_reply", [None, {"wrong": []}, {"resolutions": []}])
+def test_v41_c1_c2_candidate_only_no_leak_and_truncation(monkeypatch, first_reply, tmp_path) -> None:
+    progress_events = []
+    monkeypatch.setattr(
+        ranking_mod.progress, "emit_stage",
+        lambda stage, state, *args, **kwargs: progress_events.append((stage, state)),
+    )
+
     class _LeakAndTruncEval(BaseOfflineEvaluator):
         provider, model = "mock", "gpt-6.2-sol"
         supports_kv_cache = True
@@ -1681,6 +1727,8 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
                 })
             if "Evidence-Bound Manuscript Defender" in system_prompt:
                 self.c2_prompts.append(user_prompt)
+                if first_reply is not None and len(self.c2_prompts) == 1:
+                    return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed=first_reply)
                 return EvalResponse(model=self.model, provider=self.provider, raw_text="{}", parsed={
                     "resolutions": [{"charge_id": "Q1", "verification_status": "supported", "impact": "none", "evidence_span": "Sec 3", "affected_claims": ["C1"], "resolution_note": "Verified."}],
                     "routing_override": {"override": False, "new_contribution_type": None, "new_evidence_paradigm": None, "evidence_reason": "None"},
@@ -1693,11 +1741,13 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
     long_cand = "Abstract\nMethod\n" + ("C" * 50000) + "\nAppendix Proof\n" + ("D" * 1000)
     long_ref = "Abstract\nMethod\n" + ("R" * 50000) + "\nAppendix Proof\n" + ("E" * 1000)
     leak_ev = _LeakAndTruncEval()
+    checkpoint = ranking_mod.CheckpointStore(tmp_path / "stage-c.jsonl")
     pw_res = ranking_mod.run_direct_pairwise_verification(
         candidate_key="cand_k",
         candidate_blind_text=long_cand,
         anchor_refs=[("ref_k", long_ref)],
         evaluator=leak_ev,
+        checkpoint=checkpoint,
         bidirectional=True,
         workers=2,
         prompt_version=ranking_mod.V41_PROMPT_VERSION,
@@ -1711,7 +1761,15 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
         isolated_v41_arbitration=True,
         v41_c1_c2_candidate_only=True,
     )
-    assert len(leak_ev.c2_prompts) == 1
+    assert len(leak_ev.c2_prompts) == 1 + int(first_reply is not None)
+    if first_reply is not None:
+        assert "Schema validation error on previous attempt" in leak_ev.c2_prompts[1]
+    records = [json.loads(line)["parsed"] for line in checkpoint.path.read_text(encoding="utf-8").splitlines()]
+    assert len(records) == 4  # One C1, one validated C2, two duel orientations.
+    assert records[1]["resolutions"][0]["charge_id"] == "Q1"
+    assert progress_events.index(("stage_c1", "completed")) < progress_events.index(("stage_c2", "running"))
+    assert progress_events.index(("stage_c2", "running")) < progress_events.index(("stage_c2", "completed"))
+    assert progress_events.index(("stage_c2", "completed")) < progress_events.index(("stage_c3", "running"))
     assert "stage_c_truncated=True" in leak_ev.c2_prompts[0]
     assert "stage_c_truncated=False" not in leak_ev.c2_prompts[0]
     assert len(leak_ev.c3_prompts) == 2
@@ -1722,7 +1780,7 @@ def test_v41_c1_c2_candidate_only_no_leak_and_truncation() -> None:
     assert pw_res.defender_by_paper["cand_k"][0]["verification_status"] == "supported"
 
 
-def test_v41_c2_short_circuit_when_c1_has_no_charges(tmp_path: Path) -> None:
+def test_v41_c2_short_circuit_when_c1_has_no_charges(tmp_path: Path, monkeypatch) -> None:
     from p_accept.evaluators.base import CheckpointStore
     from p_accept.evaluators.subagent import HostSubagentOfflineEvaluator, SubagentTasksPending
 
@@ -1773,12 +1831,15 @@ def test_v41_c2_short_circuit_when_c1_has_no_charges(tmp_path: Path) -> None:
     assert review == {"charges": [], "resolutions": []}
     assert (ev.c1_calls, ev.c2_calls, ev.c3_prompts) == (1, 0, [])
 
+    events = []
+    monkeypatch.setattr(ranking_mod.progress, "emit_stage", lambda stage, state, *_: events.append((stage, state)))
     ev_cand_only = _EmptyProsecutorEval()
     pw_cand_only = ranking_mod.run_direct_pairwise_verification(
         evaluator=ev_cand_only, v41_c1_c2_candidate_only=True, **common_kw
     )
     assert (ev_cand_only.c1_calls, ev_cand_only.c2_calls, len(ev_cand_only.c3_prompts)) == (1, 0, 2)
     assert pw_cand_only.defender_by_paper["cand_k"] == []
+    assert events == [("stage_c1", "completed"), ("stage_c2", "skipped"), ("stage_c3", "running")]
 
     ev_std = _EmptyProsecutorEval()
     ranking_mod.run_direct_pairwise_verification(
@@ -3144,6 +3205,7 @@ def test_v41_host_subagent_wave_1_5_appendix_closure_and_stage_c_visibility(tmp_
 
 def test_v41_closure_cap_48k_and_late_table_grounding_speed() -> None:
     import time
+    from statistics import median
     from p_accept.rubric import V41_CLOSURE_MAX_APPENDIX_CHARS, _verify_appendix_quote_grounding
 
     assert V41_CLOSURE_MAX_APPENDIX_CHARS == 48000
@@ -3154,19 +3216,24 @@ def test_v41_closure_cap_48k_and_late_table_grounding_speed() -> None:
     app_48k = f"{prefix}\n\n{late_quote}\n\n{suffix}"[:48000]
     assert late_quote in app_48k and len(app_48k) == 48000
 
-    t0 = time.perf_counter()
-    ok, reason = _verify_appendix_quote_grounding(late_quote, app_48k)
-    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    assert ok is True and reason == "exact_substring"
-    assert elapsed_ms < 50.0, f"_verify_appendix_quote_grounding took {elapsed_ms:.1f}ms"
+    def check_latency(quote: str, expected: tuple[bool, str], budget_ms: float) -> None:
+        # Measure this thread's work, excluding scheduler stalls and isolated GC spikes.
+        samples = []
+        for _ in range(5):
+            start = time.thread_time_ns()
+            result = _verify_appendix_quote_grounding(quote, app_48k)
+            samples.append((time.thread_time_ns() - start) / 1e6)
+            assert result == expected
+        assert median(samples) < budget_ms, f"grounding exceeded {budget_ms} ms CPU budget: {samples}"
+
+    check_latency(late_quote, (True, "exact_substring"), 50.0)
 
     # Fuzzy token window (common starting words) + altered sign rejection must stay fast & exact.
     flipped = "Table 14 shows ResNet-50 reaches 91.7 ± 0.2 while baseline drops +2.4% across 5 seeds."
-    t1 = time.perf_counter()
-    bad_ok, _bad_reason = _verify_appendix_quote_grounding(flipped, app_48k)
-    elapsed_fuzzy_ms = (time.perf_counter() - t1) * 1000.0
-    assert bad_ok is False
-    assert elapsed_fuzzy_ms < 100.0, f"fuzzy grounding took {elapsed_fuzzy_ms:.1f}ms"
+    check_latency(flipped, (False, "quote_not_grounded"), 100.0)
+    # A matching sign far outside the quote must not satisfy the local check.
+    decoy = "+2.4% elsewhere. "
+    assert _verify_appendix_quote_grounding(flipped, decoy + app_48k[len(decoy):]) == (False, "quote_not_grounded")
 
 
 def test_v41_grounding_pdf_quirks_thousands_pm_and_compound_hyphen_wraps() -> None:
@@ -3200,4 +3267,3 @@ def test_v41_grounding_pdf_quirks_thousands_pm_and_compound_hyphen_wraps() -> No
     assert _collapse_word_hyphens("cherry-pick and $a-b$ term") == "cherrypick and $a-b$ term"
     assert _verify_appendix_quote_grounding("-20% latency drop observed across runs", "We observe 10–20% latency drop observed across runs.")[0] is False
     assert _verify_appendix_quote_grounding("-20% latency drop observed across runs", "We observe -20% latency drop observed across runs.")[0] is True
-

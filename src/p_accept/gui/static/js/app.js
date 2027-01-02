@@ -1,4 +1,4 @@
-// P-Accept v4.2 GUI Workbench Controller
+// P-Accept v4.3 GUI Workbench Controller
 // Zero untrusted innerHTML: safe DOM construction with textContent exclusively.
 
 import { api, createSession, extractHashToken, getSession, subscribeJobEvents } from "./api.js";
@@ -54,6 +54,7 @@ const state = {
 
   candidate: null, // file record
   pageCheckResult: null,
+  pageCheckSeq: 0,
   blindPreview: null,
   peersResult: null,
   peersOralOnly: false,
@@ -510,7 +511,7 @@ function selectReferencePool(mode, presetKey = "") {
   } else if (mode === "preset") {
     state.form.otherPresetKey = "";
   }
-  state.preflight = null;
+  runPageCheck();
   state.peersResult = null;
   renderConfigure();
   renderViewer();
@@ -798,13 +799,13 @@ async function loadInitialData() {
   if (config.prefill) {
     if (config.prefill.venue) state.form.venue = config.prefill.venue;
     if (config.prefill.year) state.form.year = config.prefill.year;
-    if (config.prefill.candidate_id) {
-      state.candidate = await api.getFileMeta(config.prefill.candidate_id);
-      runPageCheck();
-    }
     if (config.prefill.refs_id) {
       state.refMode = "local";
       state.uploadedRefPool = { refs_id: config.prefill.refs_id, pool_id: config.prefill.refs_id, pdf_count: "?" };
+    }
+    if (config.prefill.candidate_id) {
+      state.candidate = await api.getFileMeta(config.prefill.candidate_id);
+      runPageCheck();
     }
     if (config.prefill.report_id) {
       await openReport(config.prefill.report_id);
@@ -813,6 +814,7 @@ async function loadInitialData() {
   const jobs = Array.isArray(jobsResp) ? jobsResp : (jobsResp.jobs || []);
   const latestActive = jobs.find((j) => j.state === "running" || j.state === "queued" || j.state === "awaiting_host");
   if (latestActive) attachToJob(latestActive.job_id);
+  else if (jobs[0]?.can_resume) attachToJob(jobs[0].job_id);
 
   renderSampleButtons();
   refreshVenueMeta();
@@ -853,25 +855,21 @@ async function registerCandidatePath(rawPath) {
   }
 }
 
-let pageCheckSequence = 0;
 async function runPageCheck() {
+  const seq = ++state.pageCheckSeq;
+  state.preflight = null;
+  state.pageCheckResult = null;
   if (!state.candidate) return;
-  const tag = ++pageCheckSequence;
+  const { candidate_id, venue, year, refs_id, ref_venue, ref_year, paper_type, main_page_limit } = buildEvalRequest();
+  let result;
   try {
-    const result = await api.pageCheck(state.candidate.id, {
-      venue: activeVenueName(),
-      year: state.form.year ? Number(state.form.year) : null,
-      paper_type: state.form.paperType,
-      main_page_limit: state.form.mainPageLimit !== "" ? Number(state.form.mainPageLimit) : null,
-    });
-    if (tag !== pageCheckSequence) return;
-    state.pageCheckResult = result;
-    renderConfigure();
+    result = await api.pageCheck(candidate_id, { venue, year, refs_id, ref_venue, ref_year, paper_type, main_page_limit });
   } catch (err) {
-    if (tag !== pageCheckSequence) return;
-    state.pageCheckResult = { status: "error", message: err.message };
-    renderConfigure();
+    result = { status: "error", message: err.message };
   }
+  if (seq !== state.pageCheckSeq) return;
+  state.pageCheckResult = result;
+  renderConfigure();
 }
 
 async function runBlindPreview() {
@@ -932,25 +930,32 @@ async function runPeerPreview() {
   }
 }
 
+function preflightNotice(result) {
+  if (result.desk_warning_pdf || result.page_check?.will_reject) {
+    return { tone: "error", text: result.page_check.message || t("preflightPageReject") };
+  }
+  if (!result.compliant || result.requires_weak_override) return { tone: "warn", text: t("preflightWarn") };
+  return { tone: "ok", text: t("preflightOk") };
+}
+
 async function runPreflight(req = buildEvalRequest()) {
   if (!state.candidate) {
     showToast(t("noFileSelected"), "error");
     return null;
   }
   if (state.busy.preflight) return null;
+  const seq = state.pageCheckSeq;
   state.busy.preflight = true;
   renderConfigure();
   try {
     const result = await api.preflightCheck(req);
+    if (seq !== state.pageCheckSeq) return null;
+    ++state.pageCheckSeq; // A fresh preflight supersedes outstanding previews.
+    state.pageCheckResult = result.page_check;
     setDisconnected(false);
     state.preflight = result;
-    state.pageCheckResult = result.page_check;
-    if (result.desk_warning_pdf || result.page_check?.will_reject) {
-      showToast(result.page_check.message, "error");
-      return result;
-    }
-    const ok = result.compliant && !result.requires_weak_override;
-    showToast(ok ? t("preflightOk") : t("preflightWarn"), ok ? "ok" : "");
+    const notice = preflightNotice(result);
+    showToast(notice.text, notice.tone);
     return result;
   } catch (err) {
     handleActionError(err);
@@ -1030,11 +1035,13 @@ async function handleStartClick() {
   await launchEvaluation(req);
 }
 
-async function launchEvaluation(req) {
+async function launchEvaluation(req, resumeId = null) {
+  if (state.busy.start) return;
   state.busy.start = true;
   renderConfigure();
+  if (resumeId) renderLive();
   try {
-    const created = await api.startJob(req);
+    const created = resumeId ? await api.resumeJob(resumeId) : await api.startJob(req);
     setDisconnected(false);
     await attachToJob(created.job_id);
     setView("live");
@@ -1043,6 +1050,7 @@ async function launchEvaluation(req) {
   } finally {
     state.busy.start = false;
     renderConfigure();
+    if (resumeId) renderLive();
   }
 }
 
@@ -1055,6 +1063,11 @@ async function attachToJob(jobId) {
     const snap = await api.getJob(jobId);
     state.activeJob = snap;
     if (Array.isArray(snap.logs_tail)) state.jobLogs = snap.logs_tail.slice(-300);
+    if (snap.state === "failed") {
+      stopElapsedTicker();
+      renderLive();
+      return;
+    }
     if (snap.handoff) state.handoff = snap.handoff;
     if (snap.state === "awaiting_host") {
       try {
@@ -1418,23 +1431,30 @@ function renderBenchmarksContent(host, data) {
     return;
   }
 
-  const headline = Array.isArray(data.headline) ? data.headline : [];
-  const tiers = Array.isArray(data.iclr2025_tiers) ? data.iclr2025_tiers : [];
-  const safeToyRow = headline.find((r) => r.id === "safe_toy_guard");
-
-  // Compact top summary strip instead of raw JSON key dumps
-  const metaCells = [
-    statCell(t("benchVersion"), data.version),
-    data.source ? statCell(t("benchSource"), String(data.source).split("/").pop()) : null,
-    headline.length ? statCell(t("benchSplits"), String(headline.length)) : null,
-    safeToyRow ? statCell(t("benchSafeToy"), "0 / 243") : null,
-  ].filter(Boolean);
-  if (metaCells.length) {
-    host.appendChild(el("div", { class: "stat-strip", style: "margin-top:0; margin-bottom:16px;" }, metaCells));
+  const zh = getLang() === "zh";
+  const chart = zh ? "v43_benchmarks_zh.svg" : "v43_benchmarks.svg";
+  const guide = zh ? "README_CN.md" : "README.md";
+  const results = Array.isArray(data.headline) ? data.headline : [];
+  const reviewed = results.find((r) => r.id === "iclr2027_reviewed");
+  const expanded = results.find((r) => r.id === "iclr2027_expanded");
+  if (reviewed && expanded) {
+    host.appendChild(el("img", {
+      class: "bench-figure", src: `/figures/${chart}`, alt: t("benchAlt"),
+    }));
+    host.appendChild(el("p", { class: "field-hint", text: t("benchStudy")
+      .replace("{reviewed}", reviewed.n).replace("{expanded}", expanded.n) }));
+    host.appendChild(el("a", {
+      href: `${GITHUB_REPO_URL}/blob/88e0970a5d2c0e9c2d6ad340db388e02ffc09645/results/v43/iclr2027-comparison/${guide}`,
+      target: "_blank", rel: "noopener noreferrer", text: t("benchGuide"),
+    }));
   }
-
+  const headline = results.filter((r) => r !== reviewed && r !== expanded);
+  const tiers = Array.isArray(data.iclr2025_tiers) ? data.iclr2025_tiers : [];
+  const history = el("details", { class: "bench-history" }, [
+    el("summary", { text: t("benchHeadlineTitle") }),
+  ]);
+  host.appendChild(history);
   if (headline.length) {
-    host.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchHeadlineTitle") }));
     const thead = el("thead", null, el("tr", null, [
       t("benchColSplit"),
       t("benchColN"),
@@ -1460,11 +1480,11 @@ function renderBenchmarksContent(host, data) {
         notesTd,
       ]);
     }));
-    host.appendChild(el("div", { class: "table-wrap", style: "margin-bottom:18px;" }, el("table", { class: "data-table" }, [thead, tbody])));
+    history.appendChild(el("div", { class: "table-wrap", style: "margin-bottom:18px;" }, el("table", { class: "data-table" }, [thead, tbody])));
   }
 
   if (tiers.length) {
-    host.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchTiersTitle") }));
+    history.appendChild(el("h3", { class: "section-title", style: "margin:0 0 8px;", text: t("benchTiersTitle") }));
     const tierCard = el("div", { class: "audit-block", style: "margin-bottom:0;" }, tiers.map((row) => {
       const pct = Math.max(0, Math.min(100, Number(row.p_oracle || 0) * 100));
       return el("div", { class: "bench-tier-row" }, [
@@ -1473,7 +1493,7 @@ function renderBenchmarksContent(host, data) {
         el("span", { class: "num", style: "text-align:right; font-weight:700;", text: `${pct.toFixed(1)}%` }),
       ]);
     }));
-    host.appendChild(tierCard);
+    history.appendChild(tierCard);
   }
 }
 
@@ -1570,9 +1590,11 @@ function buildManuscriptSection() {
   ]) : null;
 
   const metaParts = [];
+  const pages = state.pageCheckResult?.total_pages ?? state.candidate?.pages;
+  const mainPages = state.pageCheckResult?.main_body_pages ?? state.candidate?.main_body_pages;
   if (state.candidate) {
-    if (state.candidate.pages != null) metaParts.push(`${t("pagesLabel")}: ${state.candidate.pages}`);
-    if (state.candidate.main_body_pages != null) metaParts.push(`${t("mainBodyLabel")}: ${state.candidate.main_body_pages}`);
+    if (pages != null) metaParts.push(`${t("pagesLabel")}: ${pages}`);
+    if (mainPages != null) metaParts.push(`${t("mainBodyLabel")}: ${mainPages}`);
     if (state.candidate.size_bytes != null) metaParts.push(`${Math.max(1, Math.round(state.candidate.size_bytes / 1024))} KB`);
   }
 
@@ -1596,7 +1618,7 @@ function buildManuscriptSection() {
   }
 
   const specimenBadge = state.candidate
-    ? `${(state.candidate.ext || "PDF").replace(/^\./, "").toUpperCase()}${state.candidate.pages != null ? ` · ${state.candidate.pages} pp` : ""}`
+    ? `${(state.candidate.ext || "PDF").replace(/^\./, "").toUpperCase()}${pages != null ? ` · ${pages} pp` : ""}`
     : (state.activeReport ? t("specimenSampleActive") : t("specimenAwaiting"));
 
   return el("section", { class: "panel-section card-manuscript" }, [
@@ -1714,13 +1736,14 @@ function buildVenueSection() {
     vMeta?.n_reviewers != null ? statCellNode(t("metricReviewers"), fmtNum(vMeta.n_reviewers, 2)) : null,
   ].filter(Boolean);
   const readout = statCells.length ? el("div", { class: "stat-strip" }, statCells) : null;
-  const poolHint = (pStats.directPdfs > 0 || vMeta?.main_body_page_limit)
+  const pageLimit = state.pageCheckResult ? state.pageCheckResult.limit : vMeta?.main_body_page_limit;
+  const poolHint = (pStats.directPdfs > 0 || pageLimit)
     ? el("p", {
       class: "field-hint num",
       style: "margin:8px 0 0;",
       text: [
         pStats.directPdfs > 0 ? `${t("metricDirectPdf")}: ${pStats.directPdfs}` : null,
-        vMeta?.main_body_page_limit ? `${t("limitLabel")}: ${vMeta.main_body_page_limit}p` : null,
+        pageLimit ? `${t("limitLabel")}: ${pageLimit}p` : null,
       ].filter(Boolean).join(" · "),
     })
     : null;
@@ -2022,12 +2045,8 @@ function buildLaunchSection() {
   const cliStr = buildCliPreviewString();
   let statusBanner = null;
   if (state.preflight) {
-    const paused = state.preflight.desk_warning_pdf || state.preflight.page_check?.will_reject;
-    const ok = !paused && state.preflight.compliant && !state.preflight.requires_weak_override;
-    statusBanner = el("div", {
-      class: `banner ${paused ? "error" : ok ? "ok" : "warn"}`,
-      text: paused ? state.preflight.page_check.message : ok ? t("preflightOk") : t("preflightWarn"),
-    });
+    const notice = preflightNotice(state.preflight);
+    statusBanner = el("div", { class: `banner ${notice.tone}`, text: notice.text });
   }
   return el("section", { class: "panel-section card-launch" }, [
     el("div", { class: "section-head" }, [
@@ -2066,6 +2085,7 @@ function renderLive() {
   const stageNode = document.getElementById("ribbon-stage");
   const dotNode = document.getElementById("ribbon-dot");
   const msgNode = document.getElementById("ribbon-msg");
+  const errorSummary = formatJobError(job?.error).split("\n").pop();
   const progNode = document.getElementById("ribbon-progress");
   const cacheNode = document.getElementById("ribbon-cache");
   const fillNode = document.getElementById("progress-fill");
@@ -2086,7 +2106,7 @@ function renderLive() {
     const curStage = job.current_stage ? stageLabel(job.current_stage) : (stateLabel(job.state));
     stageNode.textContent = curStage;
     const activeStageObj = (job.stages || []).find((s) => s.id === job.current_stage);
-    msgNode.textContent = activeStageObj?.message || formatJobError(job.error) || stateLabel(job.state);
+    msgNode.textContent = errorSummary || activeStageObj?.message || stateLabel(job.state);
     const pct = typeof job.progress_pct === "number" ? Math.round(job.progress_pct) : null;
     progNode.textContent = pct !== null ? `${pct}%` : "…";
     cacheNode.textContent = String(job.cache_hits || 0);
@@ -2108,6 +2128,16 @@ function renderLive() {
   }
 
   const liveNodes = [];
+  if (job.state === "failed") {
+    liveNodes.push(el("section", { class: "panel-section" }, [
+      el("div", { class: "banner warn", text: errorSummary || t("stateFailed") }),
+      job.can_resume ? el("p", { class: "field-hint", text: t("resumeHint") }) : null,
+      job.can_resume ? el("button", {
+        id: "btn-resume-job", class: "btn-primary", type: "button", disabled: state.busy.start,
+        text: t("btnResumeJob"), onclick: () => launchEvaluation(null, job.job_id),
+      }) : null,
+    ]));
+  }
   if (job.state === "awaiting_host" && state.handoff) {
     liveNodes.push(buildHandoffBanner(state.handoff));
   }

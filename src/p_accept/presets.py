@@ -76,6 +76,8 @@ _FEATURED_TIERS = {"award", "oral", "spotlight"}
 PROVISIONAL_TOP = "provisional_top"
 _HTTP_ERRORS = (OSError, ValueError, http.client.HTTPException)
 _HEADERS = {"User-Agent": "P-Accept (academic research tool)"}
+_MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024
+_READ_CHUNK_BYTES = 65536
 
 
 def _presets_dir() -> Path:
@@ -270,11 +272,26 @@ def search_preset_peers(
     return preset, matches
 
 
-def _read_url(url: str, timeout: int) -> bytes:
+def _read_url(url: str, timeout: int, *, max_bytes: int = _MAX_DOWNLOAD_BYTES) -> bytes:
     headers = _OPENREVIEW_HEADERS if urllib.parse.urlsplit(url).hostname in _OPENREVIEW_HOSTS else _HEADERS
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read()
+        response_headers = getattr(response, "headers", None)
+        raw_length = response_headers.get("Content-Length") if response_headers is not None else None
+        try:
+            content_length = int(raw_length) if raw_length is not None else None
+        except (TypeError, ValueError):
+            content_length = None
+        if content_length is not None and content_length > max_bytes:
+            raise ValueError(f"response exceeds max_bytes ({content_length} > {max_bytes})")
+        chunks: list[bytes] = []
+        total = 0
+        while chunk := response.read(_READ_CHUNK_BYTES):
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError(f"response exceeds max_bytes ({total} > {max_bytes})")
+            chunks.append(chunk)
+        return b"".join(chunks)
 
 
 def _normalized_words(value: str) -> str:
@@ -613,6 +630,8 @@ def download_preset_peers(
                 if url in tried or paper_identity_keys({"download_url": url}) & seen_confirmed:
                     continue
                 tried.add(url)
+                if source.get("provenance") == "arxiv_preprint" and len(preprints) >= k:
+                    continue
                 try:
                     data = _read_url(url, timeout)
                 except _HTTP_ERRORS:

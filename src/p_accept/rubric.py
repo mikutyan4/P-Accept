@@ -21,7 +21,7 @@ import re
 from typing import Any, Callable
 
 from p_accept.blind import _normalize_pdf_compat, select_targeted_appendix_sections
-from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, effective_vision_support
+from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, ResponseSchemaError, effective_vision_support
 from p_accept.resources import bundled_path
 
 RUBRIC_PROMPT_VERSION = "v4_rubric"
@@ -117,7 +117,7 @@ def _normalize_v41_gap_impact(raw_imp: Any, status: str, *, ctx: str) -> str:
         return "none" if status in _V41_ZERO_IMPACT_STATUSES else "undetermined"
     imp = str(raw_imp).strip().lower()
     if imp not in V41_GAP_IMPACTS:
-        raise ValueError(f"{ctx} invalid impact {imp!r}.")
+        raise ResponseSchemaError(f"{ctx} invalid impact", f" {imp!r}.")
     if status in _V41_ZERO_IMPACT_STATUSES:
         return "none"
     if status in {"unsupported", "scope_limited"} and imp == "thesis_fatal":
@@ -1244,7 +1244,7 @@ def evaluate_paper_rubric(
 def _req_str(obj: dict[str, Any], key: str, *, ctx: str) -> str:
     val = obj.get(key)
     if not isinstance(val, str) or not val.strip():
-        raise ValueError(f"{ctx} missing or empty required string field {key!r}.")
+        raise ResponseSchemaError(f"{ctx} missing or empty required string field {key!r}.")
     return val.strip()
 
 
@@ -1838,19 +1838,19 @@ def validate_v41_dossier_payload(dossier: Any) -> dict[str, Any]:
 def validate_v41_prosecutor_payload(parsed: Any) -> dict[str, Any]:
     """Validate isolated Stage C1 Blind Prosecutor charges."""
     if not isinstance(parsed, dict) or not isinstance(parsed.get("charges"), list):
-        raise ValueError("v4_1 Stage C Prosecutor payload must include 'charges' list.")
+        raise ResponseSchemaError("v4_1 Stage C Prosecutor payload must include 'charges' list.")
     charges: list[dict[str, str]] = []
     seen_charge_ids: set[str] = set()
     for idx, ch in enumerate(parsed["charges"], start=1):
         if not isinstance(ch, dict):
-            raise ValueError("v4_1 Prosecutor charge must be a JSON object.")
+            raise ResponseSchemaError("v4_1 Prosecutor charge must be a JSON object.")
         cid = _req_str(ch, "charge_id", ctx=f"v4_1 charges[{idx}]")
         if cid in seen_charge_ids:
-            raise ValueError(f"v4_1 duplicate prosecutor charge_id {cid!r}.")
+            raise ResponseSchemaError("v4_1 duplicate prosecutor charge_id", f" {cid!r}.")
         seen_charge_ids.add(cid)
         ct = _req_str(ch, "charge_type", ctx=f"v4_1 charges[{idx}]").lower()
         if ct not in V41_CHARGE_TYPES:
-            raise ValueError(f"v4_1 invalid charge_type {ct!r}.")
+            raise ResponseSchemaError("v4_1 invalid charge_type", f" {ct!r}.")
         charges.append(
             {
                 "charge_id": cid,
@@ -1866,19 +1866,19 @@ def validate_v41_prosecutor_payload(parsed: Any) -> dict[str, Any]:
 def validate_v41_defender_payload(parsed: Any) -> dict[str, Any]:
     """Validate isolated Stage C2 Evidence-Bound Defender resolutions."""
     if not isinstance(parsed, dict) or not isinstance(parsed.get("resolutions"), list):
-        raise ValueError("v4_1 Stage C Defender payload must include 'resolutions' list.")
+        raise ResponseSchemaError("v4_1 Stage C Defender payload must include 'resolutions' list.")
     resolutions: list[dict[str, Any]] = []
     seen_charge_ids: set[str] = set()
     for idx, res in enumerate(parsed["resolutions"], start=1):
         if not isinstance(res, dict):
-            raise ValueError("v4_1 Defender resolution must be a JSON object.")
+            raise ResponseSchemaError("v4_1 Defender resolution must be a JSON object.")
         cid = _req_str(res, "charge_id", ctx=f"v4_1 resolutions[{idx}]")
         if cid in seen_charge_ids:
-            raise ValueError(f"v4_1 duplicate defender charge_id {cid!r}.")
+            raise ResponseSchemaError("v4_1 duplicate defender charge_id", f" {cid!r}.")
         seen_charge_ids.add(cid)
         vs = _req_str(res, "verification_status", ctx=f"v4_1 resolutions[{idx}]").lower()
         if vs not in V41_VERIFICATION_STATUSES:
-            raise ValueError(f"v4_1 invalid verification_status {vs!r}.")
+            raise ResponseSchemaError("v4_1 invalid verification_status", f" {vs!r}.")
         imp = _normalize_v41_gap_impact(res.get("impact"), vs, ctx=f"v4_1 resolutions[{idx}]")
         resolutions.append(
             {
@@ -1915,15 +1915,16 @@ def validate_v41_defender_charge_coverage(
     }
     missing = sorted(exp - got)
     extra = sorted(got - exp)
-    if missing and extra:
-        raise ValueError(
-            f"v4_1 Stage C Defender omitted resolution(s) for charge_id(s): {missing} "
-            f"and included unexpected charge_id(s): {extra}"
+    if missing or extra:
+        issues = []
+        if missing:
+            issues.append("omitted resolution(s) for charge_id(s)")
+        if extra:
+            issues.append("included unexpected charge_id(s)")
+        raise ResponseSchemaError(
+            "v4_1 Stage C Defender " + " and ".join(issues),
+            f": missing={missing}, unexpected={extra}",
         )
-    if missing:
-        raise ValueError(f"v4_1 Stage C Defender omitted resolution(s) for charge_id(s): {missing}")
-    if extra:
-        raise ValueError(f"v4_1 Stage C Defender included unexpected charge_id(s): {extra}")
     return def_parsed
 
 
@@ -2052,12 +2053,16 @@ def _window_preserves_signed_numbers(
 
 def _match_numeric_token_window(norm_q: str, norm_app: str) -> bool:
     q_alnum = re.findall(r"[a-z0-9]+", norm_q)
+    # Every exact or fuzzy window must contain every numeric token. Avoid
+    # materializing thousands of matches when the quote changes a sign.
+    q_signed_nums = Counter(_extract_signed_numbers(norm_q))
+    if any(num not in norm_app for num in q_signed_nums):
+        return False
     a_matches = list(re.finditer(r"[a-z0-9]+", norm_app))
     a_alnum = [m.group(0) for m in a_matches]
     if not q_alnum or len(q_alnum) > len(a_alnum):
         return False
     q_len = len(q_alnum)
-    q_signed_nums = Counter(_extract_signed_numbers(norm_q))
     for i in range(len(a_alnum) - q_len + 1):
         if a_alnum[i : i + q_len] == q_alnum and _window_preserves_signed_numbers(
             q_signed_nums, norm_app, a_matches[i].start(), a_matches[i + q_len - 1].end()

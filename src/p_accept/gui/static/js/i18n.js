@@ -1,4 +1,4 @@
-// Bilingual EN / zh-CN dictionary for P-Accept v4.2 GUI Workbench.
+// Bilingual EN / zh-CN dictionary for P-Accept v4.3 GUI Workbench.
 // Zero buzzwords, concise academic metrology phrasing.
 
 const DICT = {
@@ -169,6 +169,7 @@ const DICT = {
     btnPreflight: "Check Protocol",
     btnStartEval: "Start Blind Evaluation",
     preflightOk: "Standard protocol ready.",
+    preflightPageReject: "The main text is too short. Starting the evaluation will produce a rejection report without calling a model.",
     preflightWarn: "Protocol or model deviation requires explicit approval.",
 
     // Amber override modal
@@ -217,6 +218,8 @@ const DICT = {
     ribbonCache: "Cache hits",
     ribbonProgress: "Progress",
     btnCancelJob: "Cancel Run",
+    btnResumeJob: "Resume from checkpoint",
+    resumeHint: "Reuses the original submission, settings and verified checkpoints. Remaining model calls may incur charges.",
     noActiveJobTitle: "No Active Evaluation",
     noActiveJobDesc: "Configure a manuscript and click Start Blind Evaluation to observe live pipeline choreography here.",
     handoffTitle: "Host Subagent Handoff Required",
@@ -282,12 +285,11 @@ const DICT = {
     sanityPval: "Permutation p",
 
     // Benchmarks modal
-    benchTitle: "Verified v4.2 Methodology & Benchmarks",
-    benchVersion: "Version",
-    benchSource: "Evidence Source",
-    benchSplits: "Evaluated Splits",
-    benchSafeToy: "Safe-Toy Inversions",
-    benchHeadlineTitle: "Headline Evaluation Results",
+    benchTitle: "P-Accept v4.3 benchmarks",
+    benchAlt: "ICLR 2027 AUC was 0.71 on reviewed papers and 0.73 including withdrawals. Earlier studies found 0.937 model agreement and 0.778 architecture award AUC versus 0.529 for Direct GPT.",
+    benchStudy: "ICLR 2027 included {reviewed} reviewed papers and {expanded} papers with withdrawals. The bars show competitiveness scores out of 100. Reviewer comparisons are simulations. The lower panels show v4.1 results.",
+    benchGuide: "Sample, methods and data",
+    benchHeadlineTitle: "Earlier benchmarks",
     benchTiersTitle: "ICLR 2025 Mean Oracle P(Accept) by Outcome Tier (GPT-6.2-Sol, N=60)",
     benchColSplit: "Benchmark Split",
     benchColN: "N",
@@ -481,6 +483,7 @@ const DICT = {
     btnPreflight: "校验协议",
     btnStartEval: "启动盲审评测",
     preflightOk: "标准协议校验通过。",
+    preflightPageReject: "正文页数不足。启动评审后将直接生成拒稿报告，不会调用模型。",
     preflightWarn: "检测到非标准协议或弱模型偏差，需填写书面理由。",
 
     overrideTitle: "需要协议偏差书面审批",
@@ -526,6 +529,8 @@ const DICT = {
     ribbonCache: "缓存命中",
     ribbonProgress: "进度",
     btnCancelJob: "终止运行",
+    btnResumeJob: "从检查点继续",
+    resumeHint: "使用原稿、原参数和已验证的缓存继续，后续模型调用可能产生费用。",
     noActiveJobTitle: "当前无运行中任务",
     noActiveJobDesc: "在“参数配置”中启动盲审评测后，可在此实时观测流水线进展。",
     handoffTitle: "等待宿主子代理接管",
@@ -589,12 +594,11 @@ const DICT = {
     sanityConcordance: "等级一致性",
     sanityPval: "置换 p 值",
 
-    benchTitle: "已验证 v4.2 方法与基准数据",
-    benchVersion: "当前版本",
-    benchSource: "数据来源",
-    benchSplits: "基准测试集",
-    benchSafeToy: "Safe-Toy 误排率",
-    benchHeadlineTitle: "核心基准评测结果",
+    benchTitle: "P-Accept v4.3 基准测试",
+    benchAlt: "ICLR 2027 已评审论文的 AUC 为 0.71，含撤稿为 0.73。早期研究中模型排名相关系数为 0.937，体系结构获奖预测 AUC 为 0.778，GPT 直接打分为 0.529。",
+    benchStudy: "ICLR 2027 样本含 {reviewed} 篇已评审论文，计入撤稿后共 {expanded} 篇。左上图显示各组平均竞争力得分（满分 100）。人类评审对比来自模拟。下方两图为 v4.1 的结果。",
+    benchGuide: "样本、方法与数据",
+    benchHeadlineTitle: "往期基准测试",
     benchTiersTitle: "ICLR 2025 各录用档位平均预测概率（GPT-6.2-Sol，N=60）",
     benchColSplit: "评测数据集",
     benchColN: "样本数",

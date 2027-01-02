@@ -9,6 +9,7 @@ from typing import Any
 
 import pymupdf
 
+from p_accept.blind import _extract_cleaned_pages, count_main_body_pages_from_pages
 from p_accept.desk_references import check_references
 
 # Review submissions only. A profile must match the year and track before rules apply.
@@ -346,6 +347,11 @@ def inspect_submission(path: Path, venue: str, year: int | None, *, paper_type: 
     if pdf:
         try:
             pages = _scan_pdf(path, profile, add, layout)
+            if not profile:
+                # No track-specific exemptions. Match manuscript loading, including
+                # running headers and the original page positions of empty pages.
+                cleaned, _, _ = _extract_cleaned_pages(path)
+                result["main_pages"] = count_main_body_pages_from_pages(cleaned)
         except (ValueError, RuntimeError, OSError, pymupdf.FileDataError):
             add("file", "blocked", "Cannot inspect the submission PDF. Check encryption, file integrity and access.")
             return finish()
@@ -378,7 +384,7 @@ def inspect_submission(path: Path, venue: str, year: int | None, *, paper_type: 
             if re.fullmatch(r"(?:#+\s*)?(?:\d+(?:\.\d+)*\.?\s+)?(?:methods?|methodology|evaluation|experiments?|results|discussion|conclusions?)", lines[i][1], re.I):
                 add("order", "review", "Main content may follow an exempt section. Check placement and count through the final technical section.")
                 boundary = min([marks[h][0] for h in ends if h in marks and marks[h][0] > i] + [len(lines)])
-        main = max((p for p, _ in lines[:boundary]), default=0)
+        main = max((p for p, _ in lines[:boundary]), default=0) if profile else result["main_pages"]
         result["main_pages"] = main
         status = "review" if not main or (main > budget and (not limit or boundary == len(lines))) else (
             "risk" if main > budget else "pass")
@@ -392,6 +398,10 @@ def inspect_submission(path: Path, venue: str, year: int | None, *, paper_type: 
                 detail += f" P-Accept flags drafts below {minimum} pages as a local precaution."
             else:
                 detail += f" P-Accept minimum is {minimum}."
+        elif main < budget - 2:
+            # A local budget alone does not establish a venue rule.
+            status = "review"
+            detail += " This draft is more than two pages below an unverified budget."
         add("length", status, detail + " Check mixed pages and section boundaries.")
         if profile == "ACL":
             _acl_layout(layout, main, add)

@@ -264,6 +264,20 @@ def _read_pinned_venue_page_limit(
     return int(raw) if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0 else None
 
 
+def resolve_evaluation_page_limit(
+    venue: str, year: int | None, *, main_page_limit: int | None = None,
+    refs_dir: Path | None = None, ref_venue: str | None = None,
+) -> int | None:
+    """Use the explicit limit, then the pool's target tag, then eligible venue defaults."""
+    limit = main_page_limit or _read_pinned_venue_page_limit(refs_dir, venue=venue, year=year)
+    if limit is not None:
+        return limit
+    # Same-venue local folders only enforce a limit when Step 1 pinned one.
+    if refs_dir is not None and normalize_venue_name(ref_venue or venue) == normalize_venue_name(venue):
+        return None
+    return lookup_venue_page_limit(venue, year=year)
+
+
 def lookup_venue_accept_rate(venue: str, year: int | None = None, venues_yaml: Path = DEFAULT_VENUES_YAML) -> float:
     """Resolve historical venue acceptance rate pi_v from configs/venues.yaml."""
     return lookup_venue_params(venue, year=year, venues_yaml=venues_yaml)[0]
@@ -478,6 +492,26 @@ def cmd_blind(args: argparse.Namespace) -> int:
     return 0
 
 
+class _ResumeCacheMiss(RuntimeError):
+    """A required Stage A/B result is unavailable during Stage C recovery."""
+
+
+class _CheckpointOnlyEvaluator(BaseOfflineEvaluator):
+    """Preserve cache identity and capabilities, but never reissue Stage A/B calls."""
+
+    def __init__(self, source: BaseOfflineEvaluator):
+        self.provider = source.provider
+        self.model = source.model
+        self.cache_options = getattr(source, "cache_options", ())
+        self.supports_vision = source.supports_vision
+
+    def complete_json(self, *args: Any, **kwargs: Any) -> Any:
+        raise _ResumeCacheMiss(
+            "Stage C resume stopped before inference: Stage A/B cache does not match. "
+            "Check the original manuscript, reference pool, model and endpoint."
+        )
+
+
 def _run_single_model_stages(
     model_spec: str,
     cand: RawPaper,
@@ -679,6 +713,7 @@ def _run_blind_cohort_pipeline(
     stage_prefix: str = "",
     strict_pairwise: bool = True,
     post_stage_b_sanity: dict[str, Any] | None = None,
+    resume_stage_c: bool = False,
     codex_reasoning_effort: str | None = None,
     token_mode: str = DEFAULT_TOKEN_MODE,
     evaluators_by_spec: dict[str, BaseOfflineEvaluator] | None = None,
@@ -791,12 +826,16 @@ def _run_blind_cohort_pipeline(
         progress.emit_stage(
             "stage_a",
             "running",
-            f"{stage_prefix}Running Stage A dossier extraction & Stage B ranking",
+            "Verifying Stage A/B checkpoints (no inference)" if resume_stage_c
+            else f"{stage_prefix}Running Stage A dossier extraction & Stage B ranking",
             total=1 + len(refs),
             unit="papers",
         )
         per_model_results: list[tuple[str, TechnicalDossier, Any]] = []
         for m_spec in models_to_run:
+            evaluator = evaluators_by_spec[m_spec]
+            if resume_stage_c:
+                evaluator = _CheckpointOnlyEvaluator(evaluator)
             c_dos, _, r_res = _run_single_model_stages(
                 m_spec,
                 cand,
@@ -811,7 +850,7 @@ def _run_blind_cohort_pipeline(
                 workers=workers,
                 ckpt=ckpt,
                 independent_dims=use_indep,
-                evaluator=evaluators_by_spec[m_spec],
+                evaluator=evaluator,
                 visibility_by_pid=visibility_by_pid,
                 appendix_by_pid=appendix_by_pid,
                 dim_perm_limits=dim_perm_limits,
@@ -851,7 +890,6 @@ def _run_blind_cohort_pipeline(
             dossier.technical_review = run_candidate_verification(
                 dossier, stage_c_cand_text or cand_blind_text, evaluators_by_spec[spec], ckpt
             )
-        progress.emit_stage("stage_c1", "completed", "Candidate challenges complete")
         if any(dossier.technical_review["charges"] for _, dossier, _ in per_model_results):
             progress.emit_stage("stage_c2", "completed", "Evidence checks complete")
         else:
@@ -1407,9 +1445,11 @@ def _evaluation_output_paths(args: argparse.Namespace, cand_path: Path) -> tuple
 
 def _desk_preflight(args: argparse.Namespace) -> dict[str, Any]:
     track = getattr(args, "paper_type", "main")
-    budget = getattr(args, "main_page_limit", None)
-    if not budget and track == "main" and getattr(args, "refs_dir", None):
-        budget = _read_pinned_venue_page_limit(Path(args.refs_dir), venue=args.venue, year=args.year)
+    budget = resolve_evaluation_page_limit(
+        args.venue, args.year, main_page_limit=getattr(args, "main_page_limit", None),
+        refs_dir=Path(args.refs_dir) if getattr(args, "refs_dir", None) else None,
+        ref_venue=getattr(args, "ref_venue", None),
+    ) if track == "main" else None
     return inspect_submission(Path(args.candidate), args.venue, args.year, paper_type=track, page_limit=budget)
 
 
@@ -1598,6 +1638,10 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         pinned_limit = lookup_venue_page_limit(args.venue, year=args.year)
     progress.emit_stage("peers", "running", f"Assembling reference pool for {args.ref_venue} ({prior_yr})")
     comparison_preset = args.comparison_preset
+    resume_stage_c = bool(getattr(args, "resume_stage_c", False))
+    if resume_stage_c and (args.no_cache or not args.checkpoint or not Path(args.checkpoint).is_file()):
+        print("Stage C resume requires the original checkpoint file.", file=sys.stderr)
+        return 2
     auto_fetched = False
     preferred_paths = []
     if args.refs_dir:
@@ -1617,7 +1661,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if not eff_topic and ref_selection == "topic_matched":
             eff_topic = extract_candidate_topic_query(cand, max_terms=5)
         query_text = retrieval_text(cand) if ref_selection == "topic_matched" else ""
-        if comparison_preset:
+        if resume_stage_c:
+            print(f"[0/4] Reusing local peers in {refs_dir} for Stage C resume.")
+        elif comparison_preset:
             print(
                 f"[0/4] Fetching {required_k} matched {comparison_preset['venue']} "
                 f"{comparison_preset['year']} accepts from the pinned catalog."
@@ -1638,7 +1684,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 venue=args.ref_venue, year=prior_yr, out_dir=refs_dir, count=required_k, topic=eff_topic,
                 candidate_text=query_text, candidate_title=cand.title, seed=args.seed,
             )
-        if pinned_limit is not None and not comparison_preset:
+        if pinned_limit is not None and not comparison_preset and not resume_stage_c:
             _pin_venue_page_limit(refs_dir, args.venue, args.year, pinned_limit)
 
     pool_audit = _load_stage1_pool(
@@ -1658,6 +1704,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     pool_blocked = (len(refs) < required_k) or (pool_audit.low_relevance and not override_reason)
     if pool_blocked:
         progress.emit_stage("peers", "failed", f"Reference pool audit failed ({len(refs)}/{required_k} valid peers)")
+        if resume_stage_c:
+            print("Stage C resume requires the original reference pool. No papers were downloaded.", file=sys.stderr)
+            return 2
         eff_topic = (getattr(args, "ref_topic", "") or "").strip() or extract_candidate_topic_query(cand, max_terms=5)
         suggestions = suggest_same_field_papers(
             args.ref_venue,
@@ -1666,6 +1715,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             candidate_text=retrieval_text(cand),
             candidate_title=cand.title,
             limit=max(required_k, 10),
+            allow_openalex=auto_fetched,
         )
         violations = list(pool_audit.issues) or [
             f"Only {len(refs)}/{required_k} valid same-field accepted peers available for {args.ref_venue} {prior_yr}."
@@ -1813,12 +1863,17 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             stage_prefix="",
             strict_pairwise=True,
             post_stage_b_sanity=sanity_ctx,
+            resume_stage_c=resume_stage_c,
             codex_reasoning_effort=getattr(args, "codex_reasoning_effort", None),
             token_mode=token_mode,
             evaluators_by_spec=evaluators_by_spec,
         )
     except SubagentTasksPending as pending:
         return _handle_pending_subagent(pending)
+    except _ResumeCacheMiss as exc:
+        progress.emit_stage("stage_a", "failed", str(exc))
+        print(str(exc), file=sys.stderr)
+        return 2
     except _SanityGateBlocked as blocked_exc:
         print(
             format_protocol_block_error(
@@ -2550,6 +2605,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--workers", type=int, default=6, help="Parallel workers for Stage A/B/C calls (default: 6)")
     p_eval.add_argument("--seed", type=int, default=42)
     p_eval.add_argument("--checkpoint", default=None, help="Optional JSONL cache file (default: ~/.cache/p-accept/eval_cache.jsonl)")
+    p_eval.add_argument("--resume-stage-c", action="store_true",
+                        help="Reuse local peers and require matching Stage A/B checkpoints before continuing Stage C")
     p_eval.add_argument("--no-cache", action="store_true", help="Disable persistent content-hashed dossier/ranking cache")
     p_eval.add_argument("--no-pdf", action="store_true", help="Skip automatic PDF report generation alongside Markdown/JSON")
     p_eval.add_argument("--lang", choices=["en", "zh"], default="en", help="PDF report language: en (English, default) or zh (Simplified Chinese)")

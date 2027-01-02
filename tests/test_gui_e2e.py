@@ -175,6 +175,8 @@ def test_non_editable_wheel_packages_gui_static_assets(tmp_path: Path) -> None:
     wheels = list(out_dir.glob("*.whl"))
     assert len(wheels) == 1
     required = {
+        "p_accept/_bundled/figures/v43_benchmarks.svg",
+        "p_accept/_bundled/figures/v43_benchmarks_zh.svg",
         "p_accept/gui/static/index.html",
         "p_accept/gui/static/styles.css",
         "p_accept/gui/static/js/app.js",

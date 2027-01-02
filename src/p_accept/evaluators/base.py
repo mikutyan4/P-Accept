@@ -22,6 +22,14 @@ except ImportError:  # pragma: no cover - Windows
     fcntl = None  # type: ignore[assignment]
 
 
+class ResponseSchemaError(ValueError):
+    """Only the diagnostic may be logged or sent back to the evaluator."""
+
+    def __init__(self, diagnostic: str, detail: str = ""):
+        self.diagnostic = diagnostic
+        super().__init__(diagnostic + detail)
+
+
 @dataclass
 class EvalResponse:
     """Structured response returned by an offline LLM evaluator."""
