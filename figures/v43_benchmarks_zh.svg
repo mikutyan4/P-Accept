@@ -3,46 +3,64 @@
 <g font-family="Lato, Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
 <rect x="0" y="0" width="864.000" height="820" rx="17" fill="#e9eff6"/>
 <rect x="15" y="16" width="409.000" height="386" rx="15" fill="white"/>
-<text x="38" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 录用预测</text>
-<text x="36" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#2859b0">0.71</text>
-<text x="152" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#2859b0">AUC</text>
-<text x="38" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">55 篇论文 · 平均预测录用概率</text>
+<text x="38" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 投稿结果</text>
+<text x="36" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#2859b0">67</text>
+<text x="109" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#2859b0">篇论文</text>
+<text x="38" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">各组平均预测录用概率</text>
 <rect x="38" y="172" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
 <rect x="440" y="16" width="409.000" height="386" rx="15" fill="white"/>
-<text x="463" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 评审对比</text>
-<text x="461" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#007782">170</text>
-<text x="561" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#007782">份评审</text>
-<text x="463" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">AUC · 人类评审为模拟结果</text>
+<text x="463" y="56" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">ICLR 2027 排名对比</text>
+<text x="461" y="119" text-anchor="start" font-size="50" font-weight="800" fill="#007782">0.71</text>
+<text x="579" y="119" text-anchor="start" font-size="21" font-weight="700" fill="#007782">P-Accept AUC</text>
+<text x="463" y="157" text-anchor="start" font-size="18" font-weight="500" fill="#425f75">55 篇已评审论文 · 170 份评审</text>
 <rect x="463" y="172" width="363.000" height="1" rx="0" fill="#d5e1ea"/>
-<text x="38" y="232" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">拒稿</text>
-<rect x="180" y="216" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
-<rect x="180" y="216" width="40.880" height="20" rx="5" fill="#718ba7"/>
-<text x="402" y="233" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">27.3%</text>
-<text x="38" y="292" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">录用</text>
-<rect x="180" y="276" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
-<rect x="180" y="276" width="59.056" height="20" rx="5" fill="#2859b0"/>
-<text x="402" y="293" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">39.4%</text>
-<text x="38" y="352" text-anchor="start" font-size="18" font-weight="700" fill="#112d47">口头报告代理组</text>
-<rect x="180" y="336" width="150.000" height="20" rx="5" fill="#eaf0f7"/>
-<rect x="180" y="336" width="74.427" height="20" rx="5" fill="#2859b0"/>
-<text x="402" y="353" text-anchor="end" font-size="20" font-weight="800" fill="#112d47">49.6%</text>
-<text x="38" y="382" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">口头报告代理组指全体评审均给满分的论文</text>
-<text x="463" y="232" text-anchor="start" font-size="17.8" font-weight="700" fill="#112d47">单名评审</text>
-<rect x="592" y="216" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
-<rect x="592" y="216" width="90.180" height="20" rx="4" fill="#b6c7d9"/>
-<rect x="592" y="216" width="77.004" height="20" rx="4" fill="#718ba7"/>
-<text x="828" y="232" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.64–0.67</text>
-<text x="463" y="292" text-anchor="start" font-size="17.8" font-weight="800" fill="#007782">P-Accept</text>
-<rect x="592" y="276" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
-<rect x="592" y="276" width="111.198" height="20" rx="4" fill="#007782"/>
-<text x="828" y="292" text-anchor="end" font-size="18" font-weight="800" fill="#007782">0.71</text>
-<text x="463" y="352" text-anchor="start" font-size="17.8" font-weight="700" fill="#112d47">评审委员会</text>
-<rect x="592" y="336" width="135.000" height="20" rx="4" fill="#eaf0f7"/>
-<rect x="592" y="336" width="123.984" height="20" rx="4" fill="#b6c7d9"/>
-<rect x="592" y="336" width="115.776" height="20" rx="4" fill="#718ba7"/>
-<text x="828" y="352" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.71–0.73</text>
-<text x="592" y="382" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.50</text>
-<text x="727" y="382" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.75</text>
+<text x="38" y="204" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">撤稿</text>
+<text x="173" y="203" text-anchor="end" font-size="15" font-weight="500" fill="#425f75">(9)</text>
+<rect x="190" y="189" width="121.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="190" y="189" width="23.451" height="18" rx="4" fill="#718ba7"/>
+<text x="400" y="204" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">19.4%</text>
+<text x="38" y="243" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">初审拒稿</text>
+<text x="173" y="242" text-anchor="end" font-size="15" font-weight="500" fill="#425f75">(3)</text>
+<rect x="190" y="228" width="121.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="190" y="228" width="47.886" height="18" rx="4" fill="#718ba7"/>
+<text x="400" y="243" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">39.6%</text>
+<text x="38" y="282" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">拒稿</text>
+<text x="173" y="281" text-anchor="end" font-size="15" font-weight="500" fill="#425f75">(22)</text>
+<rect x="190" y="267" width="121.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="190" y="267" width="32.976" height="18" rx="4" fill="#718ba7"/>
+<text x="400" y="282" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">27.3%</text>
+<text x="38" y="321" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">普通录用</text>
+<text x="173" y="320" text-anchor="end" font-size="15" font-weight="500" fill="#425f75">(22)</text>
+<rect x="190" y="306" width="121.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="190" y="306" width="47.639" height="18" rx="4" fill="#2859b0"/>
+<text x="400" y="321" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">39.4%</text>
+<text x="38" y="360" text-anchor="start" font-size="17" font-weight="700" fill="#112d47">口头报告代理</text>
+<text x="173" y="359" text-anchor="end" font-size="15" font-weight="500" fill="#425f75">(11)</text>
+<rect x="190" y="345" width="121.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="190" y="345" width="60.037" height="18" rx="4" fill="#2859b0"/>
+<text x="400" y="360" text-anchor="end" font-size="19" font-weight="800" fill="#112d47">49.6%</text>
+<text x="38" y="385" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">口头报告代理组指全体评审均给满分的论文</text>
+<text x="463" y="210" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">单名评审</text>
+<rect x="593" y="195" width="122.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="195" width="81.496" height="18" rx="4" fill="#b6c7d9"/>
+<rect x="593" y="195" width="69.589" height="18" rx="4" fill="#718ba7"/>
+<text x="826" y="210" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.64–0.67</text>
+<text x="463" y="253" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">GPT 直接打分</text>
+<rect x="593" y="238" width="122.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="238" width="87.719" height="18" rx="4" fill="#718ba7"/>
+<text x="826" y="253" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.68</text>
+<text x="463" y="296" text-anchor="start" font-size="17.5" font-weight="800" fill="#007782">P-Accept</text>
+<rect x="593" y="281" width="122.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="281" width="100.490" height="18" rx="4" fill="#007782"/>
+<text x="826" y="296" text-anchor="end" font-size="18" font-weight="800" fill="#007782">0.71</text>
+<text x="463" y="339" text-anchor="start" font-size="17.5" font-weight="700" fill="#112d47">评审委员会</text>
+<rect x="593" y="324" width="122.000" height="18" rx="4" fill="#eaf0f7"/>
+<rect x="593" y="324" width="112.045" height="18" rx="4" fill="#b6c7d9"/>
+<rect x="593" y="324" width="104.627" height="18" rx="4" fill="#718ba7"/>
+<text x="826" y="339" text-anchor="end" font-size="18" font-weight="800" fill="#112d47">0.71–0.73</text>
+<text x="593" y="361" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.50</text>
+<text x="715" y="361" text-anchor="middle" font-size="14" font-weight="500" fill="#425f75">0.75</text>
+<text x="463" y="385" text-anchor="start" font-size="15" font-weight="500" fill="#425f75">人类评审的 AUC 区间来自模拟</text>
 <rect x="15" y="418" width="409.000" height="386" rx="15" fill="white"/>
 <text x="38" y="458" text-anchor="start" font-size="25" font-weight="700" fill="#112d47">模型排名一致性</text>
 <text x="36" y="521" text-anchor="start" font-size="50" font-weight="800" fill="#007966">0.937</text>

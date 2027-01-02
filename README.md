@@ -162,9 +162,20 @@ p-accept evaluate --candidate ./draft.pdf --refs-dir ./accepted_papers \
 
 ## How reliable is it?
 
-![ICLR 2027 AUC was 0.71. Mean P(Accept) rose from 27.3% for rejects to 39.4% for other accepts and 49.6% for proxy orals. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)
+![ICLR 2027 mean P(Accept) by outcome. Withdrawn 19.4%, desk reject 39.6%, reject 27.3%, other accept 39.4%, proxy oral 49.6%. AUC on 55 reviewed papers was 0.71 for P-Accept and 0.68 for Direct GPT. The lower panels show v4.1 model agreement and architecture awards.](figures/v43_benchmarks.svg)
 
-On 55 selected ICLR 2027 papers, P-Accept ranked the accepted paper higher in **71% of accepted–rejected comparisons**, counting ties as half. The three groups contain 22 rejects, 22 other accepts and 11 full-score accepts used as oral proxies. The human AUC ranges show two scoring assumptions based on 170 reviews.
+On the same **55 ICLR 2027 papers**, P-Accept scored **0.71 AUC** and Direct GPT scored **0.68**. Both used GPT-6.3 Astra Medium. The sample is too small to establish a clear winner.
+
+<details>
+<summary>Which papers and scores are included?</summary>
+
+- The left panel adds 9 withdrawn and 3 desk-rejected papers to the 55 reviewed submissions. These are recorded submission outcomes. P-Accept’s local desk check does not affect the scores.
+- The right panel compares 33 accepts with 22 rejects. The 11 accepts with unanimous full scores serve as proxy orals. The two human ranges model different scoring assumptions using 170 reviews.
+- Direct GPT estimated acceptance from each blinded manuscript in one call. P-Accept compared it with ten accepted ICLR 2027 peers. The AUC difference was +0.026 (paired 95% bootstrap interval −0.10 to +0.15, resampling papers within each group).
+
+[Scores and methods](results/v43/iclr2027-comparison/)
+
+</details>
 
 Use the report to prioritize revisions. Results depend on the model and comparison papers. In a [separate test with ICLR 2026 peers](docs/iclr-2027-evaluation.md), ranking on fresh submissions was close to chance.
 
